@@ -439,7 +439,8 @@ lemma within_cycle {d ψ u} (h : ∀ t, IsStrongAt d ψ u t) (hc : Continuous (p
     (intervalIntegral.integral_mono_interval le_rfl ht.1 ht.2
       (ae_of_all _ fun s => abs_nonneg (power d ψ s)) (hc.abs.intervalIntegrable _ _))
 
-private lemma floor_rate {b : ℕ → ℝ} {P r : ℝ} (hP : 0 < P)
+/-- Replacing the numerator by its last sampled value preserves a sampled net rate. -/
+lemma floor_rate {b : ℕ → ℝ} {P r : ℝ} (hP : 0 < P)
     (h : Tendsto (fun n : ℕ => b n / (n * P)) atTop (𝓝 r)) :
     Tendsto (fun s : ℝ => b ⌊s⌋₊ / (s * P)) atTop (𝓝 r) := by
   have h' := (h.comp (tendsto_nat_floor_atTop (α := ℝ))).mul (tendsto_nat_floor_div_atTop (R := ℝ))

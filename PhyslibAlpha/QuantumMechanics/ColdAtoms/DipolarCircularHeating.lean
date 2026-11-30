@@ -1213,6 +1213,16 @@ lemma critical_magneticKinetic_le {d : Drive} (p : Trajectory d)
   unfold jacobi energy at he ⊢
   linarith only [he, hp, hn, hspin, hM, neg_le_of_abs_le hz, mul_le_mul_of_nonneg_left hsize hm]
 
+/-- Cauchy-Schwarz for axial orbital angular momentum and the transverse spatial moment. -/
+lemma orbitalZ_sq_le {d : Drive} (p : Trajectory d) {t : ℝ} (ht : 0 ≤ t) :
+    orbitalZ (p.orbital t) ^ 2 ≤ 4 * transverseMoment (p.orbital t) * kinetic (p.u t) := by
+  apply sub_nonpos.mp
+  have h (z : ℝ) := magneticKinetic_nonneg z (p.orbital t)
+  simp_rw [magneticKinetic_eq p ht] at h
+  simpa only [discrim, neg_sq] using discrim_le_zero
+    (show ∀ z : ℝ, 0 ≤ transverseMoment (p.orbital t) * (z * z) +
+      (-orbitalZ (p.orbital t)) * z + kinetic (p.u t) from fun z => by linarith only [h z])
+
 /-- The square roots of the physical kinetic and transverse trap energies differ by at most
 the square root of the covariant kinetic energy, with the sharp coefficient one. -/
 lemma sqrt_energy_gap_le {d : Drive} (p : Trajectory d) {t : ℝ} (ht : 0 ≤ t) (a : ℝ) :
@@ -1223,13 +1233,9 @@ lemma sqrt_energy_gap_le {d : Drive} (p : Trajectory d) {t : ℝ} (ht : 0 ≤ t)
   let L := a * orbitalZ (p.orbital t)
   have hK : 0 ≤ K := Finset.sum_nonneg fun _ _ => sq_nonneg _
   have hV : 0 ≤ V := mul_nonneg (sq_nonneg _) (transverseMoment_nonneg _)
-  have hquad (z : ℝ) : 0 ≤ V * (z * z) + (-L) * z + K := by
-    have h := magneticKinetic_nonneg (z * a) (p.orbital t)
-    rw [magneticKinetic_eq p ht] at h
-    dsimp only [K, V, L]
-    linarith only [h]
-  have hD := discrim_le_zero hquad
-  simp only [discrim, neg_sq] at hD
+  have hD : L ^ 2 ≤ 4 * V * K := by
+    dsimp only [L, V, K]
+    linarith only [mul_le_mul_of_nonneg_left (orbitalZ_sq_le p ht) (sq_nonneg a)]
   have H : L ≤ 2 * √V * √K := by
     apply (le_abs_self L).trans
     apply (sq_le_sq₀ (abs_nonneg _) (by positivity)).mp
@@ -1337,11 +1343,12 @@ lemma critical_kinetic_unbounded_iff_work {d : Drive} (p : Trajectory d)
     exact ⟨t, ht, by linarith only [hw, hm, hh, hJ, hspin,
       mul_le_mul_of_nonneg_left (mag_bound p ht 2) (abs_nonneg Ω)]⟩
 
-private lemma work_increment_le {d : Drive} (p : Trajectory d) {Ω : ℝ}
+/-- A time-independent bound on the absolute work supplied between any two forward times. -/
+lemma abs_work_increment_le {d : Drive} (p : Trajectory d) {Ω : ℝ}
     {B : DipolarTensor.Cartesian}
     (hB : ∀ s, d.zeeman s = DipolarUniformSpinStability.rotate (Ω * s) B)
     {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
-    circularWork p Ω t - circularWork p Ω s ≤ |Ω| * (fieldSize B * mass p 0) * (t - s) := by
+    |circularWork p Ω t - circularWork p Ω s| ≤ |Ω| * (fieldSize B * mass p 0) * (t - s) := by
   have hn : 0 ≤ mass p 0 := Finset.sum_nonneg fun _ _ => sq_nonneg _
   have hpow z (hz : 0 ≤ z) :
       ‖Ω * (d.zeeman z 0 * magnetization p z 1 - d.zeeman z 1 * magnetization p z 0)‖ ≤
@@ -1359,8 +1366,7 @@ private lemma work_increment_le {d : Drive} (p : Trajectory d) {Ω : ℝ}
   have h := (convex_Ici (0 : ℝ)).norm_image_sub_le_of_norm_hasDerivWithin_le
     (fun z hz => (circular_energy_rate p hB hz).hasDerivWithinAt) hpow hs (hs.trans hst)
   rw [circularWork_eq p hB (hs.trans hst), circularWork_eq p hB hs, sub_sub_sub_cancel_right]
-  simpa only [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hst)] using
-    (le_abs_self (energy p t - energy p s)).trans h
+  simpa only [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hst)] using h
 
 /-- For fixed critical drive parameters, existence of an escaping orbit is equivalent to
 unbounded accumulated spin work on one orbit sampled at multiples of any fixed positive period.
@@ -1386,7 +1392,8 @@ lemma exists_critical_unbounded_iff_sampled_work {d : Drive}
     have hn : (n : ℝ) ≤ t / P := Nat.floor_le (div_nonneg ht hP.le)
     have hnt : (n : ℝ) * P ≤ t := (le_div_iff₀ hP).mp hn
     have ht' : t < ((n : ℝ) + 1) * P := (div_lt_iff₀ hP).mp (Nat.lt_floor_add_one _)
-    have hinc := work_increment_le p hB (show 0 ≤ (n : ℝ) * P by positivity) hnt
+    have hinc := (le_abs_self _).trans
+      (abs_work_increment_le p hB (show 0 ≤ (n : ℝ) * P by positivity) hnt)
     change _ ≤ C * (t - n * P) at hinc
     exact ⟨n, by linarith [mul_le_mul_of_nonneg_left (show t - n * P ≤ P by linarith) hC]⟩
   · intro h R

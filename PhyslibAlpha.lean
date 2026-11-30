@@ -793,6 +793,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.ContactKineticHeating
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarAnisotropicLens
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarBogoliubovGenerator
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarCircularHeating
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarCriticalHeatingRate
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarContinuity
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarContinuumFloquet
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarEuclidean
