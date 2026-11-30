@@ -364,27 +364,29 @@ def energy (p : Trajectory d) (t : ℝ) : ℝ :=
   kinetic (p.u t) + (∫ x, stored (reference d) (p.wave t) x) + nonlocalEnergy p t +
     ∑ b, d.zeeman t b * magnetization p t b
 
-private lemma nonlocal_rate (p : Trajectory d) (t : ℝ) :
-    HasDerivAt (nonlocalEnergy p) (pairing (remainder p t) (slope p t)) t := by
-  have hd b : HasDerivAt (fun z => remainder p z b) (residual d.dipole (slope p t) b) t := by
+/-- First variation of the residual energy along an arbitrary differentiable density path. -/
+lemma residual_variation (c : ℝ) {s : ℝ → Spin → Amp} {v : Spin → Amp} {t : ℝ}
+    (h : ∀ b, HasDerivAt (fun z => s z b) (v b) t) :
+    HasDerivAt (fun z => (∑ b, inner ℝ (s z b) (residual c (s z) b)) / 2)
+      (∑ b, inner ℝ (residual c (s t) b) (v b)) t := by
+  have hd b : HasDerivAt (fun z => residual c (s z) b) (residual c v b) t := by
     apply HasDerivAt.sub
-    · have h a := (DipolarBogoliubovGenerator.transfer (entry b a)).hasFDerivAt.comp_hasDerivAt t
-          (p.deriv_two t a)
+    · have ht a :=
+        (DipolarBogoliubovGenerator.transfer (entry b a)).hasFDerivAt.comp_hasDerivAt t (h a)
       simpa only [Pi.smul_def, Function.comp_def] using
-        (HasDerivAt.fun_sum (u := Finset.univ) fun a _ => h a).const_smul d.dipole
-    · simpa only [Pi.smul_def] using (p.deriv_two t b).const_smul (floorCoupling d.dipole)
+        (HasDerivAt.fun_sum (u := Finset.univ) fun a _ => ht a).const_smul c
+    · simpa only [Pi.smul_def] using (h b).const_smul (floorCoupling c)
   apply ((HasDerivAt.fun_sum (u := Finset.univ) fun b _ =>
-    (p.deriv_two t b).inner ℝ (hd b)).div_const 2).congr_deriv
+    (h b).inner ℝ (hd b)).div_const 2).congr_deriv
   rw [Finset.sum_add_distrib]
-  have h := pairing_symm d.dipole (state p t) (slope p t)
-  change (pairing (state p t) (residual d.dipole (slope p t)) +
-    pairing (slope p t) (remainder p t)) / 2 = _
-  rw [h]
-  have he : pairing (slope p t) (remainder p t) = pairing (remainder p t) (slope p t) := by
-    unfold pairing
-    exact Finset.sum_congr rfl fun i _ => real_inner_comm _ _
-  rw [he]
+  change (pairing (s t) (residual c v) + pairing v (residual c (s t))) / 2 = _
+  rw [pairing_symm]
+  simp only [pairing, real_inner_comm (v _) (residual _ _ _)]
   ring
+
+private lemma nonlocal_rate (p : Trajectory d) (t : ℝ) :
+    HasDerivAt (nonlocalEnergy p) (pairing (remainder p t) (slope p t)) t :=
+  residual_variation d.dipole (p.deriv_two t)
 
 private lemma integral_one (f : 𝓢(Wave, ℂ)) :
     L1.integralCLM (f.toLp 1 volume) = ∫ x, f x := by
@@ -398,7 +400,8 @@ private lemma mag_rate (p : Trajectory d) (t : ℝ) (b : Spin) :
   simpa only [Function.comp_def, integral_one, magnetization, Complex.reCLM_apply] using
     Complex.reCLM.hasFDerivAt.comp_hasDerivAt t h
 
-private lemma laboratory_fourier (p : Trajectory d) {t : ℝ} (ht : 0 ≤ t) (i : Spin) :
+/-- The strong equation in the ordinary Fourier coordinates of a Schwartz velocity. -/
+lemma laboratory_fourier (p : Trajectory d) {t : ℝ} (ht : 0 ≤ t) (i : Spin) :
     ∀ᵐ k : Wave, 𝓕 (p.w t i) k = -Complex.I *
       ((dispersion k : ℝ) * 𝓕 (fun x => p.wave t x i) k + 𝓕 (p.f t i) k) := by
   have h := p.strong t ht
@@ -443,47 +446,54 @@ private lemma force_split (p : Trajectory d) (t : ℝ) :
     (hx 0).1, (hx 1).1, (hx 2).1, remainder]
   ring
 
-private lemma work_pointwise (p : Trajectory d) (t : ℝ) :
-    ∀ᵐ x : Wave, 2 * ∑ i, inner ℝ (p.f t i x) (p.w t i x) =
-      2 * (∑ i, inner ℝ (p.q t i x) (p.w t i x)) +
-      (∑ b, d.zeeman t b * (p.ds t b x).re) +
-      ∑ b, inner ℝ (remainder p t b x) (p.ds t b x) := by
+private lemma work_pointwise (p : Trajectory d) (t : ℝ)
+    (w ds : Spin → 𝓢(Wave, ℂ))
+    (hds : ∀ b x, ds b x = (spinSlope (p.wave t x) (fun i => w i x) b : ℂ)) :
+    ∀ᵐ x : Wave, 2 * ∑ i, inner ℝ (p.f t i x) (w i x) =
+      2 * (∑ i, inner ℝ (p.q t i x) (w i x)) +
+      (∑ b, d.zeeman t b * (ds b x).re) +
+      ∑ b, inner ℝ (remainder p t b x) (ds b x) := by
   filter_upwards [force_split p t] with x hx
-  simp_rw [hx, inner_add_left, sum_inner, real_inner_smul_left, p.slope_eq, Complex.ofReal_re]
+  simp_rw [hx, inner_add_left, sum_inner, real_inner_smul_left, hds, Complex.ofReal_re]
   have he (z : ℂ) (a : ℝ) : inner ℝ z (a : ℂ) = z.re * a := by
     simp [real_inner_eq_re_inner ℂ, RCLike.inner_apply, mul_comm]
   simp only [he, spinSlope, Fin.sum_univ_three]
   ring
 
-private lemma all_work (p : Trajectory d) (t : ℝ) :
-    2 * (∫ x, ∑ i, inner ℝ (p.f t i x) (p.w t i x)) =
-      2 * (∫ x, ∑ i, inner ℝ (p.q t i x) (p.w t i x)) +
-      (∑ b, d.zeeman t b * (∫ x, p.ds t b x).re) + pairing (remainder p t) (slope p t) := by
-  have hi b : Integrable (fun x => inner ℝ (remainder p t b x) (p.ds t b x)) := by
-    apply (L2.integrable_inner (𝕜 := ℝ) (remainder p t b) (slope p t b)).congr
-    filter_upwards [(p.ds t b).coeFn_toLp 2 volume] with x hx
+/-- First variation of the nonkinetic force in an arbitrary spatial direction. -/
+lemma force_pairing (p : Trajectory d) (t : ℝ)
+    (w ds : Spin → 𝓢(Wave, ℂ))
+    (hds : ∀ b x, ds b x = (spinSlope (p.wave t x) (fun i => w i x) b : ℂ)) :
+    2 * (∫ x, ∑ i, inner ℝ (p.f t i x) (w i x)) =
+      2 * (∫ x, ∑ i, inner ℝ (p.q t i x) (w i x)) +
+      (∑ b, d.zeeman t b * (∫ x, ds b x).re) +
+      ∑ b, inner ℝ (residual d.dipole (fun j => (p.s t j).toLp 2 volume) b)
+        ((ds b).toLp 2 volume) := by
+  have hi b : Integrable (fun x => inner ℝ (remainder p t b x) (ds b x)) := by
+    apply (L2.integrable_inner (𝕜 := ℝ) (remainder p t b) ((ds b).toLp 2 volume)).congr
+    filter_upwards [(ds b).coeFn_toLp 2 volume] with x hx
     rw [hx]
-  have hq := (integrable_finsetSum Finset.univ (fun i _ => integrable_pair (p.q t i) (p.w t i)))
-  have hz (b : Spin) : Integrable (fun x => d.zeeman t b * (p.ds t b x).re) :=
-    (p.ds t b).integrable.re.const_mul _
-  have hl b : (∫ x, inner ℝ (remainder p t b x) (p.ds t b x)) =
-      inner ℝ (remainder p t b) (slope p t b) := by
+  have hq := (integrable_finsetSum Finset.univ (fun i _ => integrable_pair (p.q t i) (w i)))
+  have hz (b : Spin) : Integrable (fun x => d.zeeman t b * (ds b x).re) :=
+    (ds b).integrable.re.const_mul _
+  have hl b : (∫ x, inner ℝ (remainder p t b x) (ds b x)) =
+      inner ℝ (remainder p t b) ((ds b).toLp 2 volume) := by
     rw [L2.inner_def]
     apply integral_congr_ae
-    filter_upwards [(p.ds t b).coeFn_toLp 2 volume] with x hx
+    filter_upwards [(ds b).coeFn_toLp 2 volume] with x hx
     rw [hx]
-  have hsum : Integrable (fun x => 2 * (∑ i, inner ℝ (p.q t i x) (p.w t i x)) +
-      ∑ b, d.zeeman t b * (p.ds t b x).re) :=
+  have hsum : Integrable (fun x => 2 * (∑ i, inner ℝ (p.q t i x) (w i x)) +
+      ∑ b, d.zeeman t b * (ds b x).re) :=
     (hq.const_mul 2).add (integrable_finsetSum Finset.univ (fun b _ => hz b))
-  rw [← integral_const_mul, integral_congr_ae (work_pointwise p t),
+  rw [← integral_const_mul, integral_congr_ae (work_pointwise p t w ds hds),
     integral_add hsum (integrable_finsetSum Finset.univ (fun b _ => hi b)),
     integral_add (hq.const_mul 2) (integrable_finsetSum _ (fun b _ => hz b)),
     integral_const_mul, integral_finsetSum _ (fun b _ => hz b),
     integral_finsetSum _ (fun b _ => hi b)]
   simp_rw [integral_const_mul, hl]
-  have hr b : (∫ x, (p.ds t b x).re) = (∫ x, p.ds t b x).re :=
-    integral_re (p.ds t b).integrable
-  simp only [hr, pairing]
+  have hr b : (∫ x, (ds b x).re) = (∫ x, ds b x).re :=
+    integral_re (ds b).integrable
+  simp only [hr, remainder]
 
 /-- Exact work law. Only explicit time variation of the applied Zeeman field remains in the
 laboratory Hamiltonian, for arbitrary mixed spin density and either sign of both interactions. -/
@@ -492,8 +502,8 @@ lemma energy_rate (p : Trajectory d) {t : ℝ} (ht : 0 ≤ t) {v : Spin → ℝ}
     HasDerivAt (energy p) (∑ b, v b * magnetization p t b) t := by
   apply ((((kinetic_rate p ht).add (stored_rate p.regular t)).add (nonlocal_rate p t)).add
     (HasDerivAt.fun_sum (u := Finset.univ) fun b _ => (hb b).mul (mag_rate p t b))).congr_deriv
-  simp only [Finset.sum_add_distrib]
-  linarith only [all_work p t]
+  simp only [Finset.sum_add_distrib, pairing, remainder, slope]
+  linarith only [force_pairing p t (p.w t) (p.ds t) (p.slope_eq t)]
 
 /-! ## C. Long-time heating -/
 
@@ -592,7 +602,8 @@ private lemma spin_bound (ψ : Wave → Spin → ℂ) (x : Wave) (b : Spin) :
       (hs 2 0).1, (hs 2 0).2, sq_nonneg (ψ x 0).re, sq_nonneg (ψ x 0).im,
       sq_nonneg (ψ x 1).re, sq_nonneg (ψ x 1).im, sq_nonneg (ψ x 2).re, sq_nonneg (ψ x 2).im]
 
-private lemma mag_bound (p : Trajectory d) {t : ℝ} (ht : 0 ≤ t) (b : Spin) :
+/-- Each Cartesian component of the magnetization is bounded by the particle number. -/
+lemma mag_bound (p : Trajectory d) {t : ℝ} (ht : 0 ≤ t) (b : Spin) :
     |magnetization p t b| ≤ mass p 0 := by
   rw [← mass_conserved p ht, mass_integral]
   refine (Complex.abs_re_le_norm _).trans ((norm_integral_le_integral_norm _).trans ?_)
@@ -609,7 +620,7 @@ private lemma mag_bound (p : Trajectory d) {t : ℝ} (ht : 0 ≤ t) (b : Spin) :
 def variation (v : ℝ → DipolarTensor.Cartesian) (t : ℝ) : ℝ :=
   ∫ z in 0..t, ∑ b, |v z b|
 
-private lemma abs_dot_le (a m : Spin → ℝ) {N : ℝ} (hm : ∀ b, |m b| ≤ N) :
+lemma abs_dot_le (a m : Spin → ℝ) {N : ℝ} (hm : ∀ b, |m b| ≤ N) :
     |∑ b, a b * m b| ≤ N * ∑ b, |a b| := by
   calc
     _ ≤ ∑ b, |a b * m b| := Finset.abs_sum_le_sum_abs ..
@@ -817,5 +828,16 @@ lemma periodic_heating_ceiling (p : Trajectory d) {v : ℝ → DipolarTensor.Car
   dsimp [B] at h
   simp only [div_eq_mul_inv] at h ⊢
   linarith only [hb, he, h]
+
+/-- Fourier representation of the residual interaction energy for an arbitrary spin density. -/
+lemma residual_integral (c : ℝ) (s : Spin → 𝓢(Wave, ℂ)) :
+    (∑ b, inner ℝ ((s b).toLp 2 volume) (residual c (fun j => (s j).toLp 2 volume) b)) =
+      ∫ k, ∑ b, inner ℝ (𝓕 (s b) k) (mode c k (fun j => 𝓕 (s j) k) b) := by
+  rw [show (∑ b, _) = pairing (fun j => (s j).toLp 2 volume)
+    (residual c (fun j => (s j).toLp 2 volume)) by rfl, pairing_hat]
+  apply integral_congr_ae
+  filter_upwards [ae_all_iff.mpr (residual_hat c (fun j => (s j).toLp 2 volume)),
+    ae_all_iff.mpr (fun j => (𝓕 (s j)).coeFn_toLp 2 volume)] with k h hs
+  simp only [h, SchwartzMap.toLp_fourier_eq, hs]
 
 end ColdAtoms.DipolarMixedHeating
