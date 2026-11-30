@@ -40,7 +40,7 @@ with the physical dipolar symbol. It does not require taking a large-box limit.
 
 - `norm_convolution_le` is Young's (L^1) estimate.
 - `exists_spinOne_solution` gives a Duhamel solution of the full-space spin-one equation,
-  unique as a germ among continuous mild solutions.
+  unique among continuous mild solutions on their common time interval.
 - `exists_spinOne_flow` gives local Lipschitz dependence on the starting spinor.
 
 ## iii. Table of contents
