@@ -3,6 +3,7 @@
 <img src="./docs/Physlib-logo.jpeg" alt="Physlib logo" width="500">
 </div>
 
+**Cold atoms in this fork** · [証明した定理・仮定・Lean での検証方法](PhyslibAlpha/QuantumMechanics/ColdAtoms/README.md)
 
 <div align="center">
 
