@@ -42,6 +42,8 @@ with the physical dipolar symbol. It does not require taking a large-box limit.
 - `exists_spinOne_solution` gives a Duhamel solution of the full-space spin-one equation,
   unique among continuous mild solutions on their common time interval.
 - `exists_spinOne_flow` gives local Lipschitz dependence on the starting spinor.
+- `exists_mildSolutions_tendstoUniformlyOn` gives stability under bounded symbol approximations.
+- `exists_spinOne_cutoffSolutions` removes a high-momentum cutoff from the dipolar term.
 
 ## iii. Table of contents
 
@@ -50,6 +52,7 @@ with the physical dipolar symbol. It does not require taking a large-box limit.
 - C. Multicomponent contact and dipolar interactions
 - D. The spin-one Fourier symbol
 - E. Local well-posedness
+- F. Convergence of regularized evolutions
 
 ## iv. References
 
@@ -264,38 +267,47 @@ private lemma norm_free (κ t : ℝ) (a : Amplitude) : ‖free κ t a‖ = ‖a�
 private lemma free_sub (κ t : ℝ) (a b : Amplitude) :
     free κ t (a - b) = free κ t a - free κ t b := mulSymbol_sub _ _ _
 
+private lemma tendsto_mulSymbol {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    {m : ι → Symbol} {m₀ : Symbol} {C : ℝ≥0}
+    (hC : ∀ n, (m n).bound ≤ C)
+    (h : ∀ k, Tendsto (fun n => (m n).toFun k) l (𝓝 (m₀.toFun k)))
+    (a : Amplitude) :
+    Tendsto (fun n => mulSymbol (m n) a) l (𝓝 (mulSymbol m₀ a)) := by
+  apply tendsto_iff_dist_tendsto_zero.2
+  have heq (n : ι) : dist (mulSymbol (m n) a) (mulSymbol m₀ a) =
+      ∫ k, ‖(m n).toFun k * a k - m₀.toFun k * a k‖ := by
+    rw [dist_eq_norm, norm_sub_rep]
+    apply integral_congr_ae
+    filter_upwards [coe_mulSymbol (m n) a, coe_mulSymbol m₀ a] with k hn h₀
+    rw [hn, h₀]
+  simp_rw [heq]
+  rw [show (0 : ℝ) = ∫ _ : Wave, (0 : ℝ) by simp]
+  refine tendsto_integral_filter_of_dominated_convergence (μ := (volume : Measure Wave))
+    (F := fun n k => ‖(m n).toFun k * a k - m₀.toFun k * a k‖)
+    (f := fun _ => (0 : ℝ)) (fun k => ((C : ℝ) + m₀.bound) * ‖a k‖) ?_ ?_
+    ((integrableAmplitude a).norm.const_mul _) ?_
+  · exact Eventually.of_forall fun n =>
+      ((integrable_mulSymbol (m n) a).sub (integrable_mulSymbol m₀ a)).norm.aestronglyMeasurable
+  · exact Eventually.of_forall fun n => ae_of_all _ fun k => by
+      rw [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _), ← sub_mul, norm_mul]
+      gcongr
+      have hb : ((m n).bound : ℝ) ≤ C := by exact_mod_cast hC n
+      exact (norm_sub_le _ _).trans (add_le_add (((m n).norm_le k).trans hb) (m₀.norm_le k))
+  · apply ae_of_all
+    intro k
+    have ha : Tendsto (fun _ : ι => a k) l (𝓝 (a k)) := tendsto_const_nhds
+    have h₀ : Tendsto (fun _ : ι => m₀.toFun k * a k) l
+        (𝓝 (m₀.toFun k * a k)) := tendsto_const_nhds
+    simpa using (((h k).mul ha).sub h₀).norm
+
 private lemma free_time_continuous (κ : ℝ) (a : Amplitude) : Continuous (fun t => free κ t a) := by
   apply continuous_iff_continuousAt.2
   intro t
-  apply tendsto_iff_dist_tendsto_zero.2
-  have heq (s : ℝ) :
-      dist (free κ s a) (free κ t a) =
-        ∫ k, ‖(freeSymbol κ s).toFun k * a k - (freeSymbol κ t).toFun k * a k‖ := by
-    rw [dist_eq_norm, norm_sub_rep]
-    apply integral_congr_ae
-    filter_upwards [coe_mulSymbol (freeSymbol κ s) a, coe_mulSymbol (freeSymbol κ t) a] with k x y
-    change ‖mulSymbol (freeSymbol κ s) a k - mulSymbol (freeSymbol κ t) a k‖ = _
-    rw [x, y]
-  simp_rw [heq]
-  have hs (k : Wave) : Continuous (fun s => (freeSymbol κ s).toFun k * a k) := by
-    unfold freeSymbol
-    fun_prop
-  rw [show (0 : ℝ) = ∫ _ : Wave, (0 : ℝ) by simp]
-  refine tendsto_integral_filter_of_dominated_convergence (μ := (volume : Measure Wave))
-    (F := fun s k => ‖(freeSymbol κ s).toFun k * a k - (freeSymbol κ t).toFun k * a k‖)
-    (f := fun _ => (0 : ℝ)) (fun k => 2 * ‖a k‖) ?_ ?_
-    ((integrableAmplitude a).norm.const_mul 2) ?_
-  · exact Eventually.of_forall fun s =>
-      ((integrable_mulSymbol (freeSymbol κ s) a).sub
-        (integrable_mulSymbol (freeSymbol κ t) a)).norm.aestronglyMeasurable
-  · exact Eventually.of_forall fun s => ae_of_all _ fun k => by
-      simpa [norm_mul, norm_freeSymbol, two_mul] using
-        norm_sub_le ((freeSymbol κ s).toFun k * a k) ((freeSymbol κ t).toFun k * a k)
-  · apply ae_of_all
-    intro k
-    have h : Continuous (fun s => ‖(freeSymbol κ s).toFun k * a k -
-        (freeSymbol κ t).toFun k * a k‖) := ((hs k).sub continuous_const).norm
-    simpa using h.tendsto t
+  exact tendsto_mulSymbol (C := 1) (fun _ => le_rfl) (fun k => by
+    have h : Continuous (fun s => (freeSymbol κ s).toFun k) := by
+      unfold freeSymbol
+      fun_prop
+    exact h.tendsto t) a
 
 private lemma free_continuous (κ : ℝ) : Continuous (fun p : ℝ × Amplitude => free κ p.1 p.2) := by
   apply continuous_iff_continuousAt.2
@@ -357,6 +369,14 @@ def interaction (m : Coupling) (a b d : State) : State :=
   fun i => (-Complex.I) • ∑ q : Inputs, vertex (m i q) (a q.1) (b q.2.1) (d q.2.2)
 
 private def bound (m : Coupling) : ℝ≥0 := ∑ i, ∑ q, (m i q).bound
+
+private lemma symbol_bound_le (m : Coupling) (i : Spin) (q : Inputs) :
+    (m i q).bound ≤ bound m := by
+  unfold bound
+  exact (Finset.single_le_sum (f := fun q => (m i q).bound)
+    (fun _ _ => zero_le) (Finset.mem_univ q)).trans
+      (Finset.single_le_sum (f := fun i => ∑ q, (m i q).bound)
+        (fun _ _ => zero_le) (Finset.mem_univ i))
 
 private lemma norm_interaction (m : Coupling) (a b d : State) :
     ‖interaction m a b d‖ ≤ (bound m : ℝ) * ‖a‖ * ‖b‖ * ‖d‖ := by
@@ -558,6 +578,27 @@ private lemma rhs_lipschitz (κ : ℝ) (m : Coupling) (M : ℝ≥0) (t : ℝ) :
   simpa only [one_mul, mul_one] using (evolve_isometry κ (-t)).lipschitzWith.comp_lipschitzOnWith
     ((interaction_lipschitz m M).comp (evolve_isometry κ t).lipschitzWith.lipschitzOnWith hm)
 
+private lemma norm_rhs_le {κ : ℝ} {m : Coupling} {B A : ℝ≥0} {t : ℝ} {u : State}
+    (hb : bound m ≤ B) (hu : u ∈ closedBall (0 : State) A) :
+    ‖rhs κ m t u‖ ≤ (B : ℝ) * (A : ℝ) ^ 3 := by
+  rw [rhs, norm_evolve]
+  have h := mem_closedBall_zero_iff.mp hu
+  grw [norm_interaction, norm_evolve, h, h, h, hb]
+  ring_nf
+  rfl
+
+private lemma picard_of_bound (κ : ℝ) (m : Coupling) {B r : ℝ≥0} (hb : bound m ≤ B)
+    {T : ℝ} (hT : 0 < T) (hsmall : (B : ℝ) * ((r : ℝ) + 1) ^ 3 * T ≤ 1) :
+    IsPicardLindelof (rhs κ m) (tmin := -T) (tmax := T)
+      ⟨0, ⟨by linarith, hT.le⟩⟩ (0 : State) (r + 1) r
+      (B * (r + 1) ^ 3) (3 * bound m * (r + 1) ^ 2) := by
+  constructor
+  · exact fun t _ => rhs_lipschitz κ m (r + 1) t
+  · exact fun x _ => (rhs_continuous κ m x).continuousOn
+  · intro t _ x hx
+    simpa using norm_rhs_le (κ := κ) (t := t) hb hx
+  · simpa using hsmall
+
 /-- A common local evolution exists for all initial data in a bounded Wiener ball,
 and is Lipschitz in the initial spinor. -/
 lemma exists_local_flow (κ : ℝ) (m : Coupling) (r : ℝ≥0) :
@@ -569,24 +610,11 @@ lemma exists_local_flow (κ : ℝ) (m : Coupling) (r : ℝ≥0) :
   let L := bound m * A ^ 3
   let ε : ℝ := 1 / ((L : ℝ) + 1)
   have hε : 0 < ε := by dsimp [ε]; positivity
-  have h : IsPicardLindelof (rhs κ m) (tmin := -ε) (tmax := ε)
-      ⟨0, ⟨by linarith, hε.le⟩⟩ (0 : State) A r L (3 * bound m * A ^ 2) := by
-    constructor
-    · exact fun t _ => rhs_lipschitz κ m A t
-    · exact fun x _ => (rhs_continuous κ m x).continuousOn
-    · intro t _ x hx
-      have hx' := mem_closedBall_zero_iff.mp hx
-      rw [rhs, norm_evolve]
-      change _ ≤ (bound m : ℝ) * (A : ℝ) ^ 3
-      grw [norm_interaction, norm_evolve, hx', hx', hx']
-      ring_nf
-      rfl
-    · change (L : ℝ) * max (ε - 0) (0 - -ε) ≤ (A : ℝ) - r
-      simp only [sub_zero, sub_neg_eq_add, zero_add, max_self, A, NNReal.coe_add, NNReal.coe_one,
-        add_sub_cancel_left]
-      change (L : ℝ) * (1 / ((L : ℝ) + 1)) ≤ 1
-      rw [← mul_div_assoc, mul_one, div_le_one (by positivity)]
-      linarith
+  have hsmall : (bound m : ℝ) * ((r : ℝ) + 1) ^ 3 * ε ≤ 1 := by
+    change (L : ℝ) * (1 / ((L : ℝ) + 1)) ≤ 1
+    rw [← mul_div_assoc, mul_one, div_le_one (by positivity)]
+    linarith
+  have h := picard_of_bound κ m le_rfl hε hsmall
   obtain ⟨u, hu, K, hK⟩ := h.exists_forall_mem_closedBall_eq_hasDerivWithinAt_lipschitzOnWith
   refine ⟨ε, hε, u, K, ?_, hK⟩
   intro a ha
@@ -646,25 +674,34 @@ def IsMildSolutionOn (κ : ℝ) (m : Coupling) (a : State) (s : Set ℝ) (u : �
   ContinuousOn u s ∧ ∀ t ∈ s,
     u t = evolve κ t a + ∫ x in 0..t, evolve κ (t - x) (interaction m (u x) (u x) (u x))
 
-private lemma mild_of_rotating {κ : ℝ} {m : Coupling} {u : ℝ → State} {ε : ℝ} (hε : 0 < ε)
-    (hu : ∀ t ∈ Ioo (-ε) ε, HasDerivAt u (rhs κ m t (u t)) t) :
-    IsMildSolutionOn κ m (u 0) (Ioo (-ε) ε) (fun t => evolve κ t (u t)) := by
-  have hc := HasDerivAt.continuousOn hu
+private lemma mild_of_picard {κ : ℝ} {m : Coupling} {u : ℝ → State} {a : State} {s : Set ℝ}
+    (hc : ContinuousOn u s) (hseg : ∀ t ∈ s, uIcc 0 t ⊆ s)
+    (hu : ∀ t ∈ s, u t = ODE.picard (rhs κ m) 0 a u t) :
+    IsMildSolutionOn κ m a s (fun t => evolve κ t (u t)) := by
   refine ⟨(evolve_continuous κ).continuousOn.comp (continuousOn_id.prodMk hc)
     (mapsTo_univ _ _), ?_⟩
   intro t ht
-  have hseg := segmentInside hε ht
   have hi : IntervalIntegrable (fun s => rhs κ m s (u s)) volume 0 t :=
-    ((rhs_along_continuousOn κ m hc).mono hseg).intervalIntegrable
-  have hmain := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s hs => hu s (hseg hs)) hi
+    ((rhs_along_continuousOn κ m hc).mono (hseg t ht)).intervalIntegrable
   calc
-    evolve κ t (u t) = evolve κ t (u 0 + ∫ s in 0..t, rhs κ m s (u s)) := by
-      rw [hmain, add_sub_cancel]
-    _ = evolve κ t (u 0) + ∫ s in 0..t, evolve κ (t - s)
+    evolve κ t (u t) = evolve κ t (a + ∫ s in 0..t, rhs κ m s (u s)) :=
+      congrArg (evolve κ t) (hu t ht)
+    _ = evolve κ t a + ∫ s in 0..t, evolve κ (t - s)
         (interaction m (evolve κ s (u s)) (evolve κ s (u s)) (evolve κ s (u s))) := by
       change evolutionOperator κ t _ = evolutionOperator κ t _ + _
       rw [map_add, ← (evolutionOperator κ t).intervalIntegral_comp_comm hi]
       simp only [evolutionOperator_apply, rhs, evolve_group, sub_eq_add_neg]
+
+private lemma mild_of_rotating {κ : ℝ} {m : Coupling} {u : ℝ → State} {ε : ℝ} (hε : 0 < ε)
+    (hu : ∀ t ∈ Ioo (-ε) ε, HasDerivAt u (rhs κ m t (u t)) t) :
+    IsMildSolutionOn κ m (u 0) (Ioo (-ε) ε) (fun t => evolve κ t (u t)) := by
+  have hc := HasDerivAt.continuousOn hu
+  refine mild_of_picard hc (fun _ => segmentInside hε) fun t ht => ?_
+  have hseg := segmentInside hε ht
+  have hi : IntervalIntegrable (fun s => rhs κ m s (u s)) volume 0 t :=
+    ((rhs_along_continuousOn κ m hc).mono hseg).intervalIntegrable
+  rw [ODE.picard_apply,
+    intervalIntegral.integral_eq_sub_of_hasDerivAt (fun s hs => hu s (hseg hs)) hi, add_sub_cancel]
 
 set_option maxHeartbeats 1000000 in
 private lemma lab_integrand_continuousOn (κ t : ℝ) (m : Coupling) {s : Set ℝ} {u : ℝ → State}
@@ -754,5 +791,225 @@ lemma exists_spinOne_flow (κ g₀ g₁ c : ℝ) (r : ℝ≥0) :
     change LipschitzOnWith K (evolve κ t ∘ fun a => F a t) _
     simpa only [one_mul] using (evolve_isometry κ t).lipschitzWith.comp_lipschitzOnWith
       (hK t ⟨ht.1.le, ht.2.le⟩)
+
+/-! ## F. Convergence of regularized evolutions -/
+
+private lemma continuous_convolve_left (d : Amplitude) :
+    Continuous (fun a => convolve a d) := by
+  apply (LipschitzWith.of_dist_le_mul (K := ‖d‖₊) fun a b => ?_).continuous
+  rw [dist_eq_norm, dist_eq_norm, ← convolve_sub_left]
+  simpa [mul_comm] using norm_convolution_le (a - b) d
+
+private lemma tendsto_rhs {m : ℕ → Coupling} {m₀ : Coupling} {B : ℝ≥0}
+    (hB : ∀ n, bound (m n) ≤ B)
+    (h : ∀ i q k, Tendsto (fun n => (m n i q).toFun k) atTop (𝓝 ((m₀ i q).toFun k)))
+    (κ t : ℝ) (u : State) :
+    Tendsto (fun n => rhs κ (m n) t u) atTop (𝓝 (rhs κ m₀ t u)) := by
+  apply (evolve_continuous κ).continuousAt.tendsto.comp (tendsto_const_nhds.prodMk_nhds ?_)
+  apply tendsto_pi_nhds.2
+  intro i
+  let a := evolve κ t u
+  change Tendsto (fun n => (-Complex.I) • ∑ q : Inputs,
+      vertex (m n i q) (a q.1) (a q.2.1) (a q.2.2)) _ (𝓝 ((-Complex.I) • ∑ q : Inputs,
+        vertex (m₀ i q) (a q.1) (a q.2.1) (a q.2.2)))
+  apply tendsto_const_nhds.smul
+  refine tendsto_finsetSum _ fun q _ => ?_
+  apply (continuous_convolve_left (a q.2.2)).continuousAt.tendsto.comp
+  apply tendsto_mulSymbol (C := B) _ (h i q)
+  intro n
+  exact (symbol_bound_le (m n) i q).trans (hB n)
+
+/-- A bounded trajectory on the closed existence interval in the interaction picture. -/
+private structure LocalTrajectory (κ : ℝ) (m : Coupling) (a : State) (T : ℝ) (A : ℝ≥0) where
+  /-- The trajectory, extended continuously to all times. -/
+  path : ℝ → State
+  /-- Continuity of the extended trajectory. -/
+  continuous : Continuous path
+  /-- The radius bound on the existence interval. -/
+  mem_ball : ∀ t ∈ Icc (-T) T, path t ∈ closedBall (0 : State) A
+  /-- The integral equation in the interaction picture. -/
+  eq_picard : ∀ t ∈ Icc (-T) T, path t = ODE.picard (rhs κ m) 0 a path t
+
+private lemma exists_localTrajectory (κ : ℝ) (m : Coupling) (a : State) {B : ℝ≥0}
+    (hb : bound m ≤ B) {T : ℝ} (hT : 0 < T)
+    (hsmall : (B : ℝ) * (‖a‖ + 1) ^ 3 * T ≤ 1) :
+    Nonempty (LocalTrajectory κ m a T (‖a‖₊ + 1)) := by
+  have h := picard_of_bound (r := ‖a‖₊) κ m hb hT hsmall
+  have ha : a ∈ closedBall (0 : State) ‖a‖₊ := by simp
+  obtain ⟨u, hu⟩ := ODE.FunSpace.exists_isFixedPt_next h ha
+  refine ⟨⟨u.compProj, u.continuous_compProj,
+    fun _ _ => u.compProj_mem_closedBall h.mul_max_le, fun t ht => ?_⟩⟩
+  have he := (ODE.FunSpace.isFixedPt_next_iff h ha).mp hu ⟨t, ht⟩
+  exact (u.compProj_of_mem ht).trans he
+
+private lemma LocalTrajectory.mild {κ : ℝ} {m : Coupling} {a : State} {T : ℝ} {A : ℝ≥0}
+    (u : LocalTrajectory κ m a T A) (hT : 0 < T) :
+    IsMildSolutionOn κ m a (Icc (-T) T) (fun t => evolve κ t (u.path t)) := by
+  have h0 : (0 : ℝ) ∈ Icc (-T) T := ⟨by linarith, hT.le⟩
+  exact mild_of_picard u.continuous.continuousOn (fun _ => uIcc_subset_Icc h0) u.eq_picard
+
+private lemma trajectory_dist_le {κ : ℝ} {m m₀ : Coupling} {a : State} {T : ℝ} {A : ℝ≥0}
+    (u : LocalTrajectory κ m a T A) (v : LocalTrajectory κ m₀ a T A) (hT : 0 < T)
+    (hK : (3 * (bound m : ℝ) * (A : ℝ) ^ 2) * T ≤ 1 / 2) :
+    ∀ t ∈ Icc (-T) T, dist (u.path t) (v.path t) ≤
+      2 * ∫ s in Icc (-T) T, dist (rhs κ m s (v.path s)) (rhs κ m₀ s (v.path s)) := by
+  let K : ℝ≥0 := 3 * bound m * A ^ 2
+  let S := Icc (-T) T
+  let Δ := fun t => dist (u.path t) (v.path t)
+  let f := fun s => rhs κ m s (u.path s) - rhs κ m s (v.path s)
+  let g := fun s => rhs κ m s (v.path s) - rhs κ m₀ s (v.path s)
+  have h0 : (0 : ℝ) ∈ S := ⟨by linarith, hT.le⟩
+  obtain ⟨tₘ, htₘ, hmax⟩ := isCompact_Icc.exists_isMaxOn ⟨0, h0⟩
+    (u.continuous.dist v.continuous).continuousOn
+  have hsub : uIcc 0 tₘ ⊆ S := uIcc_subset_Icc h0 htₘ
+  have hf : ContinuousOn f S :=
+    (rhs_along_continuousOn κ m u.continuous.continuousOn).sub
+      (rhs_along_continuousOn κ m v.continuous.continuousOn)
+  have hg : ContinuousOn g S :=
+    (rhs_along_continuousOn κ m v.continuous.continuousOn).sub
+      (rhs_along_continuousOn κ m₀ v.continuous.continuousOn)
+  have hfu : IntervalIntegrable (fun s => rhs κ m s (u.path s)) volume 0 tₘ :=
+    ((rhs_along_continuousOn κ m u.continuous.continuousOn).mono hsub).intervalIntegrable
+  have hfv : IntervalIntegrable (fun s => rhs κ m₀ s (v.path s)) volume 0 tₘ :=
+    ((rhs_along_continuousOn κ m₀ v.continuous.continuousOn).mono hsub).intervalIntegrable
+  have hsplit : Δ tₘ = ‖(∫ s in 0..tₘ, f s) + (∫ s in 0..tₘ, g s)‖ := by
+    rw [← intervalIntegral.integral_add (hf.mono hsub).intervalIntegrable
+      (hg.mono hsub).intervalIntegrable]
+    have heq (s : ℝ) : f s + g s = rhs κ m s (u.path s) - rhs κ m₀ s (v.path s) := by
+      simp [f, g]
+    simp_rw [heq]
+    rw [intervalIntegral.integral_sub hfu hfv]
+    simp only [Δ, u.eq_picard tₘ htₘ, v.eq_picard tₘ htₘ, ODE.picard_apply, dist_eq_norm,
+      add_sub_add_left_eq_sub]
+  have hF : ‖∫ s in 0..tₘ, f s‖ ≤ ((K : ℝ) * Δ tₘ) * T := by
+    refine (intervalIntegral.norm_integral_le_of_norm_le_const
+      (C := (K : ℝ) * Δ tₘ) fun s hs => ?_).trans ?_
+    · have hs' := hsub (uIoc_subset_uIcc hs)
+      change ‖f s‖ ≤ (K : ℝ) * Δ tₘ
+      rw [show ‖f s‖ = dist (rhs κ m s (u.path s)) (rhs κ m s (v.path s)) by
+        rw [dist_eq_norm]]
+      exact ((rhs_lipschitz κ m A s).dist_le_mul _ (u.mem_ball s hs') _
+        (v.mem_ball s hs')).trans (mul_le_mul_of_nonneg_left (hmax hs') K.2)
+    · simp only [sub_zero]
+      exact mul_le_mul_of_nonneg_left (abs_le.mpr htₘ) (mul_nonneg K.2 dist_nonneg)
+  have hG : ‖∫ s in 0..tₘ, g s‖ ≤ ∫ s in S, ‖g s‖ :=
+    intervalIntegral.norm_integral_le_integral_norm_uIoc.trans
+      (setIntegral_mono_set (hg.norm.integrableOn_compact isCompact_Icc)
+        (Eventually.of_forall fun _ => norm_nonneg _) (ae_of_all _ (uIoc_subset_uIcc.trans hsub)))
+  have hK' : (K : ℝ) * T ≤ 1 / 2 := by exact_mod_cast hK
+  have hD : Δ tₘ ≤ ((K : ℝ) * Δ tₘ) * T + ∫ s in S, ‖g s‖ :=
+    hsplit.le.trans ((norm_add_le _ _).trans (add_le_add hF hG))
+  have hprod := mul_le_mul_of_nonneg_right hK' (by exact dist_nonneg : 0 ≤ Δ tₘ)
+  rw [mul_right_comm (K : ℝ) T (Δ tₘ)] at hprod
+  intro t ht
+  refine (hmax ht).trans ?_
+  change Δ tₘ ≤ 2 * ∫ s in S, _
+  simp_rw [dist_eq_norm]
+  change Δ tₘ ≤ 2 * ∫ s in S, ‖g s‖
+  linarith
+
+/-- Uniform convergence on a common local time interval for pointwise convergent,
+uniformly bounded momentum-transfer multipliers. All trajectories solve their respective
+laboratory-frame Duhamel equations and start at the same spinor. -/
+lemma exists_mildSolutions_tendstoUniformlyOn (κ : ℝ) (a : State) {m : ℕ → Coupling}
+    {m₀ : Coupling} {C : ℝ≥0} (hC : ∀ n i q, (m n i q).bound ≤ C)
+    (h : ∀ i q k, Tendsto (fun n => (m n i q).toFun k) atTop (𝓝 ((m₀ i q).toFun k))) :
+    ∃ T > 0, ∃ (u : ℝ → State) (v : ℕ → ℝ → State),
+      IsMildSolutionOn κ m₀ a (Icc (-T) T) u ∧
+      (∀ n, IsMildSolutionOn κ (m n) a (Icc (-T) T) (v n)) ∧
+      TendstoUniformlyOn v u atTop (Icc (-T) T) := by
+  classical
+  let A : ℝ≥0 := ‖a‖₊ + 1
+  let B : ℝ≥0 := bound m₀ + ∑ _ : Spin, ∑ _ : Inputs, C
+  let L : ℝ := (B : ℝ) * (A : ℝ) ^ 3
+  let K : ℝ := 3 * (B : ℝ) * (A : ℝ) ^ 2
+  let T : ℝ := 1 / (2 * (L + K + 1))
+  let S := Icc (-T) T
+  have hL : 0 ≤ L := by dsimp [L]; positivity
+  have hK : 0 ≤ K := by dsimp [K]; positivity
+  have hT : 0 < T := by dsimp [T]; positivity
+  have hSmallL : L * T ≤ 1 := by
+    dsimp only [T]
+    rw [← mul_div_assoc, mul_one, div_le_one (by positivity)]
+    linarith
+  have hSmallK : K * T ≤ 1 / 2 := by
+    dsimp only [T]
+    rw [← mul_div_assoc, mul_one, div_le_iff₀ (by positivity)]
+    linarith
+  have hB₀ : bound m₀ ≤ B := by dsimp [B]; exact le_self_add
+  have hB (n : ℕ) : bound (m n) ≤ B :=
+    (Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun q _ => hC n i q).trans le_add_self
+  have hsmall : (B : ℝ) * (‖a‖ + 1) ^ 3 * T ≤ 1 := by simpa [L, A] using hSmallL
+  let u := (exists_localTrajectory κ m₀ a hB₀ hT hsmall).some
+  let v := fun n => (exists_localTrajectory κ (m n) a (hB n) hT hsmall).some
+  refine ⟨T, hT, fun t => evolve κ t (u.path t), fun n t => evolve κ t ((v n).path t),
+    u.mild hT, fun n => (v n).mild hT, ?_⟩
+  let f := fun n s => dist (rhs κ (m n) s (u.path s)) (rhs κ m₀ s (u.path s))
+  have hD : Tendsto (fun n => ∫ s in S, f n s) atTop (𝓝 0) := by
+    rw [show (0 : ℝ) = ∫ _ in S, (0 : ℝ) by simp]
+    refine tendsto_integral_filter_of_dominated_convergence
+      (μ := volume.restrict S) (F := f) (f := fun _ => 0) (fun _ => 2 * L) ?_ ?_ ?_ ?_
+    · refine Eventually.of_forall fun n => ContinuousOn.aestronglyMeasurable ?_ measurableSet_Icc
+      exact continuous_dist.comp_continuousOn
+        ((rhs_along_continuousOn κ (m n) u.continuous.continuousOn).prodMk
+          (rhs_along_continuousOn κ m₀ u.continuous.continuousOn))
+    · refine Eventually.of_forall fun n => (ae_restrict_iff' measurableSet_Icc).2 ?_
+      exact ae_of_all _ fun t ht => by
+        change ‖dist (rhs κ (m n) t (u.path t)) (rhs κ m₀ t (u.path t))‖ ≤ 2 * L
+        rw [Real.norm_eq_abs, abs_of_nonneg dist_nonneg, dist_eq_norm]
+        exact (norm_sub_le _ _).trans (by
+          simpa only [two_mul] using
+            add_le_add (norm_rhs_le (κ := κ) (t := t) (hB n) (u.mem_ball t ht))
+              (norm_rhs_le (κ := κ) (t := t) hB₀ (u.mem_ball t ht)))
+    · exact integrableOn_const isCompact_Icc.measure_lt_top.ne
+    · exact ae_of_all _ fun t => tendsto_iff_dist_tendsto_zero.1 (tendsto_rhs hB h κ t (u.path t))
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  filter_upwards [hD.eventually (gt_mem_nhds (show 0 < ε / 2 by positivity))] with n hn
+  intro t ht
+  rw [(evolve_isometry κ t).dist_eq, dist_comm]
+  refine (trajectory_dist_le (v n) u hT ?_ t ht).trans_lt ?_
+  · refine le_trans ?_ hSmallK
+    have hnB : (bound (m n) : ℝ) ≤ B := by exact_mod_cast hB n
+    exact mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hnB (by norm_num))
+        (sq_nonneg (A : ℝ))) hT.le
+  · change 2 * (∫ s in S, f n s) < ε
+    linarith
+
+/-- The spin-one momentum-transfer cutoff leaves the contact interactions intact
+and switches off the dipolar term outside the momentum ball of radius `N`. -/
+def spinOneCutoff (g₀ g₁ c : ℝ) (N : ℕ) : Coupling := fun i q =>
+  let full := spinOneCoupling g₀ g₁ c i q
+  let contact := spinOneCoupling g₀ g₁ 0 i q
+  { toFun := fun k => if ‖k‖ ≤ (N : ℝ) then full.toFun k else contact.toFun k
+    measurable := Measurable.ite (measurableSet_le measurable_norm measurable_const)
+      full.measurable contact.measurable
+    bound := max full.bound contact.bound
+    norm_le := fun k => by
+      split
+      · exact (full.norm_le k).trans (le_max_left _ _)
+      · exact (contact.norm_le k).trans (le_max_right _ _) }
+
+/-- The mild flows with dipolar momentum cutoffs converge uniformly in time in
+the Fourier Wiener norm, on a single local interval for all cutoff radii. -/
+lemma exists_spinOne_cutoffSolutions (κ g₀ g₁ c : ℝ) (a : State) :
+    ∃ T > 0, ∃ (u : ℝ → State) (v : ℕ → ℝ → State),
+      IsMildSolutionOn κ (spinOneCoupling g₀ g₁ c) a (Icc (-T) T) u ∧
+      (∀ n, IsMildSolutionOn κ (spinOneCutoff g₀ g₁ c n) a (Icc (-T) T) (v n)) ∧
+      TendstoUniformlyOn v u atTop (Icc (-T) T) := by
+  classical
+  apply exists_mildSolutions_tendstoUniformlyOn (C :=
+    bound (spinOneCoupling g₀ g₁ c) + bound (spinOneCoupling g₀ g₁ 0))
+  · intro n i q
+    change max _ _ ≤ _
+    exact max_le ((symbol_bound_le (spinOneCoupling g₀ g₁ c) i q).trans le_self_add)
+      ((symbol_bound_le (spinOneCoupling g₀ g₁ 0) i q).trans le_add_self)
+  · intro i q k
+    obtain ⟨N, hN⟩ := exists_nat_ge ‖k‖
+    apply tendsto_const_nhds.congr'
+    filter_upwards [eventually_ge_atTop N] with n hn
+    have hkn : ‖k‖ ≤ (n : ℝ) := hN.trans (by exact_mod_cast hn)
+    simp only [spinOneCutoff, ite_eq_left hkn]
 
 end ColdAtoms.DipolarEuclidean
