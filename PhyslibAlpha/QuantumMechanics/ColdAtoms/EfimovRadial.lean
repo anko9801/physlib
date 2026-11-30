@@ -92,7 +92,8 @@ private lemma hasDerivAt_angle (s : ℝ) {r₀ r : ℝ} (h₀ : 0 < r₀) (hr : 
   · dsimp
     field_simp [hr.ne', h₀.ne']
 
-private lemma hasDerivAt_thresholdWave (s : ℝ) {r₀ r : ℝ} (h₀ : 0 < r₀) (hr : 0 < r) :
+/-- The derivative of the logarithmic standing wave at a positive radius. -/
+lemma hasDerivAt_thresholdWave (s : ℝ) {r₀ r : ℝ} (h₀ : 0 < r₀) (hr : 0 < r) :
     HasDerivAt (thresholdWave s r₀)
       ((sin (s * log (r / r₀)) / 2 + s * cos (s * log (r / r₀))) / sqrt r) r := by
   have hd := (Real.hasDerivAt_sqrt hr.ne').mul (hasDerivAt_angle s h₀ hr).sin
