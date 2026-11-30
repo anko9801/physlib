@@ -143,7 +143,8 @@ Zeeman term. -/
 def internalForce (d : Drive) (t : ℝ) (ψ : Wave → Spin → ℂ) (i : Spin) (x : Wave) : ℂ :=
   force d t ψ i x - (DipolarSpinor.fieldCoupling DipolarSpinor.spinOne (d.zeeman t) *ᵥ ψ x) i
 
-private lemma fourier_internal {d ψ u t} (h : IsStrongAt d ψ u t) (i : Spin) (k : Wave) :
+/-- Fourier transform of the force after subtracting the homogeneous Zeeman generator. -/
+lemma fourier_internal {d ψ u t} (h : IsStrongAt d ψ u t) (i : Spin) (k : Wave) :
     let H := DipolarSpinor.fieldCoupling DipolarSpinor.spinOne (d.zeeman t)
     𝓕 (internalForce d t (ψ t) i) k =
       𝓕 (force d t (ψ t) i) k - (H *ᵥ fun j => 𝓕 (fun x => ψ t x j) k) i := by

@@ -789,6 +789,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoseHubbardMeanField
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoseHubbardThermodynamic
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoundedHierarchy
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoundedHierarchyLimit
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.ContactKineticHeating
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarAnisotropicLens
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarBogoliubovGenerator
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarContinuity
