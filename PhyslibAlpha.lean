@@ -790,10 +790,12 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoseHubbardThermodynamic
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoundedHierarchy
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoundedHierarchyLimit
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarAnisotropicLens
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarBogoliubovGenerator
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarContinuity
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarContinuumFloquet
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarEuclidean
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFastRotation
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFloquetExpansion
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFloquetResolvent
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarHarmonicLens
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarHarmonicTrap
@@ -807,6 +809,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarPrincipalValue
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRotatingField
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRotatingGP
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSpinor
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarStationaryHeating
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSynchronousSpinor
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarTensor
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarTrappedGP

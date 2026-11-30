@@ -7,6 +7,7 @@ module
 
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarContinuumFloquet
 public import Mathlib.Analysis.Normed.Operator.Banach
+import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.Tactic.Module
 import Mathlib.Analysis.Real.Pi.Bounds
 
@@ -20,19 +21,22 @@ A real quadratic pencil tests the entire spectrum of the doubled period map.
 The Hilbert space contains all three square-integrable spin amplitudes on continuous momentum space.
 The cubic GP variation is real-linear. Complexification doubles the perturbation
 space. Testing invertibility keeps track of continuous spectrum and failure of surjectivity.
-Identifying a bounded return map with the closure of the strong differential evolution is
-an explicit well-posedness hypothesis.
+Dense strong initial data and a uniform bound on their real span give a unique bounded
+extension. Two applications to a dense sequence then determine its full spectrum.
 
 ## ii. Key results
 
 - `mem_spectrum_iff` characterizes the full complex spectrum by a single real pencil.
 - `neutral_spectrum` transfers the neutral differential mode to the operator spectrum.
+- `existsUnique_return` extends dense strong records to the full amplitude space.
+- `spectrum_from_probes` tests the whole spectrum with one- and two-period data.
 
 ## iii. Table of contents
 
 - A. Complexification of physical perturbations
 - B. Quadratic resolvent
 - C. The continuum differential return
+- D. Reconstruction from strong return data
 
 ## iv. References
 
@@ -44,7 +48,7 @@ an explicit well-posedness hypothesis.
 namespace ColdAtoms.DipolarFloquetResolvent
 
 open DipolarEuclidean DipolarKineticHeating DipolarContinuumFloquet MeasureTheory
-open scoped ComplexConjugate Topology FourierTransform
+open scoped ComplexConjugate Topology FourierTransform NNReal
 
 /-- Square-integrable perturbations in three-dimensional continuum momentum space. -/
 abbrev X := Spin → (Wave →₂[(volume : Measure Wave)] ℂ)
@@ -312,12 +316,15 @@ private lemma of_zero {v} (h : Represents 0 v) : v = 0 := by
     Lp.coeFn_zero ℂ 2 kineticMeasure, h i] with k h₁ h₂ he
   exact he.symm.trans (h₁.trans h₂.symm)
 
-/-- Closure in ordinary square-integrable amplitude of returns of finite-kinetic-energy
-strong perturbations. The end phase is removed before comparing states. -/
-def returnGraph (d : Drive) (ψ : ℝ → Field) (P : ℝ) (ζ : ℂ) : Set (X × X) :=
-  closure {p | ∃ (η : ℝ → Field) (v : ℝ → Spin → Profile),
+/-- Initial and phase-corrected final data of strong continuum BdG perturbations. -/
+def strongReturns (d : Drive) (ψ : ℝ → Field) (P : ℝ) (ζ : ℂ) : Set (X × X) :=
+  {p | ∃ (η : ℝ → Field) (v : ℝ → Spin → Profile),
     (∀ t ∈ Set.Icc 0 P, IsBdGAt d ψ η v t) ∧ Represents p.1 (v 0) ∧
       Represents p.2 (conj ζ • v P)}
+
+/-- Closure in ordinary square-integrable amplitude of the strong one-period records. -/
+def returnGraph (d : Drive) (ψ : ℝ → Field) (P : ℝ) (ζ : ℂ) : Set (X × X) :=
+  closure (strongReturns d ψ P ζ)
 
 /-- Well-posed bounded continuation of the strong differential return on the amplitude space. -/
 def IsReturn (d : Drive) (ψ : ℝ → Field) (P : ℝ) (ζ : ℂ) (D : X →L[ℝ] X) : Prop :=
@@ -393,5 +400,93 @@ lemma neutral_spectrum {d ψ P ζ D u} (hD : IsReturn d ψ P ζ D)
     (hn : ∃ i, u 0 i ≠ 0) : 1 ∈ spectrum ℂ (doubled D) := by
   obtain ⟨_, _, hm⟩ := one_mem_pointSpectrum h hP hfield hz hp hn
   exact spectrum_of_mode hD hm
+
+/-! ## D. Reconstruction from strong return data -/
+
+/-- A dense set of initial data and a uniform energy estimate on finite real
+superpositions of one-period records construct a unique bounded monodromy. -/
+lemma existsUnique_return {d ψ P ζ}
+    (hd : Dense (Prod.fst '' strongReturns d ψ P ζ))
+    {C : ℝ} (hb : ∀ p ∈ Submodule.span ℝ (strongReturns d ψ P ζ), ‖p.2‖ ≤ C * ‖p.1‖) :
+    ∃! D : X →L[ℝ] X, IsReturn d ψ P ζ D := by
+  let S := strongReturns d ψ P ζ
+  let G := Submodule.span ℝ S
+  let e : G →ₗ[ℝ] X := (LinearMap.fst ℝ X X).comp G.subtype
+  let f : G →ₗ[ℝ] X := (LinearMap.snd ℝ X X).comp G.subtype
+  have ed : DenseRange e := hd.mono (by
+    rintro _ ⟨p, hp, rfl⟩
+    exact ⟨⟨p, Submodule.subset_span hp⟩, rfl⟩)
+  let D := f.extendOfNorm e
+  have he (p) (hp : p ∈ S) : D p.1 = p.2 :=
+    LinearMap.extendOfNorm_eq ed ⟨C, fun v => hb v v.property⟩ ⟨p, Submodule.subset_span hp⟩
+  have hD : IsReturn d ψ P ζ D := by
+    intro x y
+    constructor
+    · exact fun h => closure_minimal (fun p hp => (he p hp).symm)
+        (isClosed_eq continuous_snd (D.continuous.comp continuous_fst)) h
+    · rintro rfl
+      apply closure_minimal (s := Prod.fst '' S) (t := {x | (x, D x) ∈ returnGraph d ψ P ζ})
+        (a := x) _ _ (hd x)
+      · rintro _ ⟨p, hp, rfl⟩
+        change (p.1, D p.1) ∈ closure S
+        rw [he p hp]
+        exact subset_closure hp
+      · exact isClosed_closure.preimage (continuous_id.prodMk D.continuous)
+  exact ⟨D, hD, fun D' h' => ContinuousLinearMap.ext fun x =>
+    (hD x _).mp ((h' x _).mpr rfl)⟩
+
+/-- Quadratic residual from initial, once-returned and twice-returned probes, in real
+amplitudes. Its coefficients are evaluated without taking inverses or eigenvectors. -/
+def probeResidual (z : ℂ) (x y w : X) : X :=
+  (z.re ^ 2 + z.im ^ 2) • x - (2 * z.re) • y + w
+
+private lemma pencil_apply_probe (D : X →L[ℝ] X) (z : ℂ) (x : X) :
+    pencil D z x = probeResidual z x (D x) (D (D x)) := by
+  simp [pencil, probeResidual, pow_two, add_smul]
+  module
+
+/-- Full spectral test on a dense sequence of wave packets. The two alternatives
+detect arbitrarily poor lower bounds and a missing open ball in the residual range.
+Both tests use only observed amplitudes after zero, one and two returns. -/
+lemma spectrum_from_probes (D : X →L[ℝ] X) (s : ℕ → X) (hs : DenseRange s) (z : ℂ) :
+    let r := fun n => probeResidual z (s n) (D (s n)) (D (D (s n)))
+    z ∈ spectrum ℂ (doubled D) ↔
+      (∀ C : ℝ≥0, ∃ i j, (C : ℝ) * dist (r i) (r j) < dist (s i) (s j)) ∨
+      (∃ j, ∃ ε > (0 : ℝ), ∀ i, ε ≤ dist (s j) (r i)) := by
+  let A := pencil D z
+  have lower (C : ℝ≥0) : AntilipschitzWith C A ↔
+      ∀ i j, dist (s i) (s j) ≤ C * dist (A (s i)) (A (s j)) := by
+    rw [antilipschitzWith_iff_le_mul_dist]
+    refine ⟨fun h i j => h _ _, fun h => hs.induction_on₂ ?_ h⟩
+    exact isClosed_le (by fun_prop) (by fun_prop)
+  have dense : A.range.topologicalClosure = ⊤ ↔
+      ∀ j, ∀ ε > (0 : ℝ), ∃ i, dist (s j) (A (s i)) < ε := by
+    have eq : closure (Set.range (fun i => A (s i))) = closure (Set.range A) := by
+      apply Set.Subset.antisymm
+      · exact closure_mono (by rintro _ ⟨i, rfl⟩; exact ⟨s i, rfl⟩)
+      · apply closure_minimal _ isClosed_closure
+        rintro _ ⟨x, rfl⟩
+        exact hs.induction_on x (isClosed_closure.preimage A.continuous)
+          (fun i => subset_closure ⟨i, rfl⟩)
+    constructor
+    · intro hd j ε hε
+      have hx : s j ∈ closure (Set.range (fun i => A (s i))) := by
+        rw [eq]; change s j ∈ A.range.topologicalClosure; simp [hd]
+      obtain ⟨_, ⟨i, rfl⟩, hi⟩ := Metric.mem_closure_iff.mp hx ε hε
+      exact ⟨i, hi⟩
+    · intro hd
+      apply top_unique
+      intro x _
+      change x ∈ closure (Set.range A)
+      rw [← eq]
+      exact hs.induction_on x isClosed_closure (fun j => Metric.mem_closure_iff.mpr fun ε he => by
+        obtain ⟨i, hi⟩ := hd j ε he
+        exact ⟨_, ⟨i, rfl⟩, hi⟩)
+  simp only [← pencil_apply_probe]
+  rw [mem_spectrum_iff, ContinuousLinearMap.isUnit_iff_bijective,
+    ContinuousLinearMap.bijective_iff_dense_range_and_antilipschitz, dense]
+  change (¬ (_ ∧ ∃ C, AntilipschitzWith C A)) ↔ _
+  simp only [lower, not_and_or, not_forall, not_exists, not_le, not_lt, exists_prop]
+  exact or_comm
 
 end ColdAtoms.DipolarFloquetResolvent
