@@ -791,9 +791,16 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoundedHierarchy
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoundedHierarchyLimit
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarContinuity
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarEuclidean
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLatticeConfinement
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLatticeFlow
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLatticeSpinModes
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLockedSpin
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarPrincipalValue
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRotatingField
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSpinor
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSynchronousSpinor
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarTensor
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarUniformSpinStability
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarWiener
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DopplerCooling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.Efimov
