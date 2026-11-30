@@ -26,6 +26,7 @@
 | スピン交換 | スピン1、単一空間モードの非線形振幅方程式から、3成分の占有数の変化率 (J, −2J, J) を導出。総占有数と縦磁化は任意の2時刻で一致する。 | [SpinorDynamics.lean](SpinorDynamics.lean) |
 | 双極子スピノル凝縮体 | 双極子テンソルの固有値、有限格子での粒子数保存、三次元連続系の局所連続の式を証明。球面平均がゼロになることから、局所 Hölder 条件と遠方の可積分性を満たす密度で双極子核のカットオフを除去。 | [DipolarTensor.lean](DipolarTensor.lean) · [DipolarSpinor.lean](DipolarSpinor.lean) · [DipolarContinuity.lean](DipolarContinuity.lean) · [DipolarPrincipalValue.lean](DipolarPrincipalValue.lean) |
 | 周期系の双極子 GP 方程式 | 偏極を固定したスカラー凝縮体で、全フーリエモードを含む $\ell^1(\mathbb Z^3)$ 上の局所解の存在・一意性と初期値に対する Lipschitz 連続性を証明。 | [DipolarWiener.lean](DipolarWiener.lean) |
+| 全空間の双極子スピン1 GP 方程式 | 連続運動量 $\mathbb R^3$ 上の $L^1$ フーリエ振幅を初期値とし、密度接触項・スピン接触項・双極子テンソルを含む Duhamel 方程式の局所解の存在、共通時間区間での一意性、初期値への Lipschitz 連続依存性を証明。 | [DipolarEuclidean.lean](DipolarEuclidean.lean) |
 | BCS–BEC クロスオーバー | 一様・零温度・スピン平衡の三次元接触平均場で、Nambu スペクトルとコヒーレンス因子を導出。両積分の絶対収束を示し、任意の正の密度と実数の規格化逆散乱長で連立方程式に正のギャップを持つ解がただ一つ存在し、結合に対して連続に変化することを証明。 | [BCSBEC.lean](BCSBEC.lean) · [BCSBECEquation.lean](BCSBECEquation.lean) |
 | 三体 Efimov 効果 | 三つの同質量ボース粒子の Jacobi 座標から他の二チャネルの超角を求め、三チャネルの Faddeev 波から共鳴接触条件を導出。超角指数の存在・一意性、逆二乗の超動径方程式の零エネルギー解、一つの束縛モードから比 $e^{-2\pi/s}$ の準位列が生成されることを証明。 | [Efimov.lean](Efimov.lean) · [EfimovContact.lean](EfimovContact.lean) · [EfimovRadial.lean](EfimovRadial.lean) |
 | 飛行時間による温度測定 | 有限な二次モーメントを持つ位置・速度分布について、自由膨張時の空間分散を共分散込みで計算。等間隔の3時刻で二階差分を取ると初期相関が消え、速度分散を復元できる。温度への換算には等分配則を仮定する。 | [TimeOfFlight.lean](TimeOfFlight.lean) |
@@ -61,5 +62,5 @@ lake env lean scripts/check_cold_atoms.lean
 - Bose–Hubbard の厳密な熱力学的境界は真空相について成立。通常の双方向最近接ホッピングで整数充填の Mott 相が消える厳密な臨界点は未形式化。臨界点の先行研究には有限サイズスケーリングによる推定がある。 [Danshita–Polkovnikov](https://arxiv.org/abs/1110.4308)
 - Efimov の接触条件はゼロレンジの Faddeev 形を入力とする。有限レンジの微視的三体 Hamiltonian からのスペクトル定理と、指定された位相での最初の束縛モードの存在は未形式化。
 - GP の階層一意性は有界衝突作用素を仮定する。三次元 GP スケーリング $N^2 V(Nx)$ に対し、時間発展する多体状態から相関を導き、特異な極限階層を同定する定理は未形式化。
-- 双極子核の主値は実空間での点ごとの極限。空間全体 $\mathbb R^3$ の多成分方程式について、主値相互作用を持つ解の存在・一意性やカットオフ付き解そのものの収束は未形式化。
+- 全空間の双極子スピン1 方程式の局所適切性はフーリエ側 $L^1$ で証明済み。実空間の主値核とフーリエ乗数の分布としての同一視、エネルギー空間 $H^1$ 全体での適切性、大域解、カットオフ解の収束は未形式化。
 - サイドバンドの結果は単一調和モードの遷移率模型について成立。自由空間の量子偏光勾配冷却の多準位・反跳を含む運動方程式は未形式化。
