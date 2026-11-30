@@ -78,9 +78,9 @@ end intervalIntegral
 /-! ## B. Periodic means -/
 
 /-- The Bochner mean of a periodic path converges at all real observation times. Integrability
-on just one period suffices, and the values may lie in an arbitrary real Banach space. -/
+on just one period suffices, and the values may lie in any real normed space. -/
 lemma Function.Periodic.tendsto_inv_smul_intervalIntegral {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {P : ℝ} (hp : Function.Periodic f P)
+    [NormedSpace ℝ E] {f : ℝ → E} {P : ℝ} (hp : Function.Periodic f P)
     (hP : 0 < P) (hf : IntervalIntegrable f volume 0 P) :
     Tendsto (fun t : ℝ => t⁻¹ • ∫ s in 0..t, f s) atTop (𝓝 (P⁻¹ • ∫ s in 0..P, f s)) := by
   let a := P⁻¹ • ∫ s in 0..P, f s
