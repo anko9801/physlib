@@ -130,25 +130,27 @@ lemma div_current (κ : ℝ) (φ : Space 3 → ℂ) (hu : ContDiff ℝ 2 (fun y 
     Complex.conj_re, Complex.conj_im, ← Finset.mul_sum]
   ring
 
-/-- Summing over spin cancels the nonlocal interaction. A time derivative of the total
-particle density equals minus the sum of the divergences of the component currents. -/
-lemma IsSolutionAt.continuity {mass radius : {r : ℝ // 0 < r}} {c V t : ℝ}
-    {J : Fin 3 → Matrix σ σ ℂ} {ψ : ℝ → Space 3 → σ → ℂ} {x : Space 3}
-    (h : IsSolutionAt mass radius c J V ψ t x) :
+/-- A Hermitian local spin Hamiltonian contributes no source to the total particle current.
+Its dependence on the spinor, the position and nonlocal fields is unrestricted. -/
+lemma continuity_of_hermitian {κ V t : ℝ} {H : Matrix σ σ ℂ} (hH : H.IsHermitian)
+    {ψ : ℝ → Space 3 → σ → ℂ} {x : Space 3}
+    (hre : ∀ m, ContDiff ℝ 2 (fun y => (ψ t y m).re))
+    (him : ∀ m, ContDiff ℝ 2 (fun y => (ψ t y m).im))
+    (hevolve : ∀ m, HasDerivAt (fun s => ψ s x m)
+      (-I * (V * ψ t x m + (-(κ : ℂ) * complexLaplacian (fun y => ψ t y m) x +
+        (H *ᵥ ψ t x) m))) t) :
     HasDerivAt (fun s => ∑ m, ‖ψ s x m‖ ^ 2)
-      (-(∑ m, Space.div (current (GrossPitaevskii.kineticCoeff mass) (fun y => ψ t y m)) x)) t := by
-  let κ := GrossPitaevskii.kineticCoeff mass
-  let H := fieldCoupling J (dipolarField radius c J (ψ t) x)
+      (-(∑ m, Space.div (current κ (fun y => ψ t y m)) x)) t := by
   have hr : (∑ m, conj (ψ t x m) * (H *ᵥ ψ t x) m).im = 0 :=
-    (fieldCoupling_isHermitian h.hermitian _).im_star_dotProduct_mulVec_self (ψ t x)
+    hH.im_star_dotProduct_mulVec_self (ψ t x)
   rw [Complex.im_sum] at hr
-  have hd (m : σ) := SpinorDynamics.hasDerivAt_population (h.evolve m)
+  have hd (m : σ) := SpinorDynamics.hasDerivAt_population (hevolve m)
   have hsum := HasDerivAt.fun_sum (u := Finset.univ) fun m _ => hd m
   convert hsum using 1
   change -(∑ m, Space.div (current κ (fun y => ψ t y m)) x) =
     ∑ m, 2 * (conj (ψ t x m) * (-(κ : ℂ) * complexLaplacian (fun y => ψ t y m) x +
       (H *ᵥ ψ t x) m)).im
-  simp_rw [div_current _ _ (h.re_smooth _) (h.im_smooth _)]
+  simp_rw [div_current _ _ (hre _) (him _)]
   have halg (z l w : ℂ) : 2 * (conj z * (-(κ : ℂ) * l + w)).im =
       -(2 * κ * (conj z * l).im) + 2 * (conj z * w).im := by
     simp [Complex.mul_im, Complex.mul_re]
@@ -156,5 +158,14 @@ lemma IsSolutionAt.continuity {mass radius : {r : ℝ // 0 < r}} {c V t : ℝ}
   simp_rw [halg]
   simp only [Finset.sum_add_distrib, Finset.sum_neg_distrib, ← Finset.mul_sum, hr,
     mul_zero, add_zero]
+
+/-- Summing over spin cancels the nonlocal interaction. A time derivative of the total
+particle density equals minus the sum of the divergences of the component currents. -/
+lemma IsSolutionAt.continuity {mass radius : {r : ℝ // 0 < r}} {c V t : ℝ}
+    {J : Fin 3 → Matrix σ σ ℂ} {ψ : ℝ → Space 3 → σ → ℂ} {x : Space 3}
+    (h : IsSolutionAt mass radius c J V ψ t x) :
+    HasDerivAt (fun s => ∑ m, ‖ψ s x m‖ ^ 2)
+      (-(∑ m, Space.div (current (GrossPitaevskii.kineticCoeff mass) (fun y => ψ t y m)) x)) t :=
+  continuity_of_hermitian (fieldCoupling_isHermitian h.hermitian _) h.re_smooth h.im_smooth h.evolve
 
 end ColdAtoms.DipolarContinuity
