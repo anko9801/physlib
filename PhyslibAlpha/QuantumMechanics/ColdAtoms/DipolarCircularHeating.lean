@@ -1041,6 +1041,34 @@ private lemma charge_rate_stable {d : Drive} (p : Trajectory d)
 def jacobi {d : Drive} (p : Trajectory d) (Ω t : ℝ) :=
   energy p t - Ω * (orbitalZ (p.orbital t) + magnetization p t 2)
 
+/-- The axial component of the total angular momentum changes at the rate of the external
+Zeeman torque in an axisymmetric trap, for any applied field. -/
+lemma angular_momentum_rate {d : Drive} (p : Trajectory d) (hax : d.trap 1 = d.trap 0)
+    (hν : 0 < d.trap 0) (hc : 0 ≤ d.densityContact)
+    (hs : 0 ≤ d.densityContact + (d.spinContact + floorCoupling d.dipole))
+    {t : ℝ} (ht : 0 ≤ t) : HasDerivWithinAt
+      (fun s => orbitalZ (p.orbital s) + magnetization p s 2)
+      (d.zeeman t 0 * magnetization p t 1 - d.zeeman t 1 * magnetization p t 0)
+      (Set.Ici 0) t := by
+  have hJ := charge_rate_stable p hax hν hc hs ht
+  unfold chargeForm at hJ
+  rw [torque p hax ht (angular_smooth _) (angular_smooth _)] at hJ
+  simpa only [charge_split] using hJ
+
+/-- The rotating Hamiltonian responds only to the applied-field velocity relative to a rigid
+rotation. The torque identity remains valid when the driving field traces an ellipse. -/
+lemma jacobi_rate {d : Drive} (p : Trajectory d) (hax : d.trap 1 = d.trap 0)
+    (hν : 0 < d.trap 0) (hc : 0 ≤ d.densityContact)
+    (hs : 0 ≤ d.densityContact + (d.spinContact + floorCoupling d.dipole))
+    (Ω : ℝ) {t : ℝ} (ht : 0 ≤ t) {v : DipolarTensor.Cartesian}
+    (hv : ∀ i, HasDerivAt (fun z => d.zeeman z i) (v i) t) :
+    HasDerivWithinAt (jacobi p Ω)
+      ((∑ b, v b * magnetization p t b) -
+        Ω * (d.zeeman t 0 * magnetization p t 1 - d.zeeman t 1 * magnetization p t 0))
+      (Set.Ici 0) t := by
+  exact (energy_rate p ht hv).hasDerivWithinAt.sub
+    ((angular_momentum_rate p hax hν hc hs ht).const_mul Ω)
+
 /-- The laboratory GP equation conserves the rotating Hamiltonian for an arbitrary tilted
 circular field in an axisymmetric trap. No polarization condition is required. -/
 lemma jacobi_conserved {d : Drive} (p : Trajectory d)
@@ -1054,11 +1082,7 @@ lemma jacobi_conserved {d : Drive} (p : Trajectory d)
     have hb := (hasDerivAt_pi.1 (DipolarUniformSpinStability.rotate_deriv Ω s B))
     have hb' i : HasDerivAt (fun a => d.zeeman a i)
         ((Ω • crossProduct DipolarRotatingField.axis b) i) s := by simpa only [hB] using hb i
-    have hJ := charge_rate_stable p hax hν hc hc₁ hs
-    unfold chargeForm at hJ
-    rw [torque p hax hs (angular_smooth _) (angular_smooth _)] at hJ
-    simp only [charge_split] at hJ
-    apply ((energy_rate p hs hb').hasDerivWithinAt.sub (hJ.const_mul Ω)).congr_deriv
+    apply (jacobi_rate p hax hν hc hc₁ Ω hs hb').congr_deriv
     simp [DipolarRotatingField.axis, crossProduct, Fin.sum_univ_three, hB, b]
     ring
   exact constant_of_has_deriv_right_zero (f := jacobi p Ω) (a := 0) (b := t)

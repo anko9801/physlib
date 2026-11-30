@@ -511,7 +511,8 @@ lemma energy_rate (p : Trajectory d) {t : ℝ} (ht : 0 ≤ t) {v : Spin → ℝ}
 /-- Total particle number in the ordinary, unweighted spatial norm. -/
 def mass (p : Trajectory d) (t : ℝ) : ℝ := ∑ i, ‖(p.orbital t i).toLp 2 volume‖ ^ 2
 
-private lemma mass_integral (p : Trajectory d) (t : ℝ) :
+/-- The conserved particle number is the spatial integral of the spinor density. -/
+lemma mass_integral (p : Trajectory d) (t : ℝ) :
     mass p t = ∫ x, density (p.wave t) x := by
   have hi i : Integrable (fun x => ‖p.orbital t i x‖ ^ 2) := by
     simpa only [← real_inner_self_eq_norm_sq] using integrable_pair (p.orbital t i) (p.orbital t i)
@@ -757,19 +758,25 @@ lemma zero_heating_static (p : Trajectory d) (hB : ∀ t, d.zeeman t = d.zeeman 
     simpa only [hB, Pi.zero_apply] using hasDerivAt_const s (d.zeeman 0 b)
   · simp [variation]
 
-private lemma periodic_speed {v : ℝ → DipolarTensor.Cartesian}
+/-- The velocity of a differentiable periodic magnetic field has the same period. -/
+lemma periodic_field_derivative {v : ℝ → DipolarTensor.Cartesian}
     (hB : ∀ s b, HasDerivAt (fun z => d.zeeman z b) (v s b) s)
     {P : ℝ} (hper : Function.Periodic d.zeeman P) :
-    Function.Periodic (fun s => ∑ b, |v s b|) P := by
+    Function.Periodic v P := by
   intro t
-  apply Finset.sum_congr rfl
-  intro b _
+  funext b
   have h := (hB (t + P) b).comp t ((hasDerivAt_id t).add_const P)
   have e : (fun s => d.zeeman (s + P) b) = fun s => d.zeeman s b :=
     funext fun s => congrFun (hper s) b
   have ht : HasDerivAt (fun s => d.zeeman s b) (v (t + P) b) t := by
     simpa only [Function.comp_def, id_eq, one_mul, mul_one, e] using h
-  rw [ht.unique (hB t b)]
+  exact ht.unique (hB t b)
+
+private lemma periodic_speed {v : ℝ → DipolarTensor.Cartesian}
+    (hB : ∀ s b, HasDerivAt (fun z => d.zeeman z b) (v s b) s)
+    {P : ℝ} (hper : Function.Periodic d.zeeman P) :
+    Function.Periodic (fun s => ∑ b, |v s b|) P :=
+  fun t => by simp only [periodic_field_derivative hB hper t]
 
 /-- In a periodic drive the available work grows by at most the mass times the componentwise
 magnetic variation per cycle. The condensate itself need not recur. -/

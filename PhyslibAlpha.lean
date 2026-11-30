@@ -271,6 +271,7 @@ public import PhyslibAlpha.Mathematics.AlgebraRepresentation
 public import PhyslibAlpha.Mathematics.Analysis.LocalOperator
 public import PhyslibAlpha.Mathematics.Analysis.Normed.HolderDual
 public import PhyslibAlpha.Mathematics.Analysis.RealBounds
+public import PhyslibAlpha.Mathematics.Calculus.IntervalIntegralEstimates
 public import PhyslibAlpha.Mathematics.Calculus.IteratedFDerivBounds
 public import PhyslibAlpha.Mathematics.Calculus.ParametricIntegral
 public import PhyslibAlpha.Mathematics.Calculus.SmoothDistance
@@ -800,6 +801,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarEuclidean
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFastRotation
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFloquetExpansion
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFloquetResolvent
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarGeometricWork
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarHarmonicLens
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarHarmonicTrap
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarKineticHeating
@@ -810,6 +812,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLatticeSpinModes
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLockedSpin
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarMixedHeating
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarPrincipalValue
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRelativeWork
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRotatingField
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRotatingGP
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSpinor
