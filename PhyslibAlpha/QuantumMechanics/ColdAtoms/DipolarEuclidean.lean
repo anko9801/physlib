@@ -181,10 +181,10 @@ lemma integrable_mulSymbol (m : Symbol) (a : Amplitude) :
 def mulSymbol (m : Symbol) (a : Amplitude) : Amplitude :=
   (integrable_mulSymbol m a).toL1 (fun k => m.toFun k * a k)
 
-private lemma coe_mulSymbol (m : Symbol) (a : Amplitude) :
+lemma coe_mulSymbol (m : Symbol) (a : Amplitude) :
     ⇑(mulSymbol m a) =ᵐ[volume] fun k => m.toFun k * a k := Integrable.coeFn_toL1 _
 
-private lemma norm_mulSymbol_le (m : Symbol) (a : Amplitude) :
+lemma norm_mulSymbol_le (m : Symbol) (a : Amplitude) :
     ‖mulSymbol m a‖ ≤ (m.bound : ℝ) * ‖a‖ := by
   rw [mulSymbol, L1.norm_of_fun_eq_integral_norm, L1.norm_eq_integral_norm, ← integral_const_mul]
   exact integral_mono (integrable_mulSymbol m a).norm
@@ -192,7 +192,7 @@ private lemma norm_mulSymbol_le (m : Symbol) (a : Amplitude) :
       rw [norm_mul]
       exact mul_le_mul_of_nonneg_right (m.norm_le k) (norm_nonneg _))
 
-private lemma mulSymbol_sub (m : Symbol) (a b : Amplitude) :
+lemma mulSymbol_sub (m : Symbol) (a b : Amplitude) :
     mulSymbol m (a - b) = mulSymbol m a - mulSymbol m b := by
   apply Lp.ext
   filter_upwards [coe_mulSymbol m (a - b), coe_mulSymbol m a, coe_mulSymbol m b,
@@ -200,7 +200,7 @@ private lemma mulSymbol_sub (m : Symbol) (a b : Amplitude) :
   exact (h₁.trans ((congrArg (m.toFun k * ·) h₄).trans (mul_sub _ _ _))).trans
     (h₅.trans (congrArg₂ (· - ·) h₂ h₃)).symm
 
-private lemma mulSymbol_add (m : Symbol) (a b : Amplitude) :
+lemma mulSymbol_add (m : Symbol) (a b : Amplitude) :
     mulSymbol m (a + b) = mulSymbol m a + mulSymbol m b := by
   apply Lp.ext
   filter_upwards [coe_mulSymbol m (a + b), coe_mulSymbol m a, coe_mulSymbol m b,
@@ -208,7 +208,7 @@ private lemma mulSymbol_add (m : Symbol) (a b : Amplitude) :
   exact (h₁.trans ((congrArg (m.toFun k * ·) h₄).trans (mul_add _ _ _))).trans
     (h₅.trans (congrArg₂ (· + ·) h₂ h₃)).symm
 
-private lemma mulSymbol_smul (m : Symbol) (c : ℝ) (a : Amplitude) :
+lemma mulSymbol_smul (m : Symbol) (c : ℝ) (a : Amplitude) :
     mulSymbol m (c • a) = c • mulSymbol m a := by
   apply Lp.ext
   filter_upwards [coe_mulSymbol m (c • a), coe_mulSymbol m a, Lp.coeFn_smul c a,
@@ -274,7 +274,7 @@ private lemma norm_free (κ t : ℝ) (a : Amplitude) : ‖free κ t a‖ = ‖a�
 private lemma free_sub (κ t : ℝ) (a b : Amplitude) :
     free κ t (a - b) = free κ t a - free κ t b := mulSymbol_sub _ _ _
 
-private lemma tendsto_mulSymbol {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+lemma tendsto_mulSymbol {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
     {m : ι → Symbol} {m₀ : Symbol} {C : ℝ≥0}
     (hC : ∀ n, (m n).bound ≤ C)
     (h : ∀ k, Tendsto (fun n => (m n).toFun k) l (𝓝 (m₀.toFun k)))
@@ -404,7 +404,7 @@ def interaction (m : Coupling) (a b d : State) : State :=
 /-- Sum of all component symbol bounds in a cubic spinor interaction. -/
 def bound (m : Coupling) : ℝ≥0 := ∑ i, ∑ q, (m i q).bound
 
-private lemma symbol_bound_le (m : Coupling) (i : Spin) (q : Inputs) :
+lemma symbol_bound_le (m : Coupling) (i : Spin) (q : Inputs) :
     (m i q).bound ≤ bound m := by
   unfold bound
   exact (Finset.single_le_sum (f := fun q => (m i q).bound)
@@ -412,7 +412,7 @@ private lemma symbol_bound_le (m : Coupling) (i : Spin) (q : Inputs) :
       (Finset.single_le_sum (f := fun i => ∑ q, (m i q).bound)
         (fun _ _ => zero_le) (Finset.mem_univ i))
 
-private lemma norm_interaction (m : Coupling) (a b d : State) :
+lemma norm_interaction (m : Coupling) (a b d : State) :
     ‖interaction m a b d‖ ≤ (bound m : ℝ) * ‖a‖ * ‖b‖ * ‖d‖ := by
   apply (pi_norm_le_iff_of_nonneg (by positivity)).2
   intro i
@@ -439,7 +439,7 @@ private lemma interaction_sub (m : Coupling) (a b : State) :
     Finset.sum_sub_distrib, smul_sub]
   abel
 
-private lemma interaction_lipschitz (m : Coupling) (M : ℝ≥0) :
+lemma interaction_lipschitz (m : Coupling) (M : ℝ≥0) :
     LipschitzOnWith (3 * bound m * M ^ 2)
       (fun a => interaction m a a a) (closedBall (0 : State) M) := by
   apply LipschitzOnWith.of_dist_le_mul
@@ -830,11 +830,24 @@ lemma exists_spinOne_flow (κ g₀ g₁ c : ℝ) (r : ℝ≥0) :
 
 /-! ## F. Convergence of regularized evolutions -/
 
-private lemma continuous_convolve_left (d : Amplitude) :
+lemma continuous_convolve_left (d : Amplitude) :
     Continuous (fun a => convolve a d) := by
   apply (LipschitzWith.of_dist_le_mul (K := ‖d‖₊) fun a b => ?_).continuous
   rw [dist_eq_norm, dist_eq_norm, ← convolve_sub_left]
   simpa [mul_comm] using norm_convolution_le (a - b) d
+
+/-- Pointwise convergence of uniformly bounded symbols gives strong convergence of every
+cubic interaction on fixed input. -/
+lemma tendsto_interaction_symbol {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    {m : ι → Coupling} {m₀ : Coupling} {B : ℝ≥0} (hB : ∀ n, bound (m n) ≤ B)
+    (h : ∀ i q k, Tendsto (fun n => (m n i q).toFun k) l (𝓝 ((m₀ i q).toFun k)))
+    (a : State) : Tendsto (fun n => interaction (m n) a a a) l (𝓝 (interaction m₀ a a a)) := by
+  apply tendsto_pi_nhds.2
+  intro i
+  apply tendsto_const_nhds.smul
+  refine tendsto_finsetSum _ fun q _ => ?_
+  apply (continuous_convolve_left (a q.2.2)).continuousAt.tendsto.comp
+  exact tendsto_mulSymbol (C := B) (fun n => (symbol_bound_le _ i q).trans (hB n)) (h i q) _
 
 private lemma tendsto_rhs {m : ℕ → Coupling} {m₀ : Coupling} {B : ℝ≥0}
     (hB : ∀ n, bound (m n) ≤ B)
@@ -842,18 +855,7 @@ private lemma tendsto_rhs {m : ℕ → Coupling} {m₀ : Coupling} {B : ℝ≥0}
     (κ t : ℝ) (u : State) :
     Tendsto (fun n => rhs κ (m n) t u) atTop (𝓝 (rhs κ m₀ t u)) := by
   apply (evolve_continuous κ).continuousAt.tendsto.comp (tendsto_const_nhds.prodMk_nhds ?_)
-  apply tendsto_pi_nhds.2
-  intro i
-  let a := evolve κ t u
-  change Tendsto (fun n => (-Complex.I) • ∑ q : Inputs,
-      vertex (m n i q) (a q.1) (a q.2.1) (a q.2.2)) _ (𝓝 ((-Complex.I) • ∑ q : Inputs,
-        vertex (m₀ i q) (a q.1) (a q.2.1) (a q.2.2)))
-  apply tendsto_const_nhds.smul
-  refine tendsto_finsetSum _ fun q _ => ?_
-  apply (continuous_convolve_left (a q.2.2)).continuousAt.tendsto.comp
-  apply tendsto_mulSymbol (C := B) _ (h i q)
-  intro n
-  exact (symbol_bound_le (m n) i q).trans (hB n)
+  exact tendsto_interaction_symbol hB h _
 
 /-- A bounded trajectory on the closed existence interval in the interaction picture. -/
 private structure LocalTrajectory (κ : ℝ) (m : Coupling) (a : State) (T : ℝ) (A : ℝ≥0) where
@@ -1056,6 +1058,18 @@ lemma inverse_convolve (v a : Amplitude) (x : Wave) :
   simp only [Real.fourierInv_eq_fourier_neg]
   rw [Real.fourier_congr_ae (coe_convolve v a) (-x)]
   exact Real.fourier_mul_convolution_eq (integrableAmplitude v) (integrableAmplitude a) _
+
+/-- A reflected and conjugated momentum amplitude reconstructs the complex conjugate field. -/
+lemma inverse_reflect (a : Amplitude) (x : Wave) :
+    𝓕⁻ (reflect a : Wave → ℂ) x = conj (𝓕⁻ (a : Wave → ℂ) x) := by
+  rw [Real.fourierInv_congr_ae (coe_reflect a) x, Real.fourierInv_eq', Real.fourierInv_eq',
+    ← integral_conj]
+  rw [← integral_neg_eq_self (fun k : Wave =>
+    Complex.exp ((2 * Real.pi * inner ℝ k x : ℝ) * Complex.I) • conj (a (-k)))]
+  apply integral_congr_ae
+  filter_upwards with k
+  have h₂ : (starRingEnd ℂ) 2 = 2 := by norm_num [map_ofNat]
+  simp [inner_neg_left, ← Complex.exp_conj, smul_eq_mul, h₂]
 
 /-- Inverse Fourier reconstruction of the three spin components as bounded continuous fields. -/
 def spatialSpinor : State →L[ℂ] (Spin → Wave →ᵇ ℂ) :=

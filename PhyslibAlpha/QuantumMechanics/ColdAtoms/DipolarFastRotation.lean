@@ -115,10 +115,10 @@ variable {J : Type*} [Fintype J]
 def weight (drive : Option ℝ) (d t : ℝ) : ℂ :=
   if d = 0 then 1 else drive.elim 0 (fun ω => phase d ω t)
 
-private lemma weight_norm_le (drive : Option ℝ) (d t : ℝ) : ‖weight drive d t‖ ≤ 1 := by
+lemma weight_norm_le (drive : Option ℝ) (d t : ℝ) : ‖weight drive d t‖ ≤ 1 := by
   by_cases h : d = 0 <;> cases drive <;> simp [weight, h, phase_norm]
 
-private lemma weight_continuous (drive : Option ℝ) (d : ℝ) : Continuous (weight drive d) := by
+lemma weight_continuous (drive : Option ℝ) (d : ℝ) : Continuous (weight drive d) := by
   unfold weight
   by_cases h : d = 0 <;> cases drive <;> simp [h, phase_continuous, continuous_const]
 
@@ -188,16 +188,17 @@ private lemma exists_path (F : ℝ → State → State) (a : State) {T : ℝ} (h
 
 
 
-private lemma forcing_small (κ : ℝ) (m : J → Coupling) (d : J → ℝ) {T : ℝ} (hT : 0 ≤ T)
-    (v : ℝ → State) (hv : Continuous v) :
+/-- Oscillatory averaging for finitely many continuous, time-dependent interaction profiles. -/
+lemma vertex_forcing_small (d : J → ℝ) {T : ℝ} (hT : 0 ≤ T)
+    (R : J → ℝ → State) (hcR : ∀ j, Continuous (R j)) :
     TendstoUniformlyOn (fun ω t => ∫ s in 0..t,
-        field κ m d (some ω) s (v s) - field κ m d none s (v s))
+        (∑ j, weight (some ω) (d j) s • R j s) - ∑ j, weight none (d j) s • R j s)
       (fun _ => 0) atTop (Icc 0 T) := by
   classical
-  let H (j : J) (ω t : ℝ) := (weight (some ω) (d j) t - weight none (d j) t) • rhs κ (m j) t (v t)
+  let H (j : J) (ω t : ℝ) := (weight (some ω) (d j) t - weight none (d j) t) • R j t
   have hc (j : J) (ω : ℝ) : Continuous (H j ω) :=
     ((weight_continuous _ _).sub (weight_continuous _ _)).smul
-      (continuousOn_univ.mp (rhs_along_continuousOn κ _ hv.continuousOn))
+      (hcR j)
   have h (j : J) : TendstoUniformlyOn (fun ω t => ∫ s in 0..t, H j ω s) (fun _ => 0) atTop
       (Icc 0 T) := by
     by_cases he : d j = 0
@@ -205,8 +206,8 @@ private lemma forcing_small (κ : ℝ) (m : J → Coupling) (d : J → ℝ) {T :
       intro ε hε
       exact Eventually.of_forall fun ω t _ => by simpa [H, weight, he]
     · rw [Metric.tendstoUniformlyOn_iff]
-      have hlim := primitive_uniform he hT (fun s => rhs κ (m j) s (v s))
-        (continuousOn_univ.mp (rhs_along_continuousOn κ _ hv.continuousOn))
+      have hlim := primitive_uniform he hT (R j)
+        (hcR j)
       have hmetric := Metric.tendstoUniformlyOn_iff.mp hlim
       have hreal : (NormedSpace.complexToReal : NormedSpace ℝ State) =
           (inferInstance : NormedSpace ℝ State) := by
@@ -225,7 +226,7 @@ private lemma forcing_small (κ : ℝ) (m : J → Coupling) (d : J → ℝ) {T :
     | insert j s hj ih => simpa [hj, Pi.add_def] using (h j).add ih
   convert hs Finset.univ using 1
   funext ω t
-  simp only [field, ← Finset.sum_sub_distrib, ← sub_smul]
+  simp only [← Finset.sum_sub_distrib, ← sub_smul]
   exact intervalIntegral.integral_finsetSum fun j _ => (hc j ω).intervalIntegrable _ _
 
 private lemma compare {T : ℝ} {F G : ℝ → State → State} {a : State} {A K : ℝ≥0}
@@ -272,6 +273,74 @@ def IsTrappedSolution (V : ℝ → State → State) (κ : ℝ) (m : J → Coupli
   ContinuousOn u (Icc 0 T) ∧ ∀ t ∈ Icc 0 T, u t = evolve κ t (a + ∫ s in 0..t,
     (V s + field κ m d drive s) (evolve κ (-s) (u s)))
 
+/-- Uniform local solutions of a family of interaction-picture equations with a vanishing
+oscillatory primitive along each fixed continuous trajectory. -/
+lemma exists_averaging_paths (F : Option ℝ → ℝ → State → State) (a : State) (L K : ℝ≥0)
+    (hc : ∀ o {w : ℝ → State}, Continuous w → Continuous (fun t => F o t (w t)))
+    (hK : ∀ o t, LipschitzOnWith K (F o t) (closedBall (0 : State) (‖a‖₊ + 1)))
+    (hb : ∀ o t x, x ∈ closedBall (0 : State) (‖a‖₊ + 1) → ‖F o t x‖ ≤ L)
+    (hforce : ∀ {T : ℝ}, 0 ≤ T → ∀ w : ℝ → State, Continuous w →
+      TendstoUniformlyOn (fun ω t => ∫ s in 0..t, F (some ω) s (w s) - F none s (w s))
+        (fun _ => 0) atTop (Icc 0 T)) :
+    ∃ T > 0, ∃ u : Option ℝ → ℝ → State,
+      (∀ o, Continuous (u o) ∧ ∀ t ∈ Icc 0 T, u o t = a + ∫ s in 0..t, F o s (u o s)) ∧
+      TendstoUniformlyOn (fun ω => u (some ω)) (u none) atTop (Icc 0 T) := by
+  let T : ℝ := 1 / (2 * (L + K + 1))
+  have hT : 0 < T := by dsimp [T]; positivity
+  have hl : (L : ℝ) * T ≤ 1 := by
+    dsimp only [T]; rw [← mul_div_assoc, mul_one, div_le_one (by positivity)]
+    linarith [L.coe_nonneg, K.coe_nonneg]
+  have hk : (K : ℝ) * T ≤ 1 / 2 := by
+    dsimp only [T]; rw [← mul_div_assoc, mul_one, div_le_div_iff₀ (by positivity) (by positivity)]
+    linarith [L.coe_nonneg]
+  let P (o : Option ℝ) := (exists_path (F o) a hT hl (fun _ => hc o continuous_const)
+    (hK o) (hb o)).some
+  refine ⟨T, hT, fun o => (P o).path, fun o => ⟨(P o).cont, (P o).integral⟩, ?_⟩
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  have h := Metric.tendstoUniformlyOn_iff.mp (hforce hT.le (P none).path (P none).cont)
+    (ε / 2) (by positivity)
+  filter_upwards [h] with ω hω
+  intro t ht
+  rw [dist_comm]
+  have herr (x : ℝ) (hx : x ∈ Icc 0 T) :
+      ‖∫ s in 0..x, F (some ω) s ((P none).path s) - F none s ((P none).path s)‖ < ε / 2 := by
+    simpa only [dist_zero_left] using hω x hx
+  have he := compare (P (some ω)) (P none) hT hk (fun hw => hc _ hw) (fun hw => hc _ hw)
+    (hK _) herr t ht
+  linarith
+
+/-- Averaging of time-dependent cubic vertices with a common bound and local Lipschitz
+constants. In lens coordinates the vertex can vary in both kinetic phase and dipolar symbol. -/
+lemma cubic_paths (R : J → ℝ → State → State) (d : J → ℝ) (B : J → ℝ≥0) (a : State)
+    (hc : ∀ j {w : ℝ → State}, Continuous w → Continuous (fun t => R j t (w t)))
+    (hL : ∀ j t (A : ℝ≥0), LipschitzOnWith (3 * B j * A ^ 2) (R j t) (closedBall 0 A))
+    (hb : ∀ j t (A : ℝ≥0) x, x ∈ closedBall (0 : State) A → ‖R j t x‖ ≤ B j * (A : ℝ) ^ 3) :
+    ∃ T > 0, ∃ u : Option ℝ → ℝ → State,
+      (∀ o, Continuous (u o) ∧ ∀ t ∈ Icc 0 T, u o t = a + ∫ s in 0..t,
+        ∑ j, weight o (d j) s • R j s (u o s)) ∧
+      TendstoUniformlyOn (fun ω => u (some ω)) (u none) atTop (Icc 0 T) := by
+  let A := ‖a‖₊ + 1
+  apply exists_averaging_paths (fun o t x => ∑ j, weight o (d j) t • R j t x) a
+    (∑ j, B j * A ^ 3) (∑ j, 3 * B j * A ^ 2)
+  · intro o w hw
+    exact continuous_finsetSum _ fun j _ => (weight_continuous _ _).smul (hc j hw)
+  · intro o t
+    apply lipschitzOnWith_iff_dist_le_mul.mpr
+    intro x hx y hy
+    rw [dist_eq_norm, ← Finset.sum_sub_distrib, NNReal.coe_sum, Finset.sum_mul]
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+    rw [← smul_sub, norm_smul, ← dist_eq_norm]
+    exact (mul_le_of_le_one_left dist_nonneg (weight_norm_le ..)).trans
+      ((hL j t A).dist_le_mul x hx y hy)
+  · intro o t x hx
+    rw [NNReal.coe_sum]
+    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+    rw [norm_smul]
+    exact (mul_le_of_le_one_left (norm_nonneg _) (weight_norm_le ..)).trans (hb j t A x hx)
+  · intro T ht w hw
+    exact vertex_forcing_small d ht _ fun j => hc j hw
+
 /-- Adding a common bounded Lipschitz background preserves local nonlinear averaging.
 The hypotheses concern the background alone and are independent of the drive frequency. -/
 lemma exists_trapped_average (V : ℝ → State → State) (κ : ℝ) (m : J → Coupling) (d : J → ℝ)
@@ -283,14 +352,6 @@ lemma exists_trapped_average (V : ℝ → State → State) (κ : ℝ) (m : J →
   let A := ‖a‖₊ + 1
   let L : ℝ≥0 := B * A + (∑ j, bound (m j)) * A ^ 3
   let K : ℝ≥0 := B + ∑ j, 3 * bound (m j) * A ^ 2
-  let T : ℝ := 1 / (2 * (L + K + 1))
-  have hT : 0 < T := by dsimp [T]; positivity
-  have hl : (L : ℝ) * T ≤ 1 := by
-    dsimp only [T]; rw [← mul_div_assoc, mul_one, div_le_one (by positivity)]
-    linarith [L.coe_nonneg, K.coe_nonneg]
-  have hk : (K : ℝ) * T ≤ 1 / 2 := by
-    dsimp only [T]; rw [← mul_div_assoc, mul_one, div_le_div_iff₀ (by positivity) (by positivity)]
-    linarith [L.coe_nonneg]
   let F (o : Option ℝ) (t : ℝ) := V t + field κ m d o t
   have hc (o) {w : ℝ → State} (hw : Continuous w) : Continuous (fun t => F o t (w t)) :=
     (hV hw).add (along κ m d o hw)
@@ -302,27 +363,19 @@ lemma exists_trapped_average (V : ℝ → State → State) (κ : ℝ) (m : J →
     apply (norm_add_le _ _).trans
     simpa [L] using add_le_add (h.trans (mul_le_mul_of_nonneg_left
       (mem_closedBall_zero_iff.mp hx) B.coe_nonneg)) (field_bound κ m d o t hx)
-  let P (o : Option ℝ) := (exists_path (F o) a hT hl (fun _ => hc o continuous_const)
-    (hK o) (hb o)).some
-  have hs (o) : IsTrappedSolution V κ m d o a T (fun t => evolve κ t ((P o).path t)) := by
-    refine ⟨((evolve_continuous κ).comp (continuous_id.prodMk (P o).cont)).continuousOn,
+  obtain ⟨T, hT, U, hU, hav⟩ := exists_averaging_paths F a L K (fun o _ hw => hc o hw) hK hb
+    (by
+      intro T ht v hv
+      simpa only [F, Pi.add_apply, add_sub_add_left_eq_sub, field] using
+        vertex_forcing_small d ht (fun j s => rhs κ (m j) s (v s))
+          (fun j => continuousOn_univ.mp (rhs_along_continuousOn κ _ hv.continuousOn)))
+  have hs (o) : IsTrappedSolution V κ m d o a T (fun t => evolve κ t (U o t)) := by
+    refine ⟨((evolve_continuous κ).comp (continuous_id.prodMk (hU o).1)).continuousOn,
       fun t ht => ?_⟩
     simp only [evolve_group, neg_add_cancel, evolve_zero]
-    exact congrArg (evolve κ t) ((P o).integral t ht)
+    exact congrArg (evolve κ t) ((hU o).2 t ht)
   refine ⟨T, hT, _, _, hs none, fun ω => hs (some ω), ?_⟩
-  rw [Metric.tendstoUniformlyOn_iff]
-  intro ε hε
-  have h := (Metric.tendstoUniformlyOn_iff.mp
-    (forcing_small κ m d hT.le (P none).path (P none).cont)) (ε / 2) (by positivity)
-  filter_upwards [h] with ω hω
-  intro t ht
-  rw [(evolve_isometry κ t).dist_eq, dist_comm]
-  have herr (x : ℝ) (hx : x ∈ Icc 0 T) :
-      ‖∫ s in 0..x, F (some ω) s ((P none).path s) - F none s ((P none).path s)‖ < ε / 2 := by
-    simpa only [F, Pi.add_apply, add_sub_add_left_eq_sub, dist_zero_left] using hω x hx
-  have he := compare (P (some ω)) (P none) hT hk (fun hw => hc _ hw) (fun hw => hc _ hw)
-    (hK _) herr t ht
-  linarith
+  simpa only [Metric.tendstoUniformlyOn_iff, (evolve_isometry κ _).dist_eq] using! hav
 
 /-- The spinors driven by finitely many temporal Fourier modes converge in the
 three-dimensional Fourier Wiener norm, uniformly on a common positive time interval, to the
