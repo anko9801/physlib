@@ -828,6 +828,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskiiScaling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeProduct
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.OpticalLattice
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumPolarizationCooling
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RadialVirialCollapse
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingTrapHydrodynamics
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumStatistics
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.Scattering

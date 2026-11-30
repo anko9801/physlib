@@ -183,7 +183,8 @@ def spinor (B : ℝ → Cartesian) (hc : Continuous B) (t : ℝ) (z : Fin 3 → 
   (transport B hc t (fun j => (z j).re) i : ℂ) +
     (transport B hc t (fun j => (z j).im) i : ℂ) * Complex.I
 
-private lemma generator (b u v : Cartesian) (i : Fin 3) :
+/-- The real cross-product generator acts as the complex spin-one Zeeman Hamiltonian. -/
+lemma generator (b u v : Cartesian) (i : Fin 3) :
     ((crossProduct b u i : ℝ) : ℂ) + (crossProduct b v i : ℝ) * Complex.I =
       -Complex.I * ((DipolarSpinor.fieldCoupling DipolarSpinor.spinOne b) *ᵥ
         (fun j => (u j : ℂ) + (v j : ℂ) * Complex.I)) i := by

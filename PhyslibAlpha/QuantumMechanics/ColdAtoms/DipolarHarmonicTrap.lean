@@ -118,7 +118,8 @@ def polarWave (Q : Trap) (n : Fin 3 → ℕ) (B : ℝ → Cartesian) (hc : Conti
     (d : Cartesian) (t : ℝ) (x : Wave) (i : Fin 3) : ℂ :=
   orbitalPhase (energy Q n) t * orbital Q n x * transport B hc t d i
 
-private lemma polar_density (f : Wave → ℂ) (d : Cartesian) (x : Wave) :
+/-- A scalar orbital times any real director has zero Cartesian spin density. -/
+lemma polar_density (f : Wave → ℂ) (d : Cartesian) (x : Wave) :
     DipolarSpinor.spinDensity DipolarSpinor.spinOne
       (fun q : Fin 3 × Wave => f q.2 * (d q.1 : ℂ)) x = 0 := by
   ext b
