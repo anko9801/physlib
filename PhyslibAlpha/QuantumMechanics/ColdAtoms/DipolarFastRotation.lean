@@ -169,16 +169,16 @@ private structure Path (F : ℝ → State → State) (a : State) (T : ℝ) (A : 
   bounded : ∀ t ∈ Icc 0 T, path t ∈ closedBall (0 : State) A
   integral : ∀ t ∈ Icc 0 T, path t = a + ∫ s in 0..t, F s (path s)
 
-private lemma exists_path (κ : ℝ) (m : J → Coupling) (d : J → ℝ) (drive : Option ℝ) (a : State)
-    {T : ℝ} (hT : 0 < T) (hL : (∑ j, (bound (m j) : ℝ)) * (‖a‖ + 1) ^ 3 * T ≤ 1) :
-    Nonempty (Path (field κ m d drive) a T (‖a‖₊ + 1)) := by
+private lemma exists_path (F : ℝ → State → State) (a : State) {T : ℝ} (hT : 0 < T)
+    {L K : ℝ≥0} (hL : (L : ℝ) * T ≤ 1) (hc : ∀ x, Continuous (fun t => F t x))
+    (hK : ∀ t, LipschitzOnWith K (F t) (closedBall (0 : State) (‖a‖₊ + 1)))
+    (hb : ∀ t x, x ∈ closedBall (0 : State) (‖a‖₊ + 1) → ‖F t x‖ ≤ L) :
+    Nonempty (Path F a T (‖a‖₊ + 1)) := by
   let A := ‖a‖₊ + 1
   let t₀ : Icc 0 T := ⟨0, le_rfl, hT.le⟩
-  have hp : IsPicardLindelof (field κ m d drive) t₀ 0 A ‖a‖₊
-      ((∑ j, bound (m j)) * A ^ 3) (∑ j, 3 * bound (m j) * A ^ 2) := by
-    refine ⟨fun t _ => field_lipschitz .., fun x _ => (along κ m d drive (u := fun _ => x)
-      continuous_const).continuousOn, fun t _ x hx => ?_, ?_⟩
-    · simpa using field_bound κ m d drive t hx
+  have hp : IsPicardLindelof F t₀ 0 A ‖a‖₊
+      L K := by
+    refine ⟨fun t _ => hK t, fun x _ => (hc x).continuousOn, fun t _ x hx => hb t x hx, ?_⟩
     · simpa [t₀, A, hT.le] using hL
   have ha : a ∈ closedBall (0 : State) ‖a‖₊ := by simp
   obtain ⟨u, hu⟩ := ODE.FunSpace.exists_isFixedPt_next hp ha
@@ -186,12 +186,7 @@ private lemma exists_path (κ : ℝ) (m : J → Coupling) (d : J → ℝ) (drive
     fun t ht => ?_⟩⟩
   exact (u.compProj_of_mem ht).trans ((ODE.FunSpace.isFixedPt_next_iff hp ha).mp hu ⟨t, ht⟩)
 
-private lemma Path.solution {κ T : ℝ} {m : J → Coupling} {d : J → ℝ} {drive : Option ℝ}
-    {a : State} {A : ℝ≥0} (u : Path (field κ m d drive) a T A) :
-    IsDrivenSolution κ m d drive a T (fun t => evolve κ t (u.path t)) := by
-  refine ⟨((evolve_continuous κ).comp (continuous_id.prodMk u.cont)).continuousOn, fun t ht => ?_⟩
-  simp only [evolve_group, neg_add_cancel, evolve_zero]
-  exact congrArg (evolve κ t) (u.integral t ht)
+
 
 private lemma forcing_small (κ : ℝ) (m : J → Coupling) (d : J → ℝ) {T : ℝ} (hT : 0 ≤ T)
     (v : ℝ → State) (hv : Continuous v) :
@@ -233,25 +228,23 @@ private lemma forcing_small (κ : ℝ) (m : J → Coupling) (d : J → ℝ) {T :
   simp only [field, ← Finset.sum_sub_distrib, ← sub_smul]
   exact intervalIntegral.integral_finsetSum fun j _ => (hc j ω).intervalIntegrable _ _
 
-private lemma compare {κ T : ℝ} {m : J → Coupling} {d : J → ℝ} {a : State} {A : ℝ≥0} {ω : ℝ}
-    (u : Path (field κ m d (some ω)) a T A) (v : Path (field κ m d none) a T A) (hT : 0 < T)
-    (hK : (∑ j, (3 * bound (m j) * A ^ 2 : ℝ≥0) : ℝ≥0) * (T : ℝ) ≤ 1 / 2)
-    {ε : ℝ} (hε : ∀ t ∈ Icc 0 T,
-      ‖∫ s in 0..t, field κ m d (some ω) s (v.path s) - field κ m d none s (v.path s)‖ < ε) :
+private lemma compare {T : ℝ} {F G : ℝ → State → State} {a : State} {A K : ℝ≥0}
+    (u : Path F a T A) (v : Path G a T A) (hT : 0 < T) (hK : (K : ℝ) * T ≤ 1 / 2)
+    (hF : ∀ {w : ℝ → State}, Continuous w → Continuous (fun t => F t (w t)))
+    (hG : ∀ {w : ℝ → State}, Continuous w → Continuous (fun t => G t (w t)))
+    (hLip : ∀ t, LipschitzOnWith K (F t) (closedBall (0 : State) A))
+    {ε : ℝ} (hε : ∀ t ∈ Icc 0 T, ‖∫ s in 0..t, F s (v.path s) - G s (v.path s)‖ < ε) :
     ∀ t ∈ Icc 0 T, dist (u.path t) (v.path t) < 2 * ε := by
-  let K : ℝ≥0 := ∑ j, 3 * bound (m j) * A ^ 2
-  let F := field κ m d (some ω)
-  let G := field κ m d none
   obtain ⟨r, hr, hmax⟩ := isCompact_Icc.exists_isMaxOn ⟨0, le_rfl, hT.le⟩
     (u.cont.dist v.cont).continuousOn
   let D := dist (u.path r) (v.path r)
   have hdiff : u.path r - v.path r =
       (∫ s in 0..r, F s (u.path s) - F s (v.path s)) +
         ∫ s in 0..r, F s (v.path s) - G s (v.path s) := by
-    rw [intervalIntegral.integral_sub ((along _ _ _ _ u.cont).intervalIntegrable _ _)
-      ((along _ _ _ _ v.cont).intervalIntegrable _ _),
-      intervalIntegral.integral_sub ((along _ _ _ _ v.cont).intervalIntegrable _ _)
-      ((along _ _ _ _ v.cont).intervalIntegrable _ _)]
+    rw [intervalIntegral.integral_sub ((hF u.cont).intervalIntegrable _ _)
+      ((hF v.cont).intervalIntegrable _ _),
+      intervalIntegral.integral_sub ((hF v.cont).intervalIntegrable _ _)
+      ((hG v.cont).intervalIntegrable _ _)]
     rw [u.integral r hr, v.integral r hr]
     abel
   have hi : ‖∫ s in 0..r, F s (u.path s) - F s (v.path s)‖ ≤ ((K : ℝ) * D) * r := by
@@ -260,7 +253,7 @@ private lemma compare {κ T : ℝ} {m : J → Coupling} {d : J → ℝ} {a : Sta
     · intro s hs
       have hs' : s ∈ Icc 0 T := uIcc_subset_Icc ⟨le_rfl, hT.le⟩ hr (uIoc_subset_uIcc hs)
       rw [← dist_eq_norm]
-      exact ((field_lipschitz κ m d (some ω) A s).dist_le_mul _ (u.bounded _ hs') _
+      exact ((hLip s).dist_le_mul _ (u.bounded _ hs') _
         (v.bounded _ hs')).trans (mul_le_mul_of_nonneg_left (hmax hs') K.2)
   have hD : D < ((K : ℝ) * D) * r + ε := by
     have he : D = ‖u.path r - v.path r‖ := dist_eq_norm ..
@@ -272,26 +265,51 @@ private lemma compare {κ T : ℝ} {m : J → Coupling} {d : J → ℝ} {a : Sta
   intro t ht
   exact (hmax ht).trans_lt (by change D < _; nlinarith)
 
-/-- The spinors driven by finitely many temporal Fourier modes converge in the
-three-dimensional Fourier Wiener norm, uniformly on a common positive time interval, to the
-solution obtained by retaining only the zero modes. The initial state is arbitrary in this space. -/
-lemma exists_solutions_average (κ : ℝ) (m : J → Coupling) (d : J → ℝ) (a : State) :
-    ∃ T > 0, ∃ (u : ℝ → State) (v : ℝ → ℝ → State), IsDrivenSolution κ m d none a T u ∧
-      (∀ ω, IsDrivenSolution κ m d (some ω) a T (v ω)) ∧
+/-- Duhamel identity with an extra stationary spatial potential in the kinetic interaction
+picture. The same potential acts in the full and averaged equations. -/
+def IsTrappedSolution (V : ℝ → State → State) (κ : ℝ) (m : J → Coupling) (d : J → ℝ)
+    (drive : Option ℝ) (a : State) (T : ℝ) (u : ℝ → State) : Prop :=
+  ContinuousOn u (Icc 0 T) ∧ ∀ t ∈ Icc 0 T, u t = evolve κ t (a + ∫ s in 0..t,
+    (V s + field κ m d drive s) (evolve κ (-s) (u s)))
+
+/-- Adding a common bounded Lipschitz background preserves local nonlinear averaging.
+The hypotheses concern the background alone and are independent of the drive frequency. -/
+lemma exists_trapped_average (V : ℝ → State → State) (κ : ℝ) (m : J → Coupling) (d : J → ℝ)
+    (a : State) {B : ℝ≥0} (hV : ∀ {w : ℝ → State}, Continuous w → Continuous (fun t => V t (w t)))
+    (hLip : ∀ t, LipschitzWith B (V t)) (hz : ∀ t, V t 0 = 0) :
+    ∃ T > 0, ∃ (u : ℝ → State) (v : ℝ → ℝ → State), IsTrappedSolution V κ m d none a T u ∧
+      (∀ ω, IsTrappedSolution V κ m d (some ω) a T (v ω)) ∧
       TendstoUniformlyOn v u atTop (Icc 0 T) := by
   let A := ‖a‖₊ + 1
-  let L := (∑ j, (bound (m j) : ℝ)) * (‖a‖ + 1) ^ 3
-  let K : ℝ≥0 := ∑ j, 3 * bound (m j) * A ^ 2
-  let T := 1 / (2 * (L + K + 1))
-  have hL : 0 ≤ L := by dsimp [L]; positivity
-  have hK : 0 ≤ (K : ℝ) := K.2
+  let L : ℝ≥0 := B * A + (∑ j, bound (m j)) * A ^ 3
+  let K : ℝ≥0 := B + ∑ j, 3 * bound (m j) * A ^ 2
+  let T : ℝ := 1 / (2 * (L + K + 1))
   have hT : 0 < T := by dsimp [T]; positivity
-  have hl : L * T ≤ 1 := by
-    dsimp [T]; rw [← mul_div_assoc, mul_one, div_le_one (by positivity)]; linarith
+  have hl : (L : ℝ) * T ≤ 1 := by
+    dsimp only [T]; rw [← mul_div_assoc, mul_one, div_le_one (by positivity)]
+    linarith [L.coe_nonneg, K.coe_nonneg]
   have hk : (K : ℝ) * T ≤ 1 / 2 := by
-    dsimp [T]; rw [← mul_div_assoc, mul_one, div_le_iff₀ (by positivity)]; linarith
-  let P (o : Option ℝ) := (exists_path κ m d o a hT hl).some
-  refine ⟨T, hT, _, _, (P none).solution, fun ω => (P (some ω)).solution, ?_⟩
+    dsimp only [T]; rw [← mul_div_assoc, mul_one, div_le_div_iff₀ (by positivity) (by positivity)]
+    linarith [L.coe_nonneg]
+  let F (o : Option ℝ) (t : ℝ) := V t + field κ m d o t
+  have hc (o) {w : ℝ → State} (hw : Continuous w) : Continuous (fun t => F o t (w t)) :=
+    (hV hw).add (along κ m d o hw)
+  have hK (o t) : LipschitzOnWith K (F o t) (closedBall (0 : State) A) :=
+    (hLip t).lipschitzOnWith.add (field_lipschitz κ m d o A t)
+  have hb (o t x) (hx : x ∈ closedBall (0 : State) A) : ‖F o t x‖ ≤ L := by
+    have h := (hLip t).dist_le_mul x 0
+    rw [hz, dist_zero_right, dist_zero_right] at h
+    apply (norm_add_le _ _).trans
+    simpa [L] using add_le_add (h.trans (mul_le_mul_of_nonneg_left
+      (mem_closedBall_zero_iff.mp hx) B.coe_nonneg)) (field_bound κ m d o t hx)
+  let P (o : Option ℝ) := (exists_path (F o) a hT hl (fun _ => hc o continuous_const)
+    (hK o) (hb o)).some
+  have hs (o) : IsTrappedSolution V κ m d o a T (fun t => evolve κ t ((P o).path t)) := by
+    refine ⟨((evolve_continuous κ).comp (continuous_id.prodMk (P o).cont)).continuousOn,
+      fun t ht => ?_⟩
+    simp only [evolve_group, neg_add_cancel, evolve_zero]
+    exact congrArg (evolve κ t) ((P o).integral t ht)
+  refine ⟨T, hT, _, _, hs none, fun ω => hs (some ω), ?_⟩
   rw [Metric.tendstoUniformlyOn_iff]
   intro ε hε
   have h := (Metric.tendstoUniformlyOn_iff.mp
@@ -299,15 +317,30 @@ lemma exists_solutions_average (κ : ℝ) (m : J → Coupling) (d : J → ℝ) (
   filter_upwards [h] with ω hω
   intro t ht
   rw [(evolve_isometry κ t).dist_eq, dist_comm]
-  have he := compare (P (some ω)) (P none) hT hk
-    (ε := ε / 2) (fun s hs => by simpa only [dist_zero_left] using hω s hs) t ht
+  have herr (x : ℝ) (hx : x ∈ Icc 0 T) :
+      ‖∫ s in 0..x, F (some ω) s ((P none).path s) - F none s ((P none).path s)‖ < ε / 2 := by
+    simpa only [F, Pi.add_apply, add_sub_add_left_eq_sub, dist_zero_left] using hω x hx
+  have he := compare (P (some ω)) (P none) hT hk (fun hw => hc _ hw) (fun hw => hc _ hw)
+    (hK _) herr t ht
   linarith
 
+/-- The spinors driven by finitely many temporal Fourier modes converge in the
+three-dimensional Fourier Wiener norm, uniformly on a common positive time interval, to the
+solution obtained by retaining only the zero modes. The initial state is arbitrary in this space. -/
+lemma exists_solutions_average (κ : ℝ) (m : J → Coupling) (d : J → ℝ) (a : State) :
+    ∃ T > 0, ∃ (u : ℝ → State) (v : ℝ → ℝ → State), IsDrivenSolution κ m d none a T u ∧
+      (∀ ω, IsDrivenSolution κ m d (some ω) a T (v ω)) ∧
+      TendstoUniformlyOn v u atTop (Icc 0 T) := by
+  simpa [IsTrappedSolution, IsDrivenSolution] using
+    exists_trapped_average (fun _ _ => 0) κ m d a (B := 0) (fun _ => continuous_const)
+      (fun _ => LipschitzWith.const 0) (fun _ => rfl)
+
 private lemma integral_extension {κ T : ℝ} {m : J → Coupling} {d : J → ℝ} {drive : Option ℝ}
-    {a : State} {u : ℝ → State} (hu : IsDrivenSolution κ m d drive a T u) (hT : 0 ≤ T) :
+    {W : ℝ → State → State} (hW : ∀ {w : ℝ → State}, Continuous w → Continuous (fun t => W t (w t)))
+    {a : State} {u : ℝ → State} (hu : IsTrappedSolution W κ m d drive a T u) (hT : 0 ≤ T) :
     ∃ U : ℝ → State, U 0 = a ∧ Continuous U ∧
       EqOn u (fun t => evolve κ t (U t)) (Icc 0 T) ∧
-      ∀ t ∈ Icc 0 T, HasDerivAt U (field κ m d drive t (U t)) t := by
+      ∀ t ∈ Icc 0 T, HasDerivAt U ((W t + field κ m d drive t) (U t)) t := by
   let P := fun s => evolve κ (-s) (u s)
   have hP : ContinuousOn P (Icc 0 T) := (evolve_continuous κ).comp_continuousOn'
     (continuous_neg.continuousOn.prodMk hu.1)
@@ -315,8 +348,8 @@ private lemma integral_extension {κ T : ℝ} {m : J → Coupling} {d : J → �
   have hc : Continuous V := continuous_IccExtend_iff.mpr
     (continuousOn_iff_continuous_domRestrict.mp hP)
   have he (s : ℝ) (hs : s ∈ Icc 0 T) : V s = P s := IccExtend_of_mem _ _ hs
-  let F := fun s => field κ m d drive s (V s)
-  have hF : Continuous F := along κ m d drive hc
+  let F := fun s => (W s + field κ m d drive s) (V s)
+  have hF : Continuous F := (hW hc).add (along κ m d drive hc)
   let U := fun t => a + ∫ s in 0..t, F s
   have hder (t : ℝ) : HasDerivAt U (F t) t := (intervalIntegral.integral_hasDerivAt_right
     (hF.intervalIntegrable 0 t) (hF.stronglyMeasurableAtFilter _ _) hF.continuousAt).const_add a
@@ -324,7 +357,8 @@ private lemma integral_extension {κ T : ℝ} {m : J → Coupling} {d : J → �
     rw [hu.2 t ht]
     apply congrArg (fun z => evolve κ t (a + z))
     exact intervalIntegral.integral_congr fun s hs => by
-      rw [show F s = field κ m d drive s (V s) from rfl, he s (uIcc_subset_Icc ⟨le_rfl, hT⟩ ht hs)]
+      rw [show F s = (W s + field κ m d drive s) (V s) from rfl,
+        he s (uIcc_subset_Icc ⟨le_rfl, hT⟩ ht hs)]
   refine ⟨U, by simp [U], continuous_iff_continuousAt.mpr (fun t => (hder t).continuousAt),
     fun _ ht => hpath _ ht, fun t ht => ?_⟩
   have hV : V t = U t := by
@@ -334,17 +368,19 @@ private lemma integral_extension {κ T : ℝ} {m : J → Coupling} {d : J → �
 
 /-- Any two continuous mild solutions with the same initial spinor coincide
 on their common forward interval. This includes the averaged equation. -/
-lemma solution_unique {κ T : ℝ} {m : J → Coupling} {d : J → ℝ} {drive : Option ℝ}
-    {a : State} {u v : ℝ → State} (hu : IsDrivenSolution κ m d drive a T u)
-    (hv : IsDrivenSolution κ m d drive a T v) (hT : 0 ≤ T) : EqOn u v (Icc 0 T) := by
-  obtain ⟨U, hU, cU, eU, dU⟩ := integral_extension hu hT
-  obtain ⟨V, hV, cV, eV, dV⟩ := integral_extension hv hT
+lemma trapped_solution_unique {κ T : ℝ} {m : J → Coupling} {d : J → ℝ} {drive : Option ℝ}
+    {W : ℝ → State → State} {B : ℝ≥0} (hl : ∀ t, LipschitzWith B (W t))
+    (hW : ∀ {w : ℝ → State}, Continuous w → Continuous (fun t => W t (w t)))
+    {a : State} {u v : ℝ → State} (hu : IsTrappedSolution W κ m d drive a T u)
+    (hv : IsTrappedSolution W κ m d drive a T v) (hT : 0 ≤ T) : EqOn u v (Icc 0 T) := by
+  obtain ⟨U, hU, cU, eU, dU⟩ := integral_extension hW hu hT
+  obtain ⟨V, hV, cV, eV, dV⟩ := integral_extension hW hv hT
   obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc 0 T) cU.continuousOn
   obtain ⟨N, hN⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc 0 T) cV.continuousOn
   let A := (max M N).toNNReal
   have hA : max M N ≤ (A : ℝ) := Real.le_coe_toNNReal _
   have he := ODE_solution_unique_of_mem_Icc_right (s := fun _ => closedBall (0 : State) A)
-    (fun t _ => field_lipschitz κ m d drive A t) cU.continuousOn
+    (fun t _ => (hl t).lipschitzOnWith.add (field_lipschitz κ m d drive A t)) cU.continuousOn
     (fun t ht => (dU t (Ico_subset_Icc_self ht)).hasDerivWithinAt)
     (fun t ht => mem_closedBall_zero_iff.mpr
       ((hM t (Ico_subset_Icc_self ht)).trans ((le_max_left ..).trans hA)))
@@ -354,5 +390,16 @@ lemma solution_unique {κ T : ℝ} {m : J → Coupling} {d : J → ℝ} {drive :
     (hU.trans hV.symm)
   intro t ht
   exact (eU ht).trans ((congrArg (evolve κ t) (he ht)).trans (eV ht).symm)
+
+/-- Any two continuous mild solutions with the same initial spinor coincide
+on their common forward interval. This includes the averaged equation. -/
+lemma solution_unique {κ T : ℝ} {m : J → Coupling} {d : J → ℝ} {drive : Option ℝ}
+    {a : State} {u v : ℝ → State} (hu : IsDrivenSolution κ m d drive a T u)
+    (hv : IsDrivenSolution κ m d drive a T v) (hT : 0 ≤ T) : EqOn u v (Icc 0 T) := by
+  apply trapped_solution_unique (κ := κ) (m := m) (d := d) (drive := drive) (a := a)
+    (W := fun _ _ => 0) (B := 0) (fun _ => LipschitzWith.const 0)
+    (fun _ => continuous_const) (hT := hT)
+  · simpa [IsTrappedSolution, IsDrivenSolution] using hu
+  · simpa [IsTrappedSolution, IsDrivenSolution] using hv
 
 end ColdAtoms.DipolarFastRotation

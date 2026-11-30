@@ -792,7 +792,9 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoundedHierarchyLimit
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarContinuity
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarEuclidean
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFastRotation
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarHarmonicTrap
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLatticeConfinement
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLatticeFloquet
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLatticeFlow
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLatticeSpinModes
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLockedSpin
@@ -802,8 +804,10 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRotatingGP
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSpinor
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSynchronousSpinor
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarTensor
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarTrappedGP
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarUniformSpinStability
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarWiener
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarZeemanFlow
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DopplerCooling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.Efimov
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.EfimovContact
@@ -816,6 +820,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskiiScaling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeProduct
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.OpticalLattice
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumPolarizationCooling
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingTrapHydrodynamics
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumStatistics
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.Scattering
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SidebandCooling

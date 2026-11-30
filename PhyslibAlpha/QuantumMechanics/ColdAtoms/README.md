@@ -33,6 +33,11 @@ angle\langlearphi|^{\otimes k}$ が無限 Hartree 階層の全段を解くこ�
 | 回転磁場と双極子相互作用 | 円錐を描く単位双極子のテンソルを一周期にわたって積分し、平均係数 $(3b^2-1)/2$ と、固定したスピン射影に対する積分誤差の $1/\lvert\omega\rvert$ 評価を証明。回転系の有効磁場に沿って準備したスピンについては、Zeeman 方程式と魔法角での消失を同時に満たす。 | [DipolarRotatingField.lean](DipolarRotatingField.lean) |
 | 三次元スピン1 GP 解の高速回転極限 | 自由空間で、双極子相互作用の両端のスピン軸を同じ速さで回す。任意のフーリエ $L^1$ 初期値に対し、全周波数に共通の局所時間区間で解は一意で、回転系の波動関数は永年平均方程式の解に一様収束する。残る双極子項は $cD_{zz}(J_z\otimes J_z-(J_x\otimes J_x+J_y\otimes J_y)/2)$。逆フーリエ変換後も全位置・全成分で一様収束する。 | [DipolarFastRotation.lean](DipolarFastRotation.lean) · [DipolarRotatingGP.lean](DipolarRotatingGP.lean) |
 | 極性スピノルの時間発展 | Cartesian 基底の一成分に任意の空間波形を準備すると、密度接触結合を固定したすべてのスピン接触結合・双極子結合・回転周波数に対して、同じ極性の局所解が厳密に成立する。密度接触結合がゼロなら全前進時間で自由発展する。 | [DipolarRotatingGP.lean](DipolarRotatingGP.lean) |
+| 時間依存 Zeeman 場 | 空間一様で時間連続な任意の磁場から、全実時間で向きと内積を保つ回転を構成。複素化するとスピン1の Schrödinger 方程式を満たし、微分可能なスピノルについて回転系で Zeeman 項を消去できる。周期場では一周期行列のトレースから三つの Floquet 乗数を求め、Zeeman エネルギーの長時間平均吸収率がゼロになることを証明。 | [DipolarZeemanFlow.lean](DipolarZeemanFlow.lean) |
+| 三次元トラップ中の高速回転 | フーリエ振幅が可積分な静的ポテンシャル中で、双極子スピン1 GP の駆動解・平均解の一意性と共通局所時間区間での一様収束を証明。空間依存する Schwartz 級ポテンシャルでは運動量畳み込みが実空間の乗算に一致する。 | [DipolarTrappedGP.lean](DipolarTrappedGP.lean) |
+| 異方的調和トラップでの厳密解 | 任意の三軸の積固有モードと実の極性ディレクターから出発し、密度接触結合をゼロとすると、任意のスピン接触・双極子結合および時間依存一様磁場の下で全時刻の GP 解と点ごとのエネルギー密度保存が成立。線形系では各軌道の Floquet スペクトルに軌道位相が掛かる。 | [DipolarHarmonicTrap.lean](DipolarHarmonicTrap.lean) |
+| 有限双極子配列の Floquet 乗数 | 赤道同期枝の空間固有モードごとに接平面の変分方程式を積分し、モノドロミーの二つの乗数を計算。有限非線形配列の正規化された大域解では、周期数で平均した正味の総スピンエネルギー吸収率はゼロ。 | [DipolarLatticeFloquet.lean](DipolarLatticeFloquet.lean) |
+| 回転楕円トラップの四重極流 | 二次元 Thomas–Fermi バルクで速度ポテンシャルを $-axy$ と置き、Bernoulli 条件と流束の発散から定常三次方程式を導出。静的折り返しと、四次ポテンシャルの同じ高さの極小を区別する。 | [RotatingTrapHydrodynamics.lean](RotatingTrapHydrodynamics.lean) |
 | 軸方向配列の同期スピノル | 双極子結合の行和が一定 $C$ の有限配列で、回転磁場と自己無撞着な双極子場を扱う。共鳴時、軸方向磁化が逆符号の二つの一様同期磁化が存在する条件は $\lvert p\rvert<\lvert 3C\rvert$（$C\ne0$）。両方に対して、全時刻で三成分の非線形方程式を満たす規格化スピノルを構成。 | [DipolarLockedSpin.lean](DipolarLockedSpin.lean) · [DipolarSynchronousSpinor.lean](DipolarSynchronousSpinor.lean) |
 | 同期磁化の一様摂動 | 実験室系のトルクから回転系の変分方程式を導出。$0<p<3C$ の赤道上の同期解には成長率 $\sqrt{p(3C-p)}$ の指数増大モードがある。傾いた枝では一様な接平面摂動の正定値二次形式を保存し、有限振幅の一様摂動にも同じ枝に留まるための定量評価を与える。 | [DipolarUniformSpinStability.lean](DipolarUniformSpinStability.lean) |
 | 空間非一様なスピン波 | 有限配列の双極子結合行列の各実固有モードについて、サイトごとのトルクを微分して赤道枝・傾斜枝の線形方程式を導出。結合重みが非負で行和が正なら、傾斜枝の全実固有モードに正定値の保存量がある。 | [DipolarLatticeSpinModes.lean](DipolarLatticeSpinModes.lean) |
@@ -75,7 +80,7 @@ lake env lean scripts/check_cold_atoms.lean
 - Bose–Hubbard の厳密な熱力学的境界は真空相について成立。通常の双方向最近接ホッピングで整数充填の Mott 相が消える厳密な臨界点は未形式化。臨界点の先行研究には有限サイズスケーリングによる推定がある。 [Danshita–Polkovnikov](https://arxiv.org/abs/1110.4308)
 - Efimov の接触条件はゼロレンジの Faddeev 形を入力とする。有限レンジの微視的三体 Hamiltonian からのスペクトル定理と、指定された位相での最初の束縛モードの存在は未形式化。壁から位相を導く段階では、Bessel 関数 $K_{is}$ の小引数漸近で定まる位相 γ を入力としている。
 - GP の階層一意性は有界衝突作用素を仮定する。三次元 GP スケーリング $N^2 V(Nx)$ に対し、時間発展する多体状態から相関を導き、特異な極限階層を同定する定理は未形式化。Hartree 積状態を有界階層の Duhamel 形に載せて `unique_on` で同定する段階も未形式化。
-- 回転磁場の同期解と安定性は軸方向有限配列で証明済み。三次元 GP の高速回転定理では、スピン軸の一様回転を指定し、自由空間の局所解を比較する。一般の Zeeman 駆動からこの回転を導くこと、閉じ込めポテンシャルを含む高速回転極限、長時間の Floquet スペクトルと加熱率は未形式化。
+- 高速回転の非線形収束は、剛体回転するスピン軸とフーリエ振幅が可積分な空間ポテンシャルを仮定する。一般の非周期磁場には一周期モノドロミーを定めていない。無限遠で二次増大する調和トラップについて、任意の相互作用・初期スピノルでの高速回転極限と、一般の三次元凝縮体の周期軌道まわりの Bogoliubov–Floquet スペクトル、運動エネルギーへの吸収率は未形式化。
 - 全空間の双極子スピン1 方程式の局所適切性と運動量カットオフ解の収束はフーリエ側 $L^1$ で証明済み。逆フーリエ変換したカットオフ解は、共通の局所時間区間と全空間で一様収束する。実空間の主値核とフーリエ乗数の分布としての同一視、エネルギー空間 $H^1$ 全体での適切性、大域解は未形式化。
 - サイドバンドの結果は単一調和モードの遷移率模型について成立。
 - 自由空間の量子偏光勾配冷却は、連続な軸方向を持つ $\sigma^+\text{–}\sigma^-$ 模型の Hilbert–Schmidt 核について大域的な前進解の存在と一意性を証明済み。トレース級での正値性・トレース保存、定常運動量分布、冷却限界の定量評価、三次元の光モラセスは未形式化。半古典的な $\sigma^+\text{–}\sigma^-$ 模型では、運動量拡散係数の光 Bloch 方程式からの導出が残っている。

@@ -52,15 +52,21 @@ open scoped Topology NNReal
 
 /-! ## A. Bounded global evolution -/
 
-private lemma bounded_global {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
-    (F : E → E) (g : E) {K : ℝ≥0} (hK : LipschitzWith K F) {L : ℝ≥0}
-    (hL : ∀ x, ‖F x‖ ≤ L) : ∃ u : ℝ → E, u 0 = g ∧ ∀ t, HasDerivAt u (F (u t)) t := by
+/-- A time-dependent globally Lipschitz bounded field on each compact time interval
+generates a trajectory on the entire real line. -/
+lemma bounded_global {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    (F : ℝ → E → E) (g : E) (hc : ∀ x, Continuous (fun t => F t x))
+    (bounds : ∀ r : ℝ, ∃ K L : ℝ≥0, (∀ t ∈ Icc (-r) r, LipschitzWith K (F t)) ∧
+      ∀ t ∈ Icc (-r) r, ∀ x, ‖F t x‖ ≤ L) :
+    ∃ u : ℝ → E, u 0 = g ∧ ∀ t, HasDerivAt u (F t (u t)) t := by
   let R (t : ℝ) := |t| + 1
   have hR (t : ℝ) : 0 < R t := by dsimp [R]; positivity
-  have hI (i : ℝ) : ∃ u : ℝ → E, u 0 = g ∧ ∀ t ∈ Ioo (-R i) (R i), HasDerivAt u (F (u t)) t := by
+  have hI (i : ℝ) : ∃ u : ℝ → E, u 0 = g ∧ ∀ t ∈ Ioo (-R i) (R i), HasDerivAt u (F t (u t)) t := by
+    obtain ⟨K, L, hK, hL⟩ := bounds (R i)
     let t₀ : Icc (-R i) (R i) := ⟨0, by constructor <;> linarith [hR i]⟩
-    have hpl : IsPicardLindelof (fun _ => F) t₀ g (L * ⟨R i, (hR i).le⟩) 0 L K := by
-      refine ⟨fun _ _ => hK.lipschitzOnWith, fun _ _ => continuousOn_const, fun _ _ x _ => hL x, ?_⟩
+    have hpl : IsPicardLindelof F t₀ g (L * ⟨R i, (hR i).le⟩) 0 L K := by
+      refine ⟨fun t ht => (hK t ht).lipschitzOnWith, fun x _ => (hc x).continuousOn,
+        fun t ht x _ => hL t ht x, ?_⟩
       simp [t₀]
       exact le_rfl
     obtain ⟨u, hi, hd⟩ := hpl.exists_eq_forall_mem_Icc_hasDerivWithinAt₀
@@ -72,8 +78,10 @@ private lemma bounded_global {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
     have hr : 0 < r := lt_min (hR i) (hR j)
     have hsub {i' : ℝ} (hh : r ≤ R i') : Ioo (-r) r ⊆ Ioo (-R i') (R i') :=
       fun _ ht => ⟨(neg_le_neg hh).trans_lt ht.1, ht.2.trans_le hh⟩
-    exact ODE_solution_unique_of_mem_Ioo (v := fun _ => F) (s := fun _ => univ)
-      (fun _ _ => hK.lipschitzOnWith) (show 0 ∈ Ioo (-r) r from ⟨neg_lt_zero.mpr hr, hr⟩)
+    obtain ⟨K, _, hK, _⟩ := bounds r
+    exact ODE_solution_unique_of_mem_Ioo (v := F) (s := fun _ => univ)
+      (fun t ht => (hK t (Ioo_subset_Icc_self ht)).lipschitzOnWith)
+      (show 0 ∈ Ioo (-r) r from ⟨neg_lt_zero.mpr hr, hr⟩)
       (fun t ht => ⟨hd i t (hsub (min_le_left ..) ht), mem_univ _⟩)
       (fun t ht => ⟨hd j t (hsub (min_le_right ..) ht), mem_univ _⟩)
       ((hi i).trans (hi j).symm) (show t ∈ Ioo (-r) r by
@@ -98,7 +106,7 @@ private lemma torque_smooth (w : ι → ι → ℝ) (p : ℝ) :
     simp [siteTorque, crossProduct, convolve, axialKernel, axial_apply, axial, Finset.sum_apply,
       vecHead, vecTail] <;> fun_prop
 
-private lemma unit_norm_le (S : ι → Cartesian) (hn : ∀ x, S x ⬝ᵥ S x = 1) : ‖S‖ ≤ 1 := by
+lemma unit_norm_le (S : ι → Cartesian) (hn : ∀ x, S x ⬝ᵥ S x = 1) : ‖S‖ ≤ 1 := by
   apply (pi_norm_le_iff_of_nonneg zero_le_one).mpr
   intro x
   apply (pi_norm_le_iff_of_nonneg zero_le_one).mpr
@@ -132,8 +140,9 @@ lemma exists_unique_flow (w : ι → ι → ℝ) (p : ℝ) (S : ι → Cartesian
   have hs : ContDiff ℝ 1 F := χ.contDiff.smul (torque_smooth w p)
   obtain ⟨K, hK⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hc hs one_ne_zero
   obtain ⟨L, hL⟩ := hc.exists_bound_of_continuous hs.continuous
-  obtain ⟨u, hi, hd⟩ := bounded_global F S hK (L := ⟨max L 0, le_max_right ..⟩)
-    (fun x => (hL x).trans (le_max_left ..))
+  obtain ⟨u, hi, hd⟩ := bounded_global (fun _ => F) S (fun _ => continuous_const)
+    (fun _ => ⟨K, ⟨max L 0, le_max_right ..⟩, fun _ _ => hK,
+      fun _ _ x => (hL x).trans (le_max_left ..)⟩)
   have hcut {v : ℝ → ι → Cartesian} (hv : v 0 = S) {k : ℝ → ℝ}
       (h : ∀ t, HasDerivAt v (k t • siteTorque w p (v t)) t) (t : ℝ) : χ (v t) = 1 := by
     apply χ.one_of_mem_closedBall

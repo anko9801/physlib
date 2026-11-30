@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convolution
 public import Mathlib.Analysis.Fourier.FourierTransform
+import Mathlib.Analysis.Fourier.Convolution
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSpinor
 public import Mathlib.Analysis.ODE.ExistUnique
 public import Mathlib.MeasureTheory.Integral.Prod
@@ -154,7 +155,7 @@ private lemma convolve_sub_left (a b c : Amplitude) :
     convolve (a - b) c = convolve a c - convolve b c := by
   exact eq_sub_iff_add_eq.mpr (by rw [← convolve_add_left, sub_add_cancel])
 
-private lemma convolve_sub_right (a b c : Amplitude) :
+lemma convolve_sub_right (a b c : Amplitude) :
     convolve a (b - c) = convolve a b - convolve a c := by
   exact eq_sub_iff_add_eq.mpr (by rw [← convolve_add_right, sub_add_cancel])
 
@@ -1048,6 +1049,13 @@ lemma exists_spinOne_cutoffSolutions (κ g₀ g₁ c : ℝ) (a : State) :
     simp only [spinOneCutoff, ite_eq_left hkn]
 
 open scoped BoundedContinuousFunction FourierTransform
+
+/-- Momentum convolution by an integrable kernel acts as pointwise multiplication in position. -/
+lemma inverse_convolve (v a : Amplitude) (x : Wave) :
+    𝓕⁻ (convolve v a : Wave → ℂ) x = 𝓕⁻ (v : Wave → ℂ) x * 𝓕⁻ (a : Wave → ℂ) x := by
+  simp only [Real.fourierInv_eq_fourier_neg]
+  rw [Real.fourier_congr_ae (coe_convolve v a) (-x)]
+  exact Real.fourier_mul_convolution_eq (integrableAmplitude v) (integrableAmplitude a) _
 
 /-- Inverse Fourier reconstruction of the three spin components as bounded continuous fields. -/
 def spatialSpinor : State →L[ℂ] (Spin → Wave →ᵇ ℂ) :=
