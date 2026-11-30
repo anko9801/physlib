@@ -6,6 +6,7 @@ Authors: OpenAI Codex
 module
 
 public import Mathlib.Analysis.Convolution
+public import Mathlib.Analysis.Fourier.FourierTransform
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSpinor
 public import Mathlib.Analysis.ODE.ExistUnique
 public import Mathlib.MeasureTheory.Integral.Prod
@@ -44,6 +45,7 @@ with the physical dipolar symbol. It does not require taking a large-box limit.
 - `exists_spinOne_flow` gives local Lipschitz dependence on the starting spinor.
 - `exists_mildSolutions_tendstoUniformlyOn` gives stability under bounded symbol approximations.
 - `exists_spinOne_cutoffSolutions` removes a high-momentum cutoff from the dipolar term.
+- `exists_spinOne_spatial_cutoff_limit` gives uniform convergence after Fourier reconstruction.
 
 ## iii. Table of contents
 
@@ -264,6 +266,10 @@ private lemma norm_free (κ t : ℝ) (a : Amplitude) : ‖free κ t a‖ = ‖a�
   rw [L1.norm_of_fun_eq_integral_norm, L1.norm_eq_integral_norm]
   simp only [norm_mul, norm_freeSymbol, one_mul]
 
+@[simp] lemma free_zero (κ t : ℝ) : free κ t 0 = 0 := by
+  apply norm_eq_zero.mp
+  simp [norm_free]
+
 private lemma free_sub (κ t : ℝ) (a b : Amplitude) :
     free κ t (a - b) = free κ t a - free κ t b := mulSymbol_sub _ _ _
 
@@ -329,7 +335,7 @@ private lemma free_continuous (κ : ℝ) : Continuous (fun p : ℝ × Amplitude 
 
 /-! ## C. Multicomponent contact and dipolar interactions -/
 
-/-- Three spin components in the spin-one Zeeman basis. -/
+/-- Three spin components in the Cartesian basis of `DipolarSpinor.spinOne`. -/
 abbrev Spin := Fin 3
 
 /-- Spin-one spinor amplitudes in the Fourier Wiener space. -/
@@ -352,6 +358,32 @@ private lemma norm_vertex (m : Symbol) (a b d : Amplitude) :
   ring_nf
   rfl
 
+/-- A cubic vertex vanishes if any of its three input amplitudes vanishes. -/
+lemma vertex_eq_zero_of_input (m : Symbol) {a b d : Amplitude} (h : a = 0 ∨ b = 0 ∨ d = 0) :
+    vertex m a b d = 0 := by
+  apply norm_le_zero_iff.mp
+  exact (norm_vertex ..).trans (by rcases h with h | h | h <;> simp [h])
+
+/-- The vertex depends only on the multiplier, independently of the chosen bound. -/
+lemma vertex_congr_symbol {m n : Symbol} (h : ∀ k, m.toFun k = n.toFun k) (a b d : Amplitude) :
+    vertex m a b d = vertex n a b d := by
+  unfold vertex
+  congr 1
+  apply Lp.ext
+  filter_upwards [coe_mulSymbol m _, coe_mulSymbol n _] with k hm hn
+  rw [hm, hn, h]
+
+/-- A pointwise zero multiplier makes the whole cubic vertex vanish. -/
+lemma vertex_eq_zero_of_symbol {m : Symbol} (h : ∀ k, m.toFun k = 0) (a b d : Amplitude) :
+    vertex m a b d = 0 := by
+  have hm (v : Amplitude) : mulSymbol m v = 0 := by
+    apply Lp.ext
+    filter_upwards [coe_mulSymbol m v] with k hk
+    simp [hk, h]
+  unfold vertex
+  rw [hm]
+  exact norm_le_zero_iff.mp ((norm_convolution_le _ _).trans (by simp))
+
 private lemma vertex_sub₁ (m : Symbol) (a a' b d : Amplitude) :
     vertex m (a - a') b d = vertex m a b d - vertex m a' b d := by
   simp only [vertex, reflect_sub, convolve_sub_left, mulSymbol_sub]
@@ -368,7 +400,8 @@ private lemma vertex_sub₃ (m : Symbol) (a b d d' : Amplitude) :
 def interaction (m : Coupling) (a b d : State) : State :=
   fun i => (-Complex.I) • ∑ q : Inputs, vertex (m i q) (a q.1) (b q.2.1) (d q.2.2)
 
-private def bound (m : Coupling) : ℝ≥0 := ∑ i, ∑ q, (m i q).bound
+/-- Sum of all component symbol bounds in a cubic spinor interaction. -/
+def bound (m : Coupling) : ℝ≥0 := ∑ i, ∑ q, (m i q).bound
 
 private lemma symbol_bound_le (m : Coupling) (i : Spin) (q : Inputs) :
     (m i q).bound ≤ bound m := by
@@ -446,24 +479,24 @@ private lemma evolve_sub (κ t : ℝ) (a b : State) :
     evolve κ t (a - b) = evolve κ t a - evolve κ t b :=
   funext fun i => free_sub κ t (a i) (b i)
 
-private lemma evolve_isometry (κ t : ℝ) : Isometry (evolve κ t) := by
+lemma evolve_isometry (κ t : ℝ) : Isometry (evolve κ t) := by
   refine Isometry.of_dist_eq fun a b => ?_
   rw [dist_eq_norm, dist_eq_norm, ← evolve_sub, norm_evolve]
 
-private lemma evolve_continuous (κ : ℝ) :
+lemma evolve_continuous (κ : ℝ) :
     Continuous (fun x : ℝ × State => evolve κ x.1 x.2) := by
   apply continuous_pi
   intro i
   exact (free_continuous κ).comp
     (continuous_fst.prodMk ((continuous_apply i).comp continuous_snd))
 
-private lemma evolve_zero (κ : ℝ) (a : State) : evolve κ 0 a = a := by
+lemma evolve_zero (κ : ℝ) (a : State) : evolve κ 0 a = a := by
   funext i
   apply Lp.ext
   exact (coe_mulSymbol (freeSymbol κ 0) (a i)).trans
     (Eventually.of_forall fun k => by simp [freeSymbol])
 
-private lemma evolve_group (κ t s : ℝ) (a : State) :
+lemma evolve_group (κ t s : ℝ) (a : State) :
     evolve κ t (evolve κ s a) = evolve κ (t + s) a := by
   funext i
   apply Lp.ext
@@ -493,7 +526,7 @@ private lemma evolutionOperator_apply (κ t : ℝ) (a : State) :
 def dipoleEntry (a b : Fin 3) (k : Wave) : ℝ :=
   if k = 0 then 0 else 3 * ((k a / ‖k‖) * (k b / ‖k‖)) - if a = b then 1 else 0
 
-private lemma abs_dipoleEntry_le (a b : Fin 3) (k : Wave) : |dipoleEntry a b k| ≤ 4 := by
+lemma abs_dipoleEntry_le (a b : Fin 3) (k : Wave) : |dipoleEntry a b k| ≤ 4 := by
   unfold dipoleEntry
   by_cases hk : k = 0
   · simp [hk]
@@ -506,6 +539,15 @@ private lemma abs_dipoleEntry_le (a b : Fin 3) (k : Wave) : |dipoleEntry a b k| 
   rw [abs_mul, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 3)]
   have hprod := mul_le_mul (h a) (h b) (abs_nonneg _) zero_le_one
   split <;> norm_num <;> linarith
+
+lemma measurable_dipoleEntry (a b : Fin 3) : Measurable (dipoleEntry a b) := by
+  unfold dipoleEntry
+  apply Measurable.ite (measurableSet_singleton 0)
+  · exact measurable_const
+  · have hcoord (i : Fin 3) : Measurable (fun k : Wave => k i) :=
+      (PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) i).measurable
+    exact (measurable_const.mul (((hcoord a).div measurable_norm).mul
+      ((hcoord b).div measurable_norm))).sub measurable_const
 
 /-- Spin-density coupling matrix elements in the fixed spin-one representation. -/
 def spinWeight (i : Spin) (q : Inputs) (a b : Fin 3) : ℂ :=
@@ -521,19 +563,12 @@ def physicalSymbol (g₀ g₁ c : ℝ) (i : Spin) (q : Inputs) (k : Wave) : ℂ 
 def spinOneCoupling (g₀ g₁ c : ℝ) : Coupling := fun i q => {
   toFun := physicalSymbol g₀ g₁ c i q
   measurable := by
-    have hd (a b : Fin 3) : Measurable (dipoleEntry a b) := by
-      unfold dipoleEntry
-      apply Measurable.ite (measurableSet_singleton 0)
-      · exact measurable_const
-      · have hcoord (i : Fin 3) : Measurable (fun k : Wave => k i) :=
-          (PiLp.continuous_apply 2 (fun _ : Fin 3 => ℝ) i).measurable
-        exact (measurable_const.mul (((hcoord a).div measurable_norm).mul
-          ((hcoord b).div measurable_norm))).sub measurable_const
     unfold physicalSymbol
     apply measurable_const.add
     apply Finset.measurable_sum _ fun a _ => Finset.measurable_sum _ fun b _ => ?_
-    exact (Complex.continuous_ofReal.measurable.comp
-      (measurable_const.add (measurable_const.mul (hd a b)))).mul measurable_const
+    apply Measurable.mul _ measurable_const
+    exact Complex.continuous_ofReal.measurable.comp
+      (measurable_const.add (measurable_const.mul (measurable_dipoleEntry a b)))
   bound := ‖(g₀ : ℂ)‖₊ +
     ∑ a : Fin 3, ∑ b : Fin 3, (‖(g₁ : ℂ)‖₊ + 4 * ‖(c : ℂ)‖₊) * ‖spinWeight i q a b‖₊
   norm_le k := by
@@ -569,7 +604,7 @@ private lemma rhs_continuous (κ : ℝ) (m : Coupling) (a : State) :
     (continuous_neg.prodMk ((interaction_continuous m).comp
       ((evolve_continuous κ).comp (continuous_id.prodMk continuous_const))))
 
-private lemma rhs_lipschitz (κ : ℝ) (m : Coupling) (M : ℝ≥0) (t : ℝ) :
+lemma rhs_lipschitz (κ : ℝ) (m : Coupling) (M : ℝ≥0) (t : ℝ) :
     LipschitzOnWith (3 * bound m * M ^ 2) (rhs κ m t) (closedBall (0 : State) M) := by
   have hm : MapsTo (evolve κ t) (closedBall (0 : State) M) (closedBall (0 : State) M) := by
     intro a ha
@@ -578,7 +613,7 @@ private lemma rhs_lipschitz (κ : ℝ) (m : Coupling) (M : ℝ≥0) (t : ℝ) :
   simpa only [one_mul, mul_one] using (evolve_isometry κ (-t)).lipschitzWith.comp_lipschitzOnWith
     ((interaction_lipschitz m M).comp (evolve_isometry κ t).lipschitzWith.lipschitzOnWith hm)
 
-private lemma norm_rhs_le {κ : ℝ} {m : Coupling} {B A : ℝ≥0} {t : ℝ} {u : State}
+lemma norm_rhs_le {κ : ℝ} {m : Coupling} {B A : ℝ≥0} {t : ℝ} {u : State}
     (hb : bound m ≤ B) (hu : u ∈ closedBall (0 : State) A) :
     ‖rhs κ m t u‖ ≤ (B : ℝ) * (A : ℝ) ^ 3 := by
   rw [rhs, norm_evolve]
@@ -661,7 +696,7 @@ private lemma segmentInside {ε t : ℝ} (hε : 0 < ε) (ht : t ∈ Ioo (-ε) ε
   · exact ⟨h0.1.trans_le hx.1, hx.2.trans_lt ht.2⟩
   · exact ⟨ht.1.trans_le hx.1, hx.2.trans_lt h0.2⟩
 
-private lemma rhs_along_continuousOn (κ : ℝ) (m : Coupling) {s : Set ℝ} {u : ℝ → State}
+lemma rhs_along_continuousOn (κ : ℝ) (m : Coupling) {s : Set ℝ} {u : ℝ → State}
     (hu : ContinuousOn u s) : ContinuousOn (fun t => rhs κ m t (u t)) s := by
   have hv := (evolve_continuous κ).continuousOn.comp (continuousOn_id.prodMk hu)
     (mapsTo_univ _ _)
@@ -1011,5 +1046,27 @@ lemma exists_spinOne_cutoffSolutions (κ g₀ g₁ c : ℝ) (a : State) :
     filter_upwards [eventually_ge_atTop N] with n hn
     have hkn : ‖k‖ ≤ (n : ℝ) := hN.trans (by exact_mod_cast hn)
     simp only [spinOneCutoff, ite_eq_left hkn]
+
+open scoped BoundedContinuousFunction FourierTransform
+
+/-- Inverse Fourier reconstruction of the three spin components as bounded continuous fields. -/
+def spatialSpinor : State →L[ℂ] (Spin → Wave →ᵇ ℂ) :=
+  ContinuousLinearMap.pi fun i =>
+    (Real.Lp.fourierTransformInvCLM Wave ℂ).comp (ContinuousLinearMap.proj i)
+
+lemma spatialSpinor_apply (v : State) (i : Spin) (x : Wave) :
+    spatialSpinor v i x = 𝓕⁻ (v i : Wave → ℂ) x := by
+  simp [spatialSpinor]
+
+/-- Removing the dipolar momentum cutoff gives uniform convergence of the reconstructed
+spinor on the common time interval, simultaneously over all positions and all components. -/
+lemma exists_spinOne_spatial_cutoff_limit (κ g₀ g₁ c : ℝ) (a : State) :
+    ∃ T > 0, ∃ (u : ℝ → State) (v : ℕ → ℝ → State),
+      IsMildSolutionOn κ (spinOneCoupling g₀ g₁ c) a (Icc (-T) T) u ∧
+      (∀ n, IsMildSolutionOn κ (spinOneCutoff g₀ g₁ c n) a (Icc (-T) T) (v n)) ∧
+      TendstoUniformlyOn (fun n t => spatialSpinor (v n t))
+        (fun t => spatialSpinor (u t)) atTop (Icc (-T) T) := by
+  obtain ⟨T, hT, u, v, hu, hv, h⟩ := exists_spinOne_cutoffSolutions κ g₀ g₁ c a
+  exact ⟨T, hT, u, v, hu, hv, spatialSpinor.uniformContinuous.comp_tendstoUniformlyOn h⟩
 
 end ColdAtoms.DipolarEuclidean
