@@ -416,7 +416,7 @@ lemma hamiltonian_isHermitian (U μ t : ℝ) (N : ℕ) : (hamiltonian G U μ t N
 /-- **Variational upper bound.** On every finite `z`-regular lattice, the lowest eigenvalue of the
 truncated Bose–Hubbard Hamiltonian is at most the number of sites times the Gutzwiller
 mean-field energy of any normalized local state. -/
-lemma groundEnergy_le_gutzwiller [Nonempty ι] {z : ℕ} (hG : G.IsRegularOfDegree z) (U μ t : ℝ)
+lemma groundEnergy_le_gutzwiller {z : ℕ} (hG : G.IsRegularOfDegree z) (U μ t : ℝ)
     {φ : Fin (N + 1) → ℂ} (hφ : star φ ⬝ᵥ φ = 1) :
     groundEnergy (hamiltonian_isHermitian G U μ t N) ≤
       Fintype.card ι * gutzwillerEnergy U μ (z * t) φ := by
@@ -509,7 +509,7 @@ lemma re_star_dotProduct_self {σ : Type*} [Fintype σ] [DecidableEq σ] (v : σ
 /-- **Size-uniform lower bound.** If `n` is an atomic ground occupation at the shifted chemical
 potential `μ + z t`, every finite `z`-regular lattice has ground energy per site at least
 `energy U (μ + z t) n = energy U μ n - z t n`. -/
-lemma card_mul_energy_le_groundEnergy [Nonempty ι] {z : ℕ} (hG : G.IsRegularOfDegree z)
+lemma card_mul_energy_le_groundEnergy {z : ℕ} (hG : G.IsRegularOfDegree z)
     (U μ : ℝ) {t : ℝ} (ht : 0 ≤ t) {n : ℕ} (hn : IsGround U (μ + z * t) n) :
     Fintype.card ι * energy U (μ + z * t) n ≤
       groundEnergy (hamiltonian_isHermitian G U μ t N) := by
@@ -539,7 +539,7 @@ lemma gutzwillerEnergy_numberState (U μ J : ℝ) (n : Fin (N + 1)) :
 /-- **Two-sided size-uniform bound.** On every finite `z`-regular lattice with `t ≥ 0`, if `n`
 remains an atomic ground occupation after the chemical potential is raised by `z t`, the ground
 energy per site lies between `energy U μ n - z t n` and `energy U μ n`. -/
-lemma groundEnergy_mem_Icc [Nonempty ι] {z : ℕ} (hG : G.IsRegularOfDegree z) (U μ : ℝ)
+lemma groundEnergy_mem_Icc {z : ℕ} (hG : G.IsRegularOfDegree z) (U μ : ℝ)
     {t : ℝ} (ht : 0 ≤ t) {n : ℕ} (hnN : n ≤ N) (hn : IsGround U (μ + z * t) n) :
     groundEnergy (hamiltonian_isHermitian G U μ t N) ∈
       Set.Icc (Fintype.card ι * (energy U μ n - z * t * n)) (Fintype.card ι * energy U μ n) := by
@@ -717,7 +717,7 @@ lemma gutzwillerEnergy_threeLevelState {N m : ℕ} (hm : m + 2 ≤ N) (U μ J h 
   ring
 
 /-- The three-level trial energy bounds the ground energy per site on every finite lattice. -/
-lemma groundEnergy_le_trialEnergy {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+lemma groundEnergy_le_trialEnergy {ι : Type*} [Fintype ι] [DecidableEq ι]
     (G : SimpleGraph ι) [DecidableRel G.Adj] {z : ℕ} (hG : G.IsRegularOfDegree z)
     (U μ t : ℝ) {m N : ℕ} (hm : m + 2 ≤ N) (h p : ℝ) :
     groundEnergy (hamiltonian_isHermitian G U μ t N) ≤
@@ -731,7 +731,7 @@ truncation `N ≥ m + 2`: the ground energy per site is at most the atomic Mott 
 lemma groundEnergy_lt_mott_of_boundary_lt {z : ℕ} {U μ t : ℝ} {m : ℕ} (hH : 0 < μ - U * m)
     (hP : 0 < U * ((m : ℝ) + 1) - μ)
     (hJ : (susceptibility (m + 1) (μ - U * m) (U * ((m : ℝ) + 1) - μ))⁻¹ < z * t) :
-    ∃ δ > 0, ∀ {ι : Type} [Fintype ι] [DecidableEq ι] [Nonempty ι] (G : SimpleGraph ι)
+    ∃ δ > 0, ∀ {ι : Type} [Fintype ι] [DecidableEq ι] (G : SimpleGraph ι)
       [DecidableRel G.Adj], G.IsRegularOfDegree z → ∀ {N : ℕ}, m + 2 ≤ N →
         groundEnergy (hamiltonian_isHermitian G U μ t N) ≤
           Fintype.card ι * (energy U μ (m + 1) - δ) := by
