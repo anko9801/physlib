@@ -9,6 +9,7 @@
 | ドップラー冷却 | 低飽和の対向二光束では赤方離調で力が運動に逆らう。低速摩擦の最大点は $\delta=-\Gamma/(2\sqrt{3})$。採用した一次元の摩擦・拡散平衡では温度の最小点は $\delta=-\Gamma/2$、最小値は $\hbar\Gamma/(2k_{\mathrm B})$。 | [DopplerCooling.lean](DopplerCooling.lean) |
 | サブドップラー冷却 | 一次元の lin⊥lin Sisyphus 冷却で、二準位の光ポンピング方程式を解き、周期平均の力と摩擦係数を導出。力の揺らぎによる拡散を用いる半古典近似で、平衡温度がドップラー限界を下回る条件を証明。 | [SubDoppler.lean](SubDoppler.lean) |
 | σ⁺–σ⁻ 偏光勾配冷却 | $J_g=1\to J_e=2$ の弱励起モデルで定常光 Bloch 方程式を解き、赤方離調での制動と速度ゼロでの摩擦係数を導出。 | [SigmaPolarizationCooling.lean](SigmaPolarizationCooling.lean) |
+| σ⁺–σ⁻ 冷却の平衡温度 | 上の摩擦係数と運動量拡散 $D=\hbar^2k^2c_D\Gamma s_0$（$c_D$ は仮定）から $k_{\mathrm B}T=D/lpha$ を導出。温度は飽和パラメータに比例して強度ゼロで消え、$\hbar\Omega^2/|\delta|$ の定数倍で上下から挟まれる。ドップラー限界を下回る条件と、反跳エネルギー $2E_{\mathrm R}\le D/lpha$ を与える模型によらない整合条件も証明。 | [SigmaPolarizationTemperature.lean](SigmaPolarizationTemperature.lean) |
 | 量子サイドバンド冷却 | 一次 Lamb–Dicke 近似の振動準位間の遷移率から、定常分布の存在・一意性と平均フォノン数を証明。ローレンツ型の赤・青サイドバンドで有限線幅を含む最適離調を求め、対称な反跳拡散を加えたときの平均占有数の増分を計算。 | [SidebandCooling.lean](SidebandCooling.lean) |
 | 蒸発冷却 | しきい値を超えた高エネルギー側を選択的に除くとき、残留・放出両方の重みが正なら残留原子の平均エネルギーは厳密に下がる。固定周波数の古典的調和トラップで再熱平衡化した場合、位相空間密度の増加条件は $q^3<r^4$。q は残存エネルギー比、r は残存粒子数比。 | [Evaporation.lean](Evaporation.lean) |
 | Bose・Fermi 統計 | Bose モードの幾何分布を正規化し、その平均占有数を総和で評価。Fermi モードを Physlib の二状態系に接続し、化学ポテンシャルの両側で零温度極限を証明。 | [QuantumStatistics.lean](QuantumStatistics.lean) |
@@ -19,9 +20,12 @@
 | Bose–Hubbard 模型 | ホッピングがゼロで U > 0 のとき、占有数 n ≥ 1 が基底配置になる条件は U(n−1) ≤ μ ≤ Un。真空の条件、境界での縮退、一様充填が有限格子の総エネルギーを最小にすることを証明。 | [BoseHubbard.lean](BoseHubbard.lean) |
 | 有限ホッピングの Mott 相 | Gutzwiller の粒子・穴変分族について Mott 状態の安定境界とローブ頂点を導出。二重井戸では二粒子の全スペクトルと弱ホッピングでの分裂を求め、平均充填1のセクターが他の全粒子数セクターより安定になる化学ポテンシャル区間を証明。 | [BoseHubbardMeanField.lean](BoseHubbardMeanField.lean) · [BoseHubbardDimer.lean](BoseHubbardDimer.lean) |
 | Bose–Hubbard 周期鎖 | 粒子数や占有数に上限を置かず、真空境界 $\mu=-2t$ を証明。斥力 $U>0$ のとき、境界以下で全体積の基底エネルギー密度がゼロ、境界より上でその熱力学的上極限が負になる。十分に低エネルギーの状態の粒子密度にも体積一様な正の下限がある。 | [BoseHubbardThermodynamic.lean](BoseHubbardThermodynamic.lean) |
+| Bose–Hubbard の体積一様な評価 | 次数 z の正則グラフ上で、各サイトの占有数を N 以下に切った第二量子化 Hamiltonian を扱う。Gutzwiller 積状態の期待値は一サイト平均場汎関数のサイト数倍に厳密に一致し、基底エネルギーの上界を格子の大きさによらず与える。基底エネルギー密度を $[e_n-ztn,\ e_n]$ に挟み、平均場ローブの外では原子的 Mott 状態が基底でないことを、格子によらない δ で示す。 | [BoseHubbardBounds.lean](BoseHubbardBounds.lean) |
 | Gross–Pitaevskii 方程式 | 一次元の解で、実外場と接触相互作用のもと局所連続の式を導出。有限区間の両端の流束が等しく、必要な微分・積分の正則性があれば、区間の粒子数は時間によらず一定。 | [GrossPitaevskii.lean](GrossPitaevskii.lean) |
 | Gross–Pitaevskii スケーリング | 三次元のゼロエネルギー動径散乱方程式を積分し、相関で重み付けした相互作用核の積分が $8\pi a$ になることを証明。その核を縮めると、畳み込みが密度との局所積に収束し、結合定数 $8\pi a$ の三次非線形項を得る。 | [GrossPitaevskiiScaling.lean](GrossPitaevskiiScaling.lean) |
 | BBGKY・有界階層 | 有限モードの微視的 Schrödinger 発展から BBGKY の縮約と積状態の局所三次項を導出。有界衝突作用素の階層では有限時間上の一意性を証明し、平均場型の有限粒子階層が明示された短時間区間で時間一様に収束することを示す。 | [BBGKY.lean](BBGKY.lean) · [BoundedHierarchy.lean](BoundedHierarchy.lean) · [BoundedHierarchyLimit.lean](BoundedHierarchyLimit.lean) |
+| Hartree 積状態 | 有限モードの Hartree 方程式の解 φ について、$|arphi
+angle\langlearphi|^{\otimes k}$ が無限 Hartree 階層の全段を解くことを証明。積状態上で衝突項は自己無撞着ポテンシャルとの交換子になり、接触相互作用では離散 GP 方程式を与える。 | [HartreeProduct.lean](HartreeProduct.lean) |
 | Bogoliubov 励起 | 一様凝縮体の線形化した 2 × 2 行列の実スペクトルを決定。反発相互作用では低運動量で位相速度が音速に近づき、その音速が位相速度の下限になる。高エネルギーでの自由粒子極限と引力側で実根を失う領域も証明。 | [Bogoliubov.lean](Bogoliubov.lean) |
 | スピン交換 | スピン1、単一空間モードの非線形振幅方程式から、3成分の占有数の変化率 (J, −2J, J) を導出。総占有数と縦磁化は任意の2時刻で一致する。 | [SpinorDynamics.lean](SpinorDynamics.lean) |
 | 双極子スピノル凝縮体 | 双極子テンソルの固有値、有限格子での粒子数保存、三次元連続系の局所連続の式を証明。球面平均がゼロになることから、局所 Hölder 条件と遠方の可積分性を満たす密度で双極子核のカットオフを除去。 | [DipolarTensor.lean](DipolarTensor.lean) · [DipolarSpinor.lean](DipolarSpinor.lean) · [DipolarContinuity.lean](DipolarContinuity.lean) · [DipolarPrincipalValue.lean](DipolarPrincipalValue.lean) |
@@ -29,6 +33,7 @@
 | 全空間の双極子スピン1 GP 方程式 | 連続運動量 $\mathbb R^3$ 上の $L^1$ フーリエ振幅を初期値とし、密度接触項・スピン接触項・双極子テンソルを含む Duhamel 方程式の局所解の存在、共通時間区間での一意性、初期値への Lipschitz 連続依存性を証明。双極子項の運動量移行に対するカットオフを外すと、解は共通の局所時間区間上で $L^1$ ノルムに関して一様に収束する。 | [DipolarEuclidean.lean](DipolarEuclidean.lean) |
 | BCS–BEC クロスオーバー | 一様・零温度・スピン平衡の三次元接触平均場で、Nambu スペクトルとコヒーレンス因子を導出。両積分の絶対収束を示し、任意の正の密度と実数の規格化逆散乱長で連立方程式に正のギャップを持つ解がただ一つ存在し、結合に対して連続に変化することを証明。 | [BCSBEC.lean](BCSBEC.lean) · [BCSBECEquation.lean](BCSBECEquation.lean) |
 | 三体 Efimov 効果 | 三つの同質量ボース粒子の Jacobi 座標から他の二チャネルの超角を求め、三チャネルの Faddeev 波から共鳴接触条件を導出。超角指数の存在・一意性、逆二乗の超動径方程式の零エネルギー解、一つの束縛モードから比 $e^{-2\pi/s}$ の準位列が生成されることを証明。 | [Efimov.lean](Efimov.lean) · [EfimovContact.lean](EfimovContact.lean) · [EfimovRadial.lean](EfimovRadial.lean) |
+| Efimov の短距離壁 | 超動径 R₀ に置いたスケール不変な Robin 型の壁から短距離位相を導出。壁の条件は既存の位相条件 sin(phase)=0 と同値で、三体パラメータは $\kappa_0=e^{(artheta-\gamma)/s}/R_0$。壁を $e^{\pi/s}$ 倍に動かすと準位列が一段ずれる。 | [EfimovWall.lean](EfimovWall.lean) |
 | 飛行時間による温度測定 | 有限な二次モーメントを持つ位置・速度分布について、自由膨張時の空間分散を共分散込みで計算。等間隔の3時刻で二階差分を取ると初期相関が消え、速度分散を復元できる。温度への換算には等分配則を仮定する。 | [TimeOfFlight.lean](TimeOfFlight.lean) |
 
 ## Lean で使う
@@ -60,7 +65,7 @@ lake env lean scripts/check_cold_atoms.lean
 ## 形式化の境界
 
 - Bose–Hubbard の厳密な熱力学的境界は真空相について成立。通常の双方向最近接ホッピングで整数充填の Mott 相が消える厳密な臨界点は未形式化。臨界点の先行研究には有限サイズスケーリングによる推定がある。 [Danshita–Polkovnikov](https://arxiv.org/abs/1110.4308)
-- Efimov の接触条件はゼロレンジの Faddeev 形を入力とする。有限レンジの微視的三体 Hamiltonian からのスペクトル定理と、指定された位相での最初の束縛モードの存在は未形式化。
-- GP の階層一意性は有界衝突作用素を仮定する。三次元 GP スケーリング $N^2 V(Nx)$ に対し、時間発展する多体状態から相関を導き、特異な極限階層を同定する定理は未形式化。
+- Efimov の接触条件はゼロレンジの Faddeev 形を入力とする。有限レンジの微視的三体 Hamiltonian からのスペクトル定理と、指定された位相での最初の束縛モードの存在は未形式化。壁から位相を導く段階では、Bessel 関数 $K_{is}$ の小引数漸近で定まる位相 γ を入力としている。
+- GP の階層一意性は有界衝突作用素を仮定する。三次元 GP スケーリング $N^2 V(Nx)$ に対し、時間発展する多体状態から相関を導き、特異な極限階層を同定する定理は未形式化。Hartree 積状態を有界階層の Duhamel 形に載せて `unique_on` で同定する段階も未形式化。
 - 全空間の双極子スピン1 方程式の局所適切性と運動量カットオフ解の収束はフーリエ側 $L^1$ で証明済み。実空間の主値核とフーリエ乗数の分布としての同一視、実空間のカットオフ解の収束、エネルギー空間 $H^1$ 全体での適切性、大域解は未形式化。
-- サイドバンドの結果は単一調和モードの遷移率模型について成立。自由空間の量子偏光勾配冷却の多準位・反跳を含む運動方程式は未形式化。
+- サイドバンドの結果は単一調和モードの遷移率模型について成立。自由空間の量子偏光勾配冷却の多準位・反跳を含む運動方程式は未形式化。σ⁺–σ⁻ の運動量拡散係数を光 Bloch 方程式から導く段階も未形式化。

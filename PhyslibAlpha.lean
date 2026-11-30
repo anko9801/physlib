@@ -783,6 +783,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BCSBECEquation
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.Bogoliubov
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoseGas
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoseHubbard
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoseHubbardBounds
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoseHubbardDimer
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoseHubbardMeanField
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoseHubbardThermodynamic
@@ -798,15 +799,18 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DopplerCooling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.Efimov
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.EfimovContact
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.EfimovRadial
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.EfimovWall
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.Evaporation
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.FeshbachResonance
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskii
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskiiScaling
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeProduct
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.OpticalLattice
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumStatistics
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.Scattering
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SidebandCooling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SigmaPolarizationCooling
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SigmaPolarizationTemperature
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SpinorDynamics
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SubDoppler
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.TimeOfFlight
