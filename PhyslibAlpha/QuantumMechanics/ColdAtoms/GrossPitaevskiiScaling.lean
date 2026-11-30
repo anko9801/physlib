@@ -164,8 +164,8 @@ lemma collision_eq (W density : Position → ℝ) (x : Position) (n : ℕ) :
   have hN : 0 < N := by dsimp [N]; positivity
   let f := fun y : Position => W y * density (x - N⁻¹ • y)
   have h := Measure.integral_comp_smul (volume : Measure Position) f N
-  simp only [finrank_euclideanSpace, Fintype.card_fin, abs_of_nonneg (by positivity : 0 ≤ (N ^ 3)⁻¹),
-    smul_eq_mul] at h
+  have hpos : 0 ≤ (N ^ 3)⁻¹ := by positivity
+  simp only [finrank_euclideanSpace, Fintype.card_fin, abs_of_nonneg hpos, smul_eq_mul] at h
   unfold collision
   change (∫ y : Position, N ^ 3 * W (N • y) * density (x - y)) = ∫ y, f y
   calc

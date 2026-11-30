@@ -208,7 +208,8 @@ eigenvalue `-s²`. -/
 lemma angularMode_equation (s α : ℝ) :
     deriv (deriv (angularMode s)) α = s ^ 2 * angularMode s α := by
   rw [deriv_angularMode, angularMode]
-  have hd := ((((hasDerivAt_const α (π / 2)).sub (hasDerivAt_id α)).const_mul s).cosh).const_mul (-s)
+  have harg := ((hasDerivAt_const α (π / 2)).sub (hasDerivAt_id α)).const_mul s
+  have hd := harg.cosh.const_mul (-s)
   convert hd.deriv using 1
   · rfl
   · change s ^ 2 * sinh (s * (π / 2 - α)) =
@@ -308,7 +309,9 @@ lemma bindingEnergy_strictAnti {prefactor s κ₀ : ℝ} (hc : 0 < prefactor) (h
   rw [bindingEnergy_succ]
   have hfactor : exp (-2 * π / s) < 1 := Real.exp_lt_one_iff.mpr
     (div_neg_of_neg_of_pos (mul_neg_of_neg_of_pos (by norm_num) pi_pos) hs)
-  have hn : 0 < bindingEnergy prefactor s κ₀ n := by unfold bindingEnergy waveNumber momentumRatio; positivity
+  have hn : 0 < bindingEnergy prefactor s κ₀ n := by
+    unfold bindingEnergy waveNumber momentumRatio
+    positivity
   exact mul_lt_of_lt_one_left hn hfactor
 
 /-- The Efimov tower has levels arbitrarily close to the dissociation threshold. -/
