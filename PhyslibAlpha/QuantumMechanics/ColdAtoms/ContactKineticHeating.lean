@@ -193,7 +193,8 @@ private lemma position_rate {d ψ u q w} (h : Regular d ψ u q w) (t : ℝ) (x :
   dsimp [z]
   ring
 
-private lemma stored_rate {d ψ u q w} (h : Regular d ψ u q w) (t : ℝ) :
+/-- Time derivative of the integrated contact and trap energy. -/
+lemma stored_rate {d ψ u q w} (h : Regular d ψ u q w) (t : ℝ) :
     HasDerivAt (fun s => ∫ x, stored d (ψ s) x)
       (2 * ∫ x, ∑ i, inner ℝ (q t i x) (w t i x)) t := by
   obtain ⟨s, hs, b, hb, hdom⟩ := h.domination t
@@ -203,13 +204,15 @@ private lemma stored_rate {d ψ u q w} (h : Regular d ψ u q w) (t : ℝ) :
     hc.aestronglyMeasurable hdom hb (ae_of_all _ fun x z _ => position_rate h z x)
   simpa only [integral_const_mul] using hd.2
 
-private lemma integrable_pair (f g : 𝓢(Wave, ℂ)) :
+/-- Real pairing of two spatial Schwartz profiles is integrable. -/
+lemma integrable_pair (f g : 𝓢(Wave, ℂ)) :
     Integrable (fun x => inner ℝ (f x) (g x)) := by
   apply (L2.integrable_inner (𝕜 := ℝ) (f.toLp 2 volume) (g.toLp 2 volume)).congr
   filter_upwards [f.coeFn_toLp 2, g.coeFn_toLp 2] with x hf hg
   rw [hf, hg]
 
-private lemma parseval_pair (f g : 𝓢(Wave, ℂ)) :
+/-- Real Plancherel pairing of complex orbital velocities and forces. -/
+lemma parseval_pair (f g : 𝓢(Wave, ℂ)) :
     (∫ k, inner ℝ (𝓕 f k) (𝓕 g k)) = ∫ x, inner ℝ (f x) (g x) := by
   have hi (a b : 𝓢(Wave, ℂ)) : Integrable (fun x => inner ℂ (a x) (b x)) := by
     apply (L2.integrable_inner (𝕜 := ℂ) (a.toLp 2 volume) (b.toLp 2 volume)).congr
@@ -218,7 +221,8 @@ private lemma parseval_pair (f g : 𝓢(Wave, ℂ)) :
   simp_rw [real_inner_eq_re_inner ℂ]
   rw [integral_re (hi _ _), integral_re (hi _ _), SchwartzMap.integral_inner_fourier_fourier]
 
-private lemma volume_kinetic : (volume : Measure Wave) ≪ kineticMeasure := by
+/-- The kinetic weight only vanishes at the null set consisting of zero momentum. -/
+lemma volume_kinetic : (volume : Measure Wave) ≪ kineticMeasure := by
   apply withDensity_absolutelyContinuous' (by unfold dispersion; fun_prop)
   have hn : ∀ᵐ k : Wave, k ≠ 0 := by simp [ae_iff]
   filter_upwards [hn] with k hk
@@ -324,7 +328,8 @@ structure SpinSector (ψ : Wave → Spin → ℂ) (μs : ℝ) where
   polarized : ∀ᵐ k : Wave, ∀ b, (∑ a, (dipoleEntry b a k : ℂ) * 𝓕 (components a) k) =
     (μs : ℂ) * 𝓕 (components b) k
 
-private lemma tensor_action (k : Wave) (hk : k ≠ 0) (s : Spin → ℂ) (b : Spin) :
+/-- Action of the Cartesian dipolar multiplier on a complex spin mode. -/
+lemma tensor_action (k : Wave) (hk : k ≠ 0) (s : Spin → ℂ) (b : Spin) :
     (∑ a, (dipoleEntry b a k : ℂ) * s a) =
       3 * ((k b / ‖k‖ : ℝ) : ℂ) * (∑ a, ((k a / ‖k‖ : ℝ) : ℂ) * s a) - s b := by
   simp only [dipoleEntry, ite_eq_right hk, Complex.ofReal_sub, Complex.ofReal_mul,

@@ -806,6 +806,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLatticeFloquet
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLatticeFlow
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLatticeSpinModes
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLockedSpin
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarMixedHeating
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarPrincipalValue
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRotatingField
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRotatingGP
