@@ -393,7 +393,8 @@ private lemma integral_one (f : 𝓢(Wave, ℂ)) :
   rw [← L1.integral_eq, L1.integral_eq_integral]
   exact integral_congr_ae (f.coeFn_toLp 1 volume)
 
-private lemma mag_rate (p : Trajectory d) (t : ℝ) (b : Spin) :
+/-- Differentiate the integrated spin density in the particle's laboratory frame. -/
+lemma mag_rate (p : Trajectory d) (t : ℝ) (b : Spin) :
     HasDerivAt (fun z => magnetization p z b) ((∫ x, p.ds t b x).re) t := by
   have h := (L1.integralCLM (α := Wave) (μ := volume) (E := ℂ)).hasFDerivAt.comp_hasDerivAt t
     (p.deriv_one t b)

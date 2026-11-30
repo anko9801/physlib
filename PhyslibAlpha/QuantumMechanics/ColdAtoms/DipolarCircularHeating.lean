@@ -26,6 +26,9 @@ All estimates use the original global Schwartz trajectories and oscillator units
 - `jacobi_conserved` proves the rotating energy identity from the laboratory GP equation.
 - `kinetic_bounded` gives an initial-data bound at all forward times.
 - `zero_heating` gives the limit at continuous laboratory times.
+- `critical_kinetic_unbounded_iff` characterizes growth by the transverse second moment.
+- `critical_kinetic_unbounded_iff_work` characterizes growth by signed circular Zeeman work.
+- `exists_critical_unbounded_iff_sampled_work` reduces existence to work at complete periods.
 
 ## iii. Table of contents
 
@@ -34,6 +37,7 @@ All estimates use the original global Schwartz trajectories and oscillator units
 - C. Variation of the laboratory Hamiltonian
 - D. Angular and temporal regularity
 - E. Conservation and subcritical heating
+- F. Transverse confinement at critical rotation
 
 ## iv. References
 
@@ -144,7 +148,8 @@ private lemma orbital_point (ν : ℝ) (hν : 0 ≤ ν) (f : 𝓢(Wave, ℂ)) (x
   simp only [position_apply, Fin.sum_univ_three] at h ⊢
   nlinarith only [h₀, h₁, h, sq_nonneg ‖momentum 2 f x‖]
 
-private def transverse (ν : ℝ) (x : Wave) := ((ν * x 0) ^ 2 + (ν * x 1) ^ 2) / 2
+/-- Transverse harmonic potential in oscillator units at frequency `ν`. -/
+def transverse (ν : ℝ) (x : Wave) := ((ν * x 0) ^ 2 + (ν * x 1) ^ 2) / 2
 
 private lemma transverse_integrable (ν : ℝ) (f : 𝓢(Wave, ℂ)) :
     Integrable (fun x => transverse ν x * ‖f x‖ ^ 2) := by
@@ -1118,5 +1123,274 @@ lemma zero_heating {d : Drive} (p : Trajectory d)
   · filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
     exact sub_le_sub_right (kinetic_bounded p hax hB hΩ hc hs ht) _
   · exact tendsto_id
+
+/-! ## F. Transverse confinement at critical rotation -/
+
+/-- Half the unnormalised transverse second moment of the particle density. -/
+def transverseMoment (f : Spin → 𝓢(Wave, ℂ)) : ℝ :=
+  ∑ i, ∫ x, transverse 1 x * ‖f i x‖ ^ 2
+
+lemma transverseMoment_nonneg (f : Spin → 𝓢(Wave, ℂ)) : 0 ≤ transverseMoment f :=
+  Finset.sum_nonneg fun i _ => integral_nonneg fun x => by unfold transverse; positivity
+
+/-- Kinetic energy in the rotating frame after completing the transverse magnetic squares. -/
+def magneticKinetic (a : ℝ) (f : Spin → 𝓢(Wave, ℂ)) : ℝ :=
+  ∑ i, (‖(momentum 0 (f i)).toLp 2 volume + a • (position 1 (f i)).toLp 2 volume‖ ^ 2 +
+    ‖(momentum 1 (f i)).toLp 2 volume - a • (position 0 (f i)).toLp 2 volume‖ ^ 2 +
+    ‖(momentum 2 (f i)).toLp 2 volume‖ ^ 2) / 2
+
+lemma magneticKinetic_nonneg (a : ℝ) (f : Spin → 𝓢(Wave, ℂ)) : 0 ≤ magneticKinetic a f :=
+  Finset.sum_nonneg fun _ _ => by positivity
+
+private lemma position_moment (f : 𝓢(Wave, ℂ)) :
+    (‖particle (position 0 f)‖ ^ 2 + ‖particle (position 1 f)‖ ^ 2) / 2 =
+      ∫ x, transverse 1 x * ‖f x‖ ^ 2 := by
+  have hi (j : Spin) : Integrable (fun x : Wave => (x j)^2 * ‖f x‖^2) := by
+    simpa only [position_apply, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs] using
+      integrable_sq (position j f)
+  rw [position_norm, position_norm, ← integral_add (hi 0) (hi 1), ← integral_div]
+  congr 1
+  funext x
+  simp [transverse]
+  ring
+
+/-- Magnetic square completion on the continuum laboratory wave, valid for every trial speed. -/
+lemma magneticKinetic_eq {d : Drive} (p : Trajectory d) {t : ℝ} (ht : 0 ≤ t) (a : ℝ) :
+    magneticKinetic a (p.orbital t) = kinetic (p.u t) + a ^ 2 * transverseMoment (p.orbital t) -
+      a * orbitalZ (p.orbital t) := by
+  rw [kinetic_gradient p ht]
+  unfold magneticKinetic transverseMoment orbitalZ
+  simp only [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  let f := p.orbital t i
+  have hn (g : 𝓢(Wave, ℂ)) : (∫ x, ‖g x‖ ^ 2) = ‖particle g‖ ^ 2 := by
+    simpa only [real_inner_self_eq_norm_sq] using (pair_lp g g).symm
+  rw [← position_moment, integral_sub (integrable_pair _ _) (integrable_pair _ _),
+    ← pair_lp, ← pair_lp]
+  simp only [Fin.sum_univ_three, hn, norm_add_sq_real, norm_sub_sq_real, real_inner_smul_right,
+    norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, particle]
+  rw [real_inner_comm ((momentum 0 f).toLp 2 volume) ((position 1 f).toLp 2 volume),
+    real_inner_comm ((momentum 1 f).toLp 2 volume) ((position 0 f).toLp 2 volume)]
+  ring
+
+private lemma moment_le_stored {d : Drive} (p : Trajectory d) (t : ℝ)
+    (hax : d.trap 1 = d.trap 0) (hc : 0 ≤ d.densityContact)
+    (hs : 0 ≤ d.densityContact + (d.spinContact + floorCoupling d.dipole)) :
+    d.trap 0 ^ 2 * transverseMoment (p.orbital t) ≤ ∫ x, stored (reference d) (p.wave t) x := by
+  let ν := d.trap 0
+  have hi := integrable_finsetSum Finset.univ (fun i _ => transverse_integrable ν (p.orbital t i))
+  have h := integral_mono hi (p.regular.integrable t) (fun x => by
+    change (∑ i, transverse ν x * ‖p.orbital t i x‖ ^ 2) ≤ _
+    simp only [p.wave_eq]
+    simpa only [density, Finset.mul_sum, reference, ν] using
+      transverse_le_stored (reference d) hax hc hs (p.wave t) x)
+  have he x : transverse ν x = ν ^ 2 * transverse 1 x := by unfold transverse; ring
+  rw [integral_finsetSum _ (fun i _ => transverse_integrable ν (p.orbital t i))] at h
+  simpa only [he, mul_assoc, integral_const_mul, ← Finset.mul_sum, transverseMoment, ν] using h
+
+/-- The covariant kinetic energy stays bounded at the critical speed, for either sense of
+rotation and every tilt. The bound uses the initial Jacobi energy and particle number. -/
+lemma critical_magneticKinetic_le {d : Drive} (p : Trajectory d)
+    (hax : d.trap 1 = d.trap 0) {Ω : ℝ} {B : DipolarTensor.Cartesian}
+    (hB : ∀ s, d.zeeman s = DipolarUniformSpinStability.rotate (Ω * s) B)
+    (hν : 0 < d.trap 0) (hcrit : |Ω| = d.trap 0) (hc : 0 ≤ d.densityContact)
+    (hs : 0 ≤ d.densityContact + (d.spinContact + floorCoupling d.dipole))
+    {t : ℝ} (ht : 0 ≤ t) :
+    magneticKinetic Ω (p.orbital t) ≤ jacobi p Ω 0 + mass p 0 * (fieldSize B + |Ω|) := by
+  have he := jacobi_conserved p hax hB hν hc hs ht
+  have hp := moment_le_stored p t hax hc hs
+  rw [← hcrit, sq_abs] at hp
+  have hm : 0 ≤ mass p 0 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hsize := field_size B (Ω * t)
+  rw [← hB t] at hsize
+  have hz := abs_dot_le (d.zeeman t) _ (mag_bound p ht)
+  have hM := mul_le_mul_of_nonneg_left (mag_bound p ht 2) (abs_nonneg Ω)
+  have hn : 0 ≤ nonlocalEnergy p t := div_nonneg (residual_nonneg _ _) (by norm_num)
+  have hspin := le_abs_self (Ω * magnetization p t 2)
+  rw [abs_mul] at hspin
+  rw [magneticKinetic_eq p ht]
+  unfold jacobi energy at he ⊢
+  linarith only [he, hp, hn, hspin, hM, neg_le_of_abs_le hz, mul_le_mul_of_nonneg_left hsize hm]
+
+/-- The square roots of the physical kinetic and transverse trap energies differ by at most
+the square root of the covariant kinetic energy, with the sharp coefficient one. -/
+lemma sqrt_energy_gap_le {d : Drive} (p : Trajectory d) {t : ℝ} (ht : 0 ≤ t) (a : ℝ) :
+    |√(kinetic (p.u t)) - √(a ^ 2 * transverseMoment (p.orbital t))| ≤
+      √(magneticKinetic a (p.orbital t)) := by
+  let K := kinetic (p.u t)
+  let V := a ^ 2 * transverseMoment (p.orbital t)
+  let L := a * orbitalZ (p.orbital t)
+  have hK : 0 ≤ K := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hV : 0 ≤ V := mul_nonneg (sq_nonneg _) (transverseMoment_nonneg _)
+  have hquad (z : ℝ) : 0 ≤ V * (z * z) + (-L) * z + K := by
+    have h := magneticKinetic_nonneg (z * a) (p.orbital t)
+    rw [magneticKinetic_eq p ht] at h
+    dsimp only [K, V, L]
+    linarith only [h]
+  have hD := discrim_le_zero hquad
+  simp only [discrim, neg_sq] at hD
+  have H : L ≤ 2 * √V * √K := by
+    apply (le_abs_self L).trans
+    apply (sq_le_sq₀ (abs_nonneg _) (by positivity)).mp
+    rw [sq_abs, mul_pow (2 * √V), mul_pow 2, Real.sq_sqrt hK, Real.sq_sqrt hV]
+    linarith
+  apply Real.abs_le_sqrt
+  rw [magneticKinetic_eq p ht]
+  change (√K - √V) ^ 2 ≤ K + V - L
+  nlinarith only [Real.sq_sqrt hK, Real.sq_sqrt hV, H]
+
+/-- On a single global critical orbit, the laboratory kinetic energy is unbounded exactly
+when the transverse spatial second moment is unbounded. -/
+lemma critical_kinetic_unbounded_iff {d : Drive} (p : Trajectory d)
+    (hax : d.trap 1 = d.trap 0) {Ω : ℝ} {B : DipolarTensor.Cartesian}
+    (hB : ∀ s, d.zeeman s = DipolarUniformSpinStability.rotate (Ω * s) B)
+    (hν : 0 < d.trap 0) (hcrit : |Ω| = d.trap 0) (hc : 0 ≤ d.densityContact)
+    (hs : 0 ≤ d.densityContact + (d.spinContact + floorCoupling d.dipole)) :
+    (∀ R : ℝ, ∃ t ≥ 0, R < kinetic (p.u t)) ↔
+      ∀ R : ℝ, ∃ t ≥ 0, R < transverseMoment (p.orbital t) := by
+  let C := jacobi p Ω 0 + mass p 0 * (fieldSize B + |Ω|)
+  have hC t (ht : 0 ≤ t) : magneticKinetic Ω (p.orbital t) ≤ C :=
+    critical_magneticKinetic_le p hax hB hν hcrit hc hs ht
+  have hΩ : 0 < Ω ^ 2 := by rw [← sq_abs, hcrit]; positivity
+  constructor
+  · intro h R
+    obtain ⟨t, ht, hK⟩ := h (2 * C + 2 * Ω ^ 2 * R)
+    have hh := magneticKinetic_nonneg (2 * Ω) (p.orbital t)
+    have hm := hC t ht
+    rw [magneticKinetic_eq p ht] at hh hm
+    refine ⟨t, ht, (mul_lt_mul_iff_right₀ hΩ).mp ?_⟩
+    linarith only [hh, hm, hK]
+  · intro h R
+    obtain ⟨t, ht, hM⟩ := h ((2 * C + 2 * R) / Ω ^ 2)
+    rw [div_lt_iff₀ hΩ] at hM
+    have hh := magneticKinetic_nonneg (Ω / 2) (p.orbital t)
+    have hm := hC t ht
+    rw [magneticKinetic_eq p ht] at hh hm
+    exact ⟨t, ht, by linarith only [hh, hm, hM]⟩
+
+/-- Signed work supplied by a circular Zeeman field, as measured by the transverse
+magnetization. Integration is in laboratory time. -/
+def circularWork {d : Drive} (p : Trajectory d) (Ω t : ℝ) : ℝ :=
+  ∫ s in 0..t, Ω * (d.zeeman s 0 * magnetization p s 1 - d.zeeman s 1 * magnetization p s 0)
+
+private lemma circular_field_deriv {d : Drive} {Ω : ℝ} {B : DipolarTensor.Cartesian}
+    (hB : ∀ s, d.zeeman s = DipolarUniformSpinStability.rotate (Ω * s) B)
+    (s : ℝ) (i : Spin) : HasDerivAt (fun z => d.zeeman z i)
+      ((Ω • crossProduct DipolarRotatingField.axis (d.zeeman s)) i) s := by
+  simpa only [hB] using (hasDerivAt_pi.1 (DipolarUniformSpinStability.rotate_deriv Ω s B)) i
+
+private lemma circular_energy_rate {d : Drive} (p : Trajectory d) {Ω : ℝ}
+    {B : DipolarTensor.Cartesian}
+    (hB : ∀ s, d.zeeman s = DipolarUniformSpinStability.rotate (Ω * s) B)
+    {t : ℝ} (ht : 0 ≤ t) : HasDerivAt (energy p)
+      (Ω * (d.zeeman t 0 * magnetization p t 1 - d.zeeman t 1 * magnetization p t 0)) t := by
+  apply (energy_rate p ht (circular_field_deriv hB t)).congr_deriv
+  simp [DipolarRotatingField.axis, crossProduct, Fin.sum_univ_three]
+  ring
+
+/-- The measured work equals the change of total laboratory energy along the GP flow. -/
+lemma circularWork_eq {d : Drive} (p : Trajectory d) {Ω : ℝ} {B : DipolarTensor.Cartesian}
+    (hB : ∀ s, d.zeeman s = DipolarUniformSpinStability.rotate (Ω * s) B)
+    {t : ℝ} (ht : 0 ≤ t) : circularWork p Ω t = energy p t - energy p 0 := by
+  have hc i : Continuous (fun s => d.zeeman s i) :=
+    continuous_iff_continuousAt.mpr fun s => (circular_field_deriv hB s i).continuousAt
+  have hm i : Continuous (fun s => magnetization p s i) :=
+    continuous_iff_continuousAt.mpr fun s => (mag_rate p s i).continuousAt
+  apply intervalIntegral.integral_eq_sub_of_hasDerivAt
+  · exact fun s h => circular_energy_rate p hB ((Set.uIcc_of_le ht ▸ h).1)
+  · exact ((((hc 0).mul (hm 1)).sub ((hc 1).mul (hm 0))).const_mul Ω).intervalIntegrable ..
+
+/-- A single critical trajectory has unbounded laboratory kinetic energy if and only if its
+signed cumulative transverse Zeeman work is unbounded above. -/
+lemma critical_kinetic_unbounded_iff_work {d : Drive} (p : Trajectory d)
+    (hax : d.trap 1 = d.trap 0) {Ω : ℝ} {B : DipolarTensor.Cartesian}
+    (hB : ∀ s, d.zeeman s = DipolarUniformSpinStability.rotate (Ω * s) B)
+    (hν : 0 < d.trap 0) (hcrit : |Ω| = d.trap 0) (hc : 0 ≤ d.densityContact)
+    (hs : 0 ≤ d.densityContact + (d.spinContact + floorCoupling d.dipole)) :
+    (∀ R : ℝ, ∃ t ≥ 0, R < kinetic (p.u t)) ↔ ∀ R : ℝ, ∃ t ≥ 0, R < circularWork p Ω t := by
+  let C := jacobi p Ω 0 + mass p 0 * (fieldSize B + |Ω|)
+  have hmass : 0 ≤ mass p 0 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  constructor
+  · intro h R
+    obtain ⟨t, ht, hK⟩ := h (R + energy p 0 + mass p 0 * fieldSize B)
+    have hsize := field_size B (Ω * t)
+    rw [← hB t] at hsize
+    have hz := abs_dot_le (d.zeeman t) _ (mag_bound p ht)
+    have hp : 0 ≤ ∫ x, stored (reference d) (p.wave t) x :=
+      integral_nonneg fun _ => (stored_nonneg_iff (reference d)).2 ⟨hc, hs⟩ _ _
+    have hn : 0 ≤ nonlocalEnergy p t := div_nonneg (residual_nonneg _ _) (by norm_num)
+    refine ⟨t, ht, ?_⟩
+    rw [circularWork_eq p hB ht, energy]
+    linarith only [hK, hp, hn, neg_le_of_abs_le hz, mul_le_mul_of_nonneg_left hsize hmass]
+  · intro h R
+    obtain ⟨t, ht, hw⟩ := h (3 * R + C + jacobi p Ω 0 + |Ω| * mass p 0 - energy p 0)
+    rw [circularWork_eq p hB ht] at hw
+    have hm : magneticKinetic Ω (p.orbital t) ≤ C :=
+      critical_magneticKinetic_le p hax hB hν hcrit hc hs ht
+    have hh := magneticKinetic_nonneg (Ω / 2) (p.orbital t)
+    rw [magneticKinetic_eq p ht] at hm hh
+    have hJ := jacobi_conserved p hax hB hν hc hs ht
+    rw [jacobi] at hJ
+    have hspin := le_abs_self (Ω * magnetization p t 2)
+    rw [abs_mul] at hspin
+    exact ⟨t, ht, by linarith only [hw, hm, hh, hJ, hspin,
+      mul_le_mul_of_nonneg_left (mag_bound p ht 2) (abs_nonneg Ω)]⟩
+
+private lemma work_increment_le {d : Drive} (p : Trajectory d) {Ω : ℝ}
+    {B : DipolarTensor.Cartesian}
+    (hB : ∀ s, d.zeeman s = DipolarUniformSpinStability.rotate (Ω * s) B)
+    {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
+    circularWork p Ω t - circularWork p Ω s ≤ |Ω| * (fieldSize B * mass p 0) * (t - s) := by
+  have hn : 0 ≤ mass p 0 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hpow z (hz : 0 ≤ z) :
+      ‖Ω * (d.zeeman z 0 * magnetization p z 1 - d.zeeman z 1 * magnetization p z 0)‖ ≤
+        |Ω| * (fieldSize B * mass p 0) := by
+    rw [Real.norm_eq_abs, abs_mul]
+    apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
+    have hb := field_size B (Ω * z)
+    rw [← hB z, Fin.sum_univ_three] at hb
+    apply (abs_sub ..).trans
+    rw [abs_mul, abs_mul]
+    have hh := mul_le_mul_of_nonneg_right (show |d.zeeman z 0| + |d.zeeman z 1| ≤ fieldSize B
+      by linarith [abs_nonneg (d.zeeman z 2)]) hn
+    linarith only [hh, mul_le_mul_of_nonneg_left (mag_bound p hz 1) (abs_nonneg (d.zeeman z 0)),
+      mul_le_mul_of_nonneg_left (mag_bound p hz 0) (abs_nonneg (d.zeeman z 1))]
+  have h := (convex_Ici (0 : ℝ)).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (fun z hz => (circular_energy_rate p hB hz).hasDerivWithinAt) hpow hs (hs.trans hst)
+  rw [circularWork_eq p hB (hs.trans hst), circularWork_eq p hB hs, sub_sub_sub_cancel_right]
+  simpa only [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hst)] using
+    (le_abs_self (energy p t - energy p s)).trans h
+
+/-- For fixed critical drive parameters, existence of an escaping orbit is equivalent to
+unbounded accumulated spin work on one orbit sampled at multiples of any fixed positive period.
+In particular the period may be chosen to be one complete turn of the field. -/
+lemma exists_critical_unbounded_iff_sampled_work {d : Drive}
+    (hax : d.trap 1 = d.trap 0) {Ω : ℝ} {B : DipolarTensor.Cartesian}
+    (hB : ∀ s, d.zeeman s = DipolarUniformSpinStability.rotate (Ω * s) B)
+    (hν : 0 < d.trap 0) (hcrit : |Ω| = d.trap 0) (hc : 0 ≤ d.densityContact)
+    (hs : 0 ≤ d.densityContact + (d.spinContact + floorCoupling d.dipole))
+    {P : ℝ} (hP : 0 < P) :
+    (∃ p : Trajectory d, ∀ R : ℝ, ∃ t ≥ 0, R < kinetic (p.u t)) ↔
+      ∃ p : Trajectory d, ∀ R : ℝ, ∃ n : ℕ, R < circularWork p Ω (n * P) := by
+  apply exists_congr
+  intro p
+  rw [critical_kinetic_unbounded_iff_work p hax hB hν hcrit hc hs]
+  constructor
+  · intro h R
+    let C := |Ω| * (fieldSize B * mass p 0)
+    have hN : 0 ≤ mass p 0 := Finset.sum_nonneg fun _ _ => sq_nonneg _
+    have hC : 0 ≤ C := by dsimp [C, fieldSize]; positivity
+    obtain ⟨t, ht, hw⟩ := h (R + C * P)
+    let n := ⌊t / P⌋₊
+    have hn : (n : ℝ) ≤ t / P := Nat.floor_le (div_nonneg ht hP.le)
+    have hnt : (n : ℝ) * P ≤ t := (le_div_iff₀ hP).mp hn
+    have ht' : t < ((n : ℝ) + 1) * P := (div_lt_iff₀ hP).mp (Nat.lt_floor_add_one _)
+    have hinc := work_increment_le p hB (show 0 ≤ (n : ℝ) * P by positivity) hnt
+    change _ ≤ C * (t - n * P) at hinc
+    exact ⟨n, by linarith [mul_le_mul_of_nonneg_left (show t - n * P ≤ P by linarith) hC]⟩
+  · intro h R
+    obtain ⟨n, hn⟩ := h R
+    exact ⟨n * P, by positivity, hn⟩
 
 end ColdAtoms.DipolarCircularHeating
