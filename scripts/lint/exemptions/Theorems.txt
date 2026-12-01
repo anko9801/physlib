@@ -67,6 +67,7 @@ MicroHamiltonian.β_eq_deriv_S_U
 adiabatic_relation_log
 adiabatic_relation_UaUbVaVb
 UnitSystem.ext
+LinearPMap.IsSelfAdjoint.exists_unitaryGroup
 
 [QuantumInfo]
 CPTPMap.emulates_self
