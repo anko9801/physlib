@@ -838,15 +838,22 @@ lemma periodic_heating_ceiling (p : Trajectory d) {v : ℝ → DipolarTensor.Car
   simp only [div_eq_mul_inv] at h ⊢
   linarith only [hb, he, h]
 
-/-- Fourier representation of the residual interaction energy for an arbitrary spin density. -/
-lemma residual_integral (c : ℝ) (s : Spin → 𝓢(Wave, ℂ)) :
-    (∑ b, inner ℝ ((s b).toLp 2 volume) (residual c (fun j => (s j).toLp 2 volume) b)) =
-      ∫ k, ∑ b, inner ℝ (𝓕 (s b) k) (mode c k (fun j => 𝓕 (s j) k) b) := by
-  rw [show (∑ b, _) = pairing (fun j => (s j).toLp 2 volume)
+/-- Fourier representation of the residual interaction paired with an independent test profile. -/
+lemma residual_pair_integral (c : ℝ) (s v : Spin → 𝓢(Wave, ℂ)) :
+    (∑ b, inner ℝ ((v b).toLp 2 volume) (residual c (fun j => (s j).toLp 2 volume) b)) =
+      ∫ k, ∑ b, inner ℝ (𝓕 (v b) k) (mode c k (fun j => 𝓕 (s j) k) b) := by
+  rw [show (∑ b, _) = pairing (fun j => (v j).toLp 2 volume)
     (residual c (fun j => (s j).toLp 2 volume)) by rfl, pairing_hat]
   apply integral_congr_ae
   filter_upwards [ae_all_iff.mpr (residual_hat c (fun j => (s j).toLp 2 volume)),
-    ae_all_iff.mpr (fun j => (𝓕 (s j)).coeFn_toLp 2 volume)] with k h hs
-  simp only [h, SchwartzMap.toLp_fourier_eq, hs]
+    ae_all_iff.mpr (fun j => (𝓕 (v j)).coeFn_toLp 2 volume),
+    ae_all_iff.mpr (fun j => (𝓕 (s j)).coeFn_toLp 2 volume)] with k h hv hs
+  simp only [h, SchwartzMap.toLp_fourier_eq, hv, hs]
+
+/-- Fourier representation of the residual interaction energy for an arbitrary spin density. -/
+lemma residual_integral (c : ℝ) (s : Spin → 𝓢(Wave, ℂ)) :
+    (∑ b, inner ℝ ((s b).toLp 2 volume) (residual c (fun j => (s j).toLp 2 volume) b)) =
+      ∫ k, ∑ b, inner ℝ (𝓕 (s b) k) (mode c k (fun j => 𝓕 (s j) k) b) :=
+  residual_pair_integral c s s
 
 end ColdAtoms.DipolarMixedHeating

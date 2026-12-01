@@ -816,6 +816,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarPrincipalValue
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRelativeWork
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRotatingField
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRotatingGP
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSpinTorque
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSpinor
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarStabilityCone
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarStationaryHeating
