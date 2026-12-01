@@ -108,7 +108,8 @@ private lemma dipole_symm (a b : Spin) (k : Wave) : dipoleEntry a b k = dipoleEn
   · simp [h]
   · simp [dipoleEntry, h, Ne.symm h, mul_comm (k a / ‖k‖)]
 
-private lemma mode_symm (c : ℝ) (k : Wave) (y z : Spin → ℂ) :
+/-- The residual multiplier is symmetric for the real inner product at every wave number. -/
+lemma mode_symm (c : ℝ) (k : Wave) (y z : Spin → ℂ) :
     (∑ b, inner ℝ (y b) (mode c k z b)) = ∑ b, inner ℝ (mode c k y b) (z b) := by
   simp only [mode, ← Complex.real_smul, inner_sub_right, inner_sub_left, real_inner_smul_left,
     real_inner_smul_right, inner_sum, sum_inner, Finset.sum_sub_distrib, ← Finset.mul_sum]
@@ -527,7 +528,8 @@ lemma mass_integral (p : Trajectory d) (t : ℝ) :
   filter_upwards [(p.orbital t i).coeFn_toLp 2 volume] with x hx
   rw [hx, real_inner_self_eq_norm_sq]
 
-private lemma particle_work (p : Trajectory d) (t : ℝ) :
+/-- The full multiplicative force contributes no local particle source. -/
+lemma particle_work (p : Trajectory d) (t : ℝ) :
     ∀ᵐ x : Wave, ∑ i, inner ℝ (Complex.I * p.wave t x i) (p.f t i x) = 0 := by
   filter_upwards [ae_all_iff.mpr (field_eq p t)] with x hx
   let z := p.wave t x

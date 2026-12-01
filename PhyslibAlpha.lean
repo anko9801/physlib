@@ -270,6 +270,7 @@ public import PhyslibAlpha.Mathematics.AlgebraGeneration
 public import PhyslibAlpha.Mathematics.AlgebraRepresentation
 public import PhyslibAlpha.Mathematics.Analysis.LocalOperator
 public import PhyslibAlpha.Mathematics.Analysis.Normed.HolderDual
+public import PhyslibAlpha.Mathematics.Analysis.Normed.SymmetricForm
 public import PhyslibAlpha.Mathematics.Analysis.RealBounds
 public import PhyslibAlpha.Mathematics.Calculus.IntervalIntegralEstimates
 public import PhyslibAlpha.Mathematics.Calculus.IteratedFDerivBounds
@@ -794,6 +795,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoundedHierarchyLimit
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.ContactKineticHeating
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarAnisotropicLens
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarBogoliubovGenerator
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarCenterOfMass
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarCircularHeating
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarCriticalHeatingRate
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarContinuity

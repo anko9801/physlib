@@ -63,7 +63,8 @@ def axis (j : Spin) : Wave := EuclideanSpace.single j 1
 def momentum (j : Spin) (f : 𝓢(Wave, ℂ)) : 𝓢(Wave, ℂ) :=
   (-Complex.I) • ∂_{axis j} f
 
-private lemma momentum_hat (j : Spin) (f : 𝓢(Wave, ℂ)) (k : Wave) :
+/-- Fourier symbol of the Cartesian momentum. -/
+lemma momentum_hat (j : Spin) (f : 𝓢(Wave, ℂ)) (k : Wave) :
     𝓕 (momentum j f) k = (2 * Real.pi * k j : ℝ) * 𝓕 f k := by
   have hg : (inner ℝ · (axis j)).HasTemperateGrowth :=
     ((innerSL ℝ).flip (axis j)).hasTemperateGrowth
@@ -116,7 +117,8 @@ lemma kinetic_gradient {d : Drive} (p : Trajectory d) {t : ℝ} (ht : 0 ≤ t) :
 def position (j : Spin) (f : 𝓢(Wave, ℂ)) : 𝓢(Wave, ℂ) :=
   SchwartzMap.smulLeftCLM ℂ (inner ℝ · (axis j)) f
 
-private lemma position_apply (j : Spin) (f : 𝓢(Wave, ℂ)) (x : Wave) :
+/-- The position operator multiplies by the indicated real coordinate. -/
+lemma position_apply (j : Spin) (f : 𝓢(Wave, ℂ)) (x : Wave) :
     position j f x = (x j : ℝ) • f x := by
   have hg : (inner ℝ · (axis j)).HasTemperateGrowth :=
     ((innerSL ℝ).flip (axis j)).hasTemperateGrowth
@@ -359,7 +361,8 @@ private lemma tangent_apply (f : Spin → 𝓢(Wave, ℂ)) (x : Wave) (i : Spin)
     (fun j => orbital_deriv (f j) x) i using 1
   fin_cases i <;> simp [tangent, spatial_zero] <;> abel
 
-private lemma pair_lp (f g : 𝓢(Wave, ℂ)) :
+/-- Real pairing of two spatial Schwartz representatives. -/
+lemma pair_lp (f g : 𝓢(Wave, ℂ)) :
     inner ℝ (f.toLp 2 volume) (g.toLp 2 volume) = ∫ x, inner ℝ (f x) (g x) := by
   rw [L2.inner_def]
   apply integral_congr_ae
@@ -448,7 +451,8 @@ private lemma rotated_add (a b : ℝ) (f : Spin → 𝓢(Wave, ℂ)) :
 def free (f : 𝓢(Wave, ℂ)) : 𝓢(Wave, ℂ) :=
   𝓕⁻ ((2 * Real.pi ^ 2) • ∑ j : Spin, position j (position j (𝓕 f)))
 
-private lemma free_hat (f : 𝓢(Wave, ℂ)) (k : Wave) :
+/-- Fourier symbol of the free Hamiltonian. -/
+lemma free_hat (f : 𝓢(Wave, ℂ)) (k : Wave) :
     𝓕 (free f) k = (dispersion k : ℝ) • 𝓕 f k := by
   have he := PiLp.norm_sq_eq_of_L2 (fun _ : Spin => ℝ) k
   simp only [Real.norm_eq_abs, sq_abs] at he
@@ -586,7 +590,8 @@ private lemma stored_rotated (d : Drive) (ha : d.trap 1 = d.trap 0)
   simp only [real_inner_self_eq_norm_sq] at hr
   simp only [stored, rotated_apply, density, hr, singlet_turn, trap_spatial d ha]
 
-private lemma stored_variation (d : Drive) (x : Wave) {ψ : ℝ → Wave → Spin → ℂ}
+/-- Pointwise first variation in the spinor at fixed position. -/
+lemma stored_variation (d : Drive) (x : Wave) {ψ : ℝ → Wave → Spin → ℂ}
     {v : Spin → ℂ} (h : ∀ i, HasDerivAt (fun a => ψ a x i) (v i) 0) :
     HasDerivAt (fun a => stored d (ψ a) x)
       (2 * ∑ i, inner ℝ (contactForce d (ψ 0) i x) (v i)) 0 := by
@@ -625,7 +630,8 @@ private lemma contact_torque {d : Drive} (p : Trajectory d) (ha : d.trap 1 = d.t
   simp only [g, integral_const_mul, ← pair_integral] at hz
   linarith
 
-private def spinVal (z : Spin → ℂ) (b : Spin) := (star z ⬝ᵥ (DipolarSpinor.spinOne b *ᵥ z)).re
+/-- Cartesian spin component evaluated on a single spinor. -/
+def spinVal (z : Spin → ℂ) (b : Spin) := (star z ⬝ᵥ (DipolarSpinor.spinOne b *ᵥ z)).re
 
 private lemma spin_turn (a : ℝ) (z : Spin → ℂ) (b : Spin) :
     spinVal (turn a z) b = turn a (spinVal z) b := by
@@ -637,7 +643,8 @@ private lemma spin_turn (a : ℝ) (z : Spin → ℂ) (b : Spin) :
   · ring
   · linear_combination (2 * ((z 0).re * (z 1).im - (z 0).im * (z 1).re)) * ht
 
-private lemma spin_deriv {z : ℝ → Spin → ℂ} {v : Spin → ℂ}
+/-- First variation of the spin density in a differentiable spinor path. -/
+lemma spin_deriv {z : ℝ → Spin → ℂ} {v : Spin → ℂ}
     (hz : ∀ i, HasDerivAt (fun a => z a i) (v i) 0) (b : Spin) :
     HasDerivAt (fun a => spinVal (z a) b) (spinSlope (z 0) v b) 0 := by
   let J := DipolarSpinor.spinOne b
@@ -839,40 +846,50 @@ private lemma position_norm (j : Spin) (f : 𝓢(Wave, ℂ)) :
   simpa only [real_inner_self_eq_norm_sq, position_apply, norm_smul, mul_pow, Real.norm_eq_abs,
     sq_abs] using pair_lp (position j f) (position j f)
 
-private lemma position_local {d : Drive} (p : Trajectory d) (hax : d.trap 1 = d.trap 0)
-    (hν : 0 < d.trap 0) (hc : 0 ≤ d.densityContact)
+/-- Locally bounded position norm in any confined Cartesian coordinate. -/
+lemma position_local {d : Drive} (p : Trajectory d)
+    (j : Spin) (hν : d.trap j ≠ 0) (hc : 0 ≤ d.densityContact)
     (hs : 0 ≤ d.densityContact + (d.spinContact + floorCoupling d.dipole))
-    (t : ℝ) (j : Spin) (hj : j = 0 ∨ j = 1) (i : Spin) :
-    ∃ C : ℝ, ∀ᶠ s in 𝓝 t, ‖particle (position j (p.orbital s i))‖ ≤ C := by
+    (t : ℝ) (i : Spin) :
+    ∃ C : ℝ, ∀ᶠ s in 𝓝 t, ‖(position j (p.orbital s i)).toLp 2 volume‖ ≤ C := by
   let E s := ∫ x, stored (reference d) (p.wave s) x
   have he : ContinuousAt E t := (stored_rate p.regular t).continuousAt
-  refine ⟨Real.sqrt (2 * (E t + 1) / (d.trap 0)^2), ?_⟩
+  refine ⟨Real.sqrt (2 * (E t + 1) / (d.trap j)^2), ?_⟩
   filter_upwards [he.eventually_lt_const (show E t < E t + 1 by linarith)] with s hE
-  have hpoint x : ((d.trap 0)^2 / 2) * ((x j)^2 * ‖p.orbital s i x‖^2) ≤
+  have hpoint x : ((d.trap j)^2 / 2) * ((x j)^2 * ‖p.orbital s i x‖^2) ≤
       stored (reference d) (p.wave s) x := by
-    apply le_trans _ (transverse_le_stored (reference d) hax hc hs (p.wave s) x)
-    have hd := Finset.single_le_sum (s := Finset.univ) (f := fun l => ‖p.wave s x l‖ ^ 2)
+    let ψ := p.wave s
+    have hρ : 0 ≤ density ψ x := Finset.sum_nonneg fun _ _ => sq_nonneg _
+    have hd := Finset.single_le_sum (s := Finset.univ) (f := fun l => ‖ψ x l‖ ^ 2)
       (fun l _ => sq_nonneg _) (Finset.mem_univ i)
-    change _ ≤ transverse (d.trap 0) x * density (p.wave s) x
+    have hv := Finset.single_le_sum (s := Finset.univ) (f := fun l => (d.trap l * x l)^2)
+      (fun l _ => sq_nonneg _) (Finset.mem_univ j)
+    have htrap : (d.trap j * x j)^2 / 2 ≤ trap (reference d) x :=
+      div_le_div_of_nonneg_right hv (by norm_num)
+    have hlocal := (stored_nonneg_iff {reference d with trap := 0}).2 ⟨hc, hs⟩ ψ x
+    simp only [stored, trap, Pi.zero_apply, zero_mul, ne_eq, OfNat.ofNat_ne_zero,
+      not_false_eq_true, zero_pow, Finset.sum_const_zero, zero_div, zero_add] at hlocal
     rw [p.wave_eq]
-    have hh : (d.trap 0)^2 / 2 * (x j)^2 ≤ transverse (d.trap 0) x := by
-      rcases hj with rfl | rfl <;> unfold transverse <;>
-        nlinarith [sq_nonneg (d.trap 0 * x 0), sq_nonneg (d.trap 0 * x 1)]
-    rw [← mul_assoc]
-    exact mul_le_mul hh hd (sq_nonneg _) (by unfold transverse; positivity)
+    change _ ≤ stored (reference d) ψ x
+    have hterm := mul_le_mul htrap hd (sq_nonneg _) (by simp only [trap]; positivity)
+    change _ ≤ trap (reference d) x * density ψ x at hterm
+    unfold stored
+    change (d.trap j)^2 / 2 * ((x j)^2 * ‖ψ x i‖^2) ≤ _
+    nlinarith only [hlocal, hterm]
   have hi : Integrable (fun x => (x j)^2 * ‖p.orbital s i x‖^2) := by
     simpa only [position_apply, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs] using
       integrable_sq (position j (p.orbital s i))
   have h := integral_mono (hi.const_mul _) (p.regular.integrable s) hpoint
   rw [integral_const_mul, ← position_norm] at h
   apply Real.le_sqrt_of_sq_le
-  rw [le_div_iff₀ (sq_pos_of_pos hν)]
+  rw [le_div_iff₀ (sq_pos_of_ne_zero hν)]
   change _ ≤ E s at h
   linarith
 
-private lemma packet_momentum_le {u : Profile} (f : 𝓢(Wave, ℂ))
+/-- A Cartesian momentum norm is controlled by the kinetic profile norm. -/
+lemma packet_momentum_le {u : Profile} (f : 𝓢(Wave, ℂ))
     (hu : ⇑u =ᵐ[kineticMeasure] 𝓕 (f : Wave → ℂ)) (j : Spin) :
-    ‖particle (momentum j f)‖ ≤ 2 * ‖u‖ := by
+    ‖(momentum j f).toLp 2 volume‖ ≤ 2 * ‖u‖ := by
   have h := kinetic_component f hu
   have he i : ‖particle (momentum i f)‖^2 = ∫ x, ‖momentum i f x‖^2 := by
     simpa only [real_inner_self_eq_norm_sq] using pair_lp (momentum i f) (momentum i f)
@@ -1025,7 +1042,9 @@ private lemma charge_rate_stable {d : Drive} (p : Trajectory d)
     exact (p.wave_deriv t i).tendsto_slope.mono_left (nhdsWithin_mono t (fun _ h => h.2))
   have hg i : Tendsto (fun s => particle (p.orbital s i)) F (𝓝 (particle (p.orbital t i))) :=
     (p.wave_deriv t i).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-  have hb j hj i := (position_local p hax hν hc hs t j hj i).imp fun C h => h.filter_mono
+  have hconf (j : Spin) (hj : j = 0 ∨ j = 1) : d.trap j ≠ 0 := by
+    rcases hj with rfl | rfl <;> simp [hax, hν.ne']
+  have hb j hj i := (position_local p j (hconf j hj) hc hs t i).imp fun C h => h.filter_mono
     (show F ≤ 𝓝 t from nhdsWithin_le_nhds)
   have h₁ := form_limit hf hg (fun j i => momentum_slope p ht i j) hb
   have h₂ : Tendsto (fun s => chargeForm (p.orbital t) (v s)) F
