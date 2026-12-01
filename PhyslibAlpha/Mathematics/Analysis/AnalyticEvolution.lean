@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Analysis.Normed.Algebra.Exponential
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # Analytic dependence on the amplitude of a linear evolution
@@ -20,6 +21,7 @@ Near zero drive amplitude its inverse is analytic by the geometric series.
 
 ## ii. Key results
 
+- `exists_integral_path` constructs a path on the entire interval for every initial vector.
 - `analyticAt_path` gives real analyticity in the uniform path norm.
 - `exists_analytic_remainder` identifies every coefficient by an iterated time integral.
 
@@ -216,5 +218,56 @@ lemma exists_analytic_remainder (hP : 0 ≤ P) (A : ℝ → E →L[ℝ] E) (hA :
         exact ih
     simpa only [map_add, map_smul, map_sum, ev, ContinuousMap.evalCLM_apply, K, c,
       integralOperator_pow_const, U, ContinuousMap.coe_mk] using! congrArg ev (hh n)
+
+omit [CompleteSpace E] in
+private lemma orderedIntegral_bound (A : ℝ → E →L[ℝ] E) (x : E) {K : ℝ} (hK : 0 ≤ K)
+    (hb : ∀ s ∈ Icc 0 P, ‖A s‖ ≤ K) (n : ℕ) {t : ℝ} (ht : t ∈ Icc 0 P) :
+    ‖orderedIntegral A x n t‖ ≤ (K * t) ^ n / n.factorial * ‖x‖ := by
+  induction n generalizing t with
+  | zero => simp [orderedIntegral]
+  | succ n ih =>
+    have he : (∫ s in 0..t, K * ((K * s) ^ n / n.factorial * ‖x‖)) =
+        (K * t) ^ (n + 1) / (n + 1).factorial * ‖x‖ := by
+      simp_rw [mul_pow, show ∀ s : ℝ, K * (K ^ n * s ^ n / n.factorial * ‖x‖) =
+        K ^ (n + 1) * ‖x‖ / n.factorial * s ^ n by intro s; ring]
+      rw [intervalIntegral.integral_const_mul, integral_pow, Nat.factorial_succ]
+      push_cast
+      simp only [zero_pow (Nat.succ_ne_zero n), sub_zero]
+      field_simp
+    rw [← he, orderedIntegral]
+    apply intervalIntegral.norm_integral_le_of_norm_le ht.1 (Eventually.of_forall _)
+      ((by fun_prop : Continuous fun s : ℝ => K * ((K * s) ^ n / n.factorial * ‖x‖)
+        ).intervalIntegrable ..)
+    intro s hs
+    have hs' : s ∈ Icc 0 P := ⟨hs.1.le, hs.2.trans ht.2⟩
+    exact ((A s).le_opNorm _).trans (mul_le_mul (hb s hs') (ih hs') (norm_nonneg _) hK)
+
+/-- A continuous linear system with norm-continuous coefficients has an integral solution
+on every compact forward interval. Its ordered series converges there in the uniform norm. -/
+lemma exists_integral_path (hP : 0 ≤ P) (A : ℝ → E →L[ℝ] E) (hA : Continuous A) (x : E) :
+    ∃ w : ℝ → E, Continuous w ∧ ∀ t ∈ Icc 0 P,
+      w t = x + ∫ s in 0..t, A s (w s) := by
+  obtain ⟨K, hb⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc 0 P) hA.continuousOn
+  have hK := (norm_nonneg _).trans (hb 0 ⟨le_rfl, hP⟩)
+  let L := integralOperator hP A hA
+  let c : PathSpace := ContinuousMap.const _ x
+  let v (n : ℕ) := (L ^ n) c
+  have hv : Summable v := ((Real.summable_pow_div_factorial (K * P)).mul_right ‖x‖
+    ).of_norm_bounded fun n => by
+      apply (ContinuousMap.norm_le _ (by positivity)).2
+      intro t
+      rw [show v n t = orderedIntegral A x n t from integralOperator_pow_const ..]
+      apply (orderedIntegral_bound A x hK hb n t.property).trans
+      gcongr
+      · exact mul_nonneg hK t.property.1
+      · exact t.property.2
+  let z := ∑' n, v n
+  have he : z = c + L z := by
+    rw [show L z = ∑' n, L (v n) from L.map_tsum hv]
+    simpa only [z, v, pow_zero, pow_succ', mul_apply_eq_comp, one_apply_eq_self] using
+      hv.tsum_eq_zero_add
+  refine ⟨extend hP z, continuous_IccExtend_iff.mpr z.continuous, fun t ht => ?_⟩
+  rw [extend, IccExtend_of_mem _ _ ht]
+  exact DFunLike.congr_fun he ⟨t, ht⟩
 
 end AnalyticEvolution

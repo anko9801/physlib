@@ -23,7 +23,7 @@
 | Bose–Hubbard 周期鎖 | 粒子数や占有数に上限を置かず、真空境界 $\mu=-2t$ を証明。斥力 $U>0$ のとき、境界以下で全体積の基底エネルギー密度がゼロ、境界より上でその熱力学的上極限が負になる。十分に低エネルギーの状態の粒子密度にも体積一様な正の下限がある。 | [BoseHubbardThermodynamic.lean](BoseHubbardThermodynamic.lean) |
 | Bose–Hubbard の体積一様な評価 | 次数 z の正則グラフ上で、各サイトの占有数を N 以下に切った第二量子化 Hamiltonian を扱う。Gutzwiller 積状態の期待値は一サイト平均場汎関数のサイト数倍に厳密に一致し、基底エネルギーの上界を格子の大きさによらず与える。基底エネルギー密度を $[e_n-ztn,\ e_n]$ に挟み、平均場ローブの外では原子的 Mott 状態が基底でないことを、格子によらない δ で示す。 | [BoseHubbardBounds.lean](BoseHubbardBounds.lean) |
 | Gross–Pitaevskii 方程式 | 一次元の解で、実外場と接触相互作用のもと局所連続の式を導出。有限区間の両端の流束が等しく、必要な微分・積分の正則性があれば、区間の粒子数は時間によらず一定。 | [GrossPitaevskii.lean](GrossPitaevskii.lean) |
-| Gross–Pitaevskii スケーリング | 三次元のゼロエネルギー動径散乱方程式を積分し、相関で重み付けした相互作用核の積分が $8\pi a$ になることを証明。その核を縮めると、畳み込みが密度との局所積に収束し、結合定数 $8\pi a$ の三次非線形項を得る。 | [GrossPitaevskiiScaling.lean](GrossPitaevskiiScaling.lean) |
+| Gross–Pitaevskii スケーリング | 連続な反発ポテンシャルから正則な零エネルギー散乱波を構成し、散乱長の一意性と GP スケーリングでの $a/N$ 則を証明。動径方程式を積分し、相関で重み付けした相互作用核の積分が $8\pi a$ になることを証明。その核を縮めると、畳み込みが密度との局所積に収束し、結合定数 $8\pi a$ の三次非線形項を得る。 | [GrossPitaevskiiScaling.lean](GrossPitaevskiiScaling.lean) |
 | BBGKY・有界階層 | 有限モードの微視的 Schrödinger 発展から BBGKY の縮約と積状態の局所三次項を導出。有界衝突作用素の階層では有限時間上の一意性を証明し、平均場型の有限粒子階層が明示された短時間区間で時間一様に収束することを示す。 | [BBGKY.lean](BBGKY.lean) · [BoundedHierarchy.lean](BoundedHierarchy.lean) · [BoundedHierarchyLimit.lean](BoundedHierarchyLimit.lean) |
 | 三次元の微視的 GP 動力学 | 全粒子の自由 Laplacian と $N^2 V(Nx)$ の対相互作用による大域前進発展、ノルム保存、一体縮約の相互作用交換子、反発芯での対確率の上界を証明した。 | [多体発展](MicroscopicHamiltonian.lean) · [微視的衝突項](MicroscopicCollision.lean) |
 | Hartree 積状態 | 有限モードの Hartree 方程式の解 φ について、$|\varphi\rangle\langle\varphi|^{\otimes k}$ が無限 Hartree 階層の全段を解くことを証明。積状態上で衝突項は自己無撞着ポテンシャルとの交換子になり、接触相互作用では離散 GP 方程式を与える。 | [HartreeProduct.lean](HartreeProduct.lean) |
