@@ -120,7 +120,8 @@ private lemma mode_symm (c : ℝ) (k : Wave) (y z : Spin → ℂ) :
   intro a _
   rw [dipole_symm]
 
-private lemma mode_nonneg (c : ℝ) {k : Wave} (hk : k ≠ 0) (z : Spin → ℂ) :
+/-- Subtracting the lowest dipolar eigenvalue leaves a positive semidefinite Fourier symbol. -/
+lemma mode_nonneg (c : ℝ) {k : Wave} (hk : k ≠ 0) (z : Spin → ℂ) :
     0 ≤ ∑ b, inner ℝ (z b) (mode c k z b) := by
   let n (i : Spin) := k i / ‖k‖
   let p := ∑ i, n i • z i

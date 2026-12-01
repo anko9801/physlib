@@ -332,6 +332,7 @@ public import PhyslibAlpha.Mathematics.MeasureTheory.Pi
 public import PhyslibAlpha.Mathematics.MeasureTheory.PositiveFunctionalIntegral
 public import PhyslibAlpha.Mathematics.MeasureTheory.RadialPlane
 public import PhyslibAlpha.Mathematics.MeasureTheory.RegularMeasure
+public import PhyslibAlpha.Mathematics.MeasureTheory.ShearConcentration
 public import PhyslibAlpha.Mathematics.Modules.ConjModule
 public import PhyslibAlpha.Mathematics.MultisetAntidiagonal
 public import PhyslibAlpha.Mathematics.MvPolynomialTranslation
@@ -816,6 +817,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRelativeWork
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRotatingField
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRotatingGP
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSpinor
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarStabilityCone
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarStationaryHeating
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSynchronousSpinor
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarTensor

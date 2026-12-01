@@ -26,6 +26,7 @@ and uses `⟨A⁻¹ y, ξ⟩ = ⟨y, L ξ⟩`.
 
 - `Fourier.invTranspose` : the inverse transpose of a linear equivalence.
 - `Fourier.fourier_comp_invTranspose` : the transform of `f ∘ (L⁻¹)ᵀ`.
+- `Fourier.fourier_comp_at_adjoint` : change of variables for a volume-preserving equivalence.
 - `Fourier.fourier_comp_isometry` : the transform commutes with linear isometries.
 - `Fourier.fourier_comp_add_right` : the transform of a translate.
 
@@ -105,6 +106,15 @@ lemma abs_det_invTranspose (L : V ≃L[ℝ] V) :
   have h2 : L.symm.toLinearMap ∘ₗ L.toLinearMap = LinearMap.id := by ext; simp
   rw [h2, LinearMap.det_id] at h
   exact eq_inv_of_mul_eq_one_left h.symm
+
+/-- Fourier change of variables at the adjoint frequency for a volume-preserving
+linear change of spatial coordinates. -/
+lemma fourier_comp_at_adjoint (A : V ≃L[ℝ] V) (hA : MeasurePreserving A volume volume)
+    (f : V → E) (k w : V) (hw : ∀ x, inner ℝ x w = inner ℝ (A x) k) :
+    𝓕 (f ∘ A) w = 𝓕 f k := by
+  simp only [Real.fourier_eq, Function.comp_apply, hw]
+  exact hA.integral_comp A.toHomeomorph.measurableEmbedding
+    (fun x : V => Real.fourierChar (-inner ℝ x k) • f x)
 
 /-- **Fourier transform and a linear change of variables.** Composition with the inverse
 transpose of `L` turns into evaluation at `L ξ` and the factor `|det L|`. -/
