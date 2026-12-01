@@ -271,6 +271,7 @@ public import PhyslibAlpha.Mathematics.AlgebraRepresentation
 public import PhyslibAlpha.Mathematics.Analysis.AnalyticEvolution
 public import PhyslibAlpha.Mathematics.Analysis.AnalyticKernel
 public import PhyslibAlpha.Mathematics.Analysis.AnalyticRotationAxis
+public import PhyslibAlpha.Mathematics.Analysis.FunctionalHyperplane
 public import PhyslibAlpha.Mathematics.Analysis.IsometricEvolution
 public import PhyslibAlpha.Mathematics.Analysis.LocalOperator
 public import PhyslibAlpha.Mathematics.Analysis.MatrixExpectation
@@ -852,6 +853,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarStabilityCone
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarStationaryHeating
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSynchronousSpinor
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarTensor
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarTorqueWaveforms
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarTrappedGP
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarUniformSpinStability
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarWiener
