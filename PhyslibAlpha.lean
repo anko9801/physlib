@@ -270,6 +270,7 @@ public import PhyslibAlpha.Mathematics.AlgebraGeneration
 public import PhyslibAlpha.Mathematics.AlgebraRepresentation
 public import PhyslibAlpha.Mathematics.Analysis.AnalyticEvolution
 public import PhyslibAlpha.Mathematics.Analysis.AnalyticKernel
+public import PhyslibAlpha.Mathematics.Analysis.AnalyticRotationAxis
 public import PhyslibAlpha.Mathematics.Analysis.IsometricEvolution
 public import PhyslibAlpha.Mathematics.Analysis.LocalOperator
 public import PhyslibAlpha.Mathematics.Analysis.Normed.HolderDual

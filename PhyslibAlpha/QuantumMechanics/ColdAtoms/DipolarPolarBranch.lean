@@ -7,6 +7,7 @@ module
 
 public import PhyslibAlpha.Mathematics.Analysis.AnalyticEvolution
 public import PhyslibAlpha.Mathematics.Analysis.AnalyticKernel
+public import PhyslibAlpha.Mathematics.Analysis.AnalyticRotationAxis
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarPolarFloquet
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
@@ -23,13 +24,16 @@ The scalar condensate retains its nonlinear density interaction along the whole 
 ## ii. Key results
 
 - `exists_polar_branch` continues the stationary orbital as a relative-periodic strong GP solution.
-- `prescribed_director_iff` determines the possible initial axes for nonzero integrated drive.
+- `hasPolarBranch_iff_orderedMoments` tests any prescribed axis using the magnetic field alone.
+- `hasPolarBranch_iff_area` evaluates that test for zero mean and nonzero vector area.
 
 ## iii. Table of contents
 
 - A. Analytic selection of the director
 - B. The branch of nonlinear condensates
 - C. Selection by the integrated field
+- D. Prescribed polar states at arbitrary order of degeneracy
+- E. Selection from the waveform alone
 
 ## iv. References
 
@@ -273,18 +277,33 @@ lemma prescribed_director_iff {d : Drive} (hc : Continuous d.zeeman) {P : ℝ} (
     exact congrArg (c • ·) <|
       (frame_action _ _ _ _).trans ((hr.2 t).trans (frame_action _ _ _ _).symm)
 
-/-- For nonzero integrated drive this is the return criterion for the actual strong
-polar states, allowing the relative phase to be chosen independently at each amplitude. -/
-lemma prescribed_condensate_iff {d : Drive} {φ : Wave → ℂ} {f : Profile} {μ : ℝ}
-    (h : IsStationary d μ φ f) (hf : f ≠ 0) (hc : Continuous d.zeeman) {P : ℝ} (hP : 0 < P)
-    (hp : Function.Periodic d.zeeman P) (hm : (∫ t in 0..P, d.zeeman t) ≠ 0)
-    {v₀ : Cartesian} (hv₀ : v₀ ⬝ᵥ v₀ = 1) :
-    (∃ v : ℝ → Cartesian, AnalyticAt ℝ v 0 ∧ v 0 = v₀ ∧ ∀ᶠ r in 𝓝 0,
+/-! ## D. Prescribed polar states at arbitrary order of degeneracy -/
+
+/-- The given stationary orbital extends through a prescribed axis as a relative-periodic
+strong polar state with analytic initial director. The return phase can vary with amplitude. -/
+def HasPolarBranch (d : Drive) (hc : Continuous d.zeeman) (P μ : ℝ) (φ : Wave → ℂ)
+    (f : Profile) (v₀ : Cartesian) : Prop :=
+  ∃ v : ℝ → Cartesian, AnalyticAt ℝ v 0 ∧ v 0 = v₀ ∧ ∀ᶠ r in 𝓝 0,
       let a := coeff (scaled d r) (scaled_cont hc r) (v r) μ
       v r ⬝ᵥ v r = 1 ∧
         (∀ t, IsStrongAt (scaled d r) (fun s x i => a s i * φ x) (fun s i => a s i • f) t) ∧
-        ∃ ζ : ℂ, ‖ζ‖ = 1 ∧ ∀ t x i, a (t + P) i * φ x = ζ * (a t i * φ x)) ↔
-      crossProduct (∫ t in 0..P, d.zeeman t) v₀ = 0 := by
+        ∃ ζ : ℂ, ‖ζ‖ = 1 ∧ ∀ t x i, a (t + P) i * φ x = ζ * (a t i * φ x)
+
+private lemma transport_scaled_zero {d : Drive} (hc : Continuous d.zeeman) (t : ℝ) (x : Cartesian) :
+    transport (scaled d 0).zeeman (scaled_cont hc 0) t x = x := by
+  let u := fun s => transport (scaled d 0).zeeman (scaled_cont hc 0) s x
+  have hd (s : ℝ) : HasDerivAt u 0 s := by
+    simpa [u, scaled] using transport_deriv (scaled d 0).zeeman (scaled_cont hc 0) x s
+  simpa [u] using is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt)
+    (fun s => (hd s).deriv) t 0
+
+private lemma hasPolarBranch_iff_fixed {d : Drive} {φ : Wave → ℂ} {f : Profile} {μ : ℝ}
+    (h : IsStationary d μ φ f) (hf : f ≠ 0) (hc : Continuous d.zeeman) {P : ℝ} (hP : 0 < P)
+    (hp : Function.Periodic d.zeeman P)
+    {v₀ : Cartesian} (hv₀ : v₀ ⬝ᵥ v₀ = 1) :
+    HasPolarBranch d hc P μ φ f v₀ ↔
+      (∃ v : ℝ → Cartesian, AnalyticAt ℝ v 0 ∧ v 0 = v₀ ∧ ∀ᶠ r in 𝓝 0,
+        v r ⬝ᵥ v r = 1 ∧ rot d hc P r *ᵥ v r = v r) := by
   have hφ : ∃ x, φ x ≠ 0 := by
     by_contra! hz
     apply hf
@@ -303,18 +322,13 @@ lemma prescribed_condensate_iff {d : Drive} {φ : Wave → ℂ} {f : Profile} {�
       have hh' := Complex.continuous_re.continuousAt.comp
         (analytic_coeff hc hv hP.le ⟨hP.le, le_rfl⟩ 0 i).continuousAt
       simpa [T, coeff, phase, Function.comp_def] using hh'
-    have ht₀ : T 0 = v 0 := by
-      let u := fun s => transport (scaled d 0).zeeman (scaled_cont hc 0) s (v 0)
-      have hd (s : ℝ) : HasDerivAt u 0 s := by
-        simpa [u, scaled] using transport_deriv (scaled d 0).zeeman (scaled_cont hc 0) (v 0) s
-      simpa [T, u] using is_const_of_deriv_eq_zero (fun s => (hd s).differentiableAt)
-        (fun s => (hd s).deriv) P 0
+    have ht₀ : T 0 = v 0 := transport_scaled_zero hc P (v 0)
     have hn : ∀ᶠ r in 𝓝 0, T r + v r ≠ 0 := by
       apply (ht.add hv.continuousAt).eventually_ne
       change T 0 + v 0 ≠ 0
       rw [ht₀, ← two_smul ℝ]
       exact smul_ne_zero (by norm_num) (fun hz => by simp [hz] at hv₀)
-    apply mean_cross_eq_zero hc hP hv.continuousAt
+    refine ⟨v, hv, rfl, ?_⟩
     filter_upwards [hh, hn] with r hr hn'
     obtain ⟨hu, _, ζ, hζ, hrel⟩ := hr
     have hv' : v r ≠ 0 := fun hz => by simp [hz] at hu
@@ -322,15 +336,169 @@ lemma prescribed_condensate_iff {d : Drive} {φ : Wave → ℂ} {f : Profile} {�
       (relative_periodic_iff (scaled_cont hc r) (periodic_scaled hp r) hv' hφ μ hζ).mp hrel
     rcases hret with
       ⟨hfix, _⟩ | ⟨hflip, _⟩
-    · exact ⟨hu, hfix⟩
+    · exact ⟨hu, (frame_action _ _ _ _).trans hfix⟩
     · exact False.elim (hn' ((congrArg (· + v r) hflip).trans (neg_add_cancel _)))
-  · intro he
-    obtain ⟨v, hv, hv₀', hh⟩ := (prescribed_director_iff hc hP hp hm hv₀).mpr he
+  · rintro ⟨v, hv, hv₀', hh⟩
     refine ⟨v, hv, hv₀', ?_⟩
     filter_upwards [hh] with r hr
     have hs : IsStationary (scaled d r) μ φ f :=
       ⟨h.integrable, h.force_integrable, h.represents, h.equation⟩
-    obtain ⟨hstrong, _, hrel, _⟩ := hs.periodic_solution hf (scaled_cont hc r) hr.1 hr.2
+    have hper := (periodic_transport_iff (scaled_cont hc r) (periodic_scaled hp r) _).mpr hr.2
+    obtain ⟨hstrong, _, hrel, _⟩ := hs.periodic_solution hf (scaled_cont hc r) hr.1 hper
     exact ⟨hr.1, hstrong, phase μ P, by simp [phase, Complex.norm_exp, Complex.mul_re], hrel⟩
+
+/-- For nonzero integrated drive this is the return criterion for the actual strong
+polar states, allowing the relative phase to be chosen independently at each amplitude. -/
+lemma prescribed_condensate_iff {d : Drive} {φ : Wave → ℂ} {f : Profile} {μ : ℝ}
+    (h : IsStationary d μ φ f) (hf : f ≠ 0) (hc : Continuous d.zeeman) {P : ℝ} (hP : 0 < P)
+    (hp : Function.Periodic d.zeeman P) (hm : (∫ t in 0..P, d.zeeman t) ≠ 0)
+    {v₀ : Cartesian} (hv₀ : v₀ ⬝ᵥ v₀ = 1) :
+    HasPolarBranch d hc P μ φ f v₀ ↔
+      crossProduct (∫ t in 0..P, d.zeeman t) v₀ = 0 := by
+  rw [← prescribed_director_iff hc hP hp hm hv₀, hasPolarBranch_iff_fixed h hf hc hP hp hv₀]
+  simp only [fun r => periodic_transport_iff (scaled_cont hc r) (periodic_scaled hp r), rot]
+
+/-- First nonzero Taylor coefficient of the axial vector of the one-period rotation
+minus its transpose. It is zero if that germ vanishes identically. -/
+def returnAxisCoeff (d : Drive) (hc : Continuous d.zeeman) (P : ℝ) : Cartesian :=
+  meromorphicTrailingCoeffAt (fun r =>
+    Matrix.skewAxis (frame (scaled d r).zeeman (scaled_cont hc r) P)) 0
+
+/-- Complete prescribed-axis criterion for the stationary polar orbital and any periodic
+waveform, including drives whose ordered expansion starts beyond first order. -/
+lemma hasPolarBranch_iff_cross_returnAxisCoeff {d : Drive} {φ : Wave → ℂ} {f : Profile} {μ : ℝ}
+    (h : IsStationary d μ φ f) (hf : f ≠ 0) (hc : Continuous d.zeeman) {P : ℝ} (hP : 0 < P)
+    (hp : Function.Periodic d.zeeman P) {v₀ : Cartesian} (hv₀ : v₀ ⬝ᵥ v₀ = 1) :
+    HasPolarBranch d hc P μ φ f v₀ ↔ crossProduct (returnAxisCoeff d hc P) v₀ = 0 := by
+  rw [hasPolarBranch_iff_fixed h hf hc hP hp hv₀]
+  apply Matrix.exists_analytic_fixed_axis_iff (analytic_rot hc hP.le ⟨hP.le, le_rfl⟩) _ _ hv₀
+  · ext i j
+    change transport (scaled d 0).zeeman (scaled_cont hc 0) P (Pi.single j 1) i = _
+    rw [transport_scaled_zero hc]
+    change (Pi.single j 1 : Cartesian) i = (1 : Matrix Spin Spin ℝ) i j
+    simp [Pi.single_apply, Matrix.one_apply]
+  · exact Eventually.of_forall fun r => frame_transpose_mul_self _ _ _
+
+/-! ## E. Selection from the waveform alone -/
+
+/-- Order `n` antisymmetric coefficient from time-ordered integrals of the Zeeman generator.
+This depends only on the prescribed magnetic field on the observation interval. -/
+def orderedAxisMoment (B : ℝ → Cartesian) (P : ℝ) (n : ℕ) : Cartesian :=
+  Matrix.skewAxis (Matrix.of fun i j =>
+    AnalyticEvolution.orderedIntegral (fun s => crossL (B s)) (Pi.single j 1) n P i)
+
+@[simp]
+lemma orderedAxisMoment_zero (B : ℝ → Cartesian) (P : ℝ) : orderedAxisMoment B P 0 = 0 := by
+  ext i
+  fin_cases i <;> simp [orderedAxisMoment, AnalyticEvolution.orderedIntegral, Matrix.skewAxis]
+
+private lemma orderedIntegral_one {B : ℝ → Cartesian} (hc : Continuous B) (x : Cartesian) (P : ℝ) :
+    AnalyticEvolution.orderedIntegral (fun s => crossL (B s)) x 1 P = crossL (∫ s in 0..P, B s) x :=
+  (crossL.flip x).intervalIntegral_comp_comm (hc.intervalIntegrable 0 P)
+
+/-- The first moment is twice the integrated field in the skew-axis convention. -/
+lemma orderedAxisMoment_one {B : ℝ → Cartesian} (hc : Continuous B) (P : ℝ) :
+    orderedAxisMoment B P 1 = 2 • ∫ s in 0..P, B s := by
+  ext i
+  fin_cases i <;> simp [orderedAxisMoment, Matrix.skewAxis, orderedIntegral_one hc] <;>
+    simp [crossL, cross_apply, two_mul]
+
+/-- The second moment is the signed vector area integral of the integrated field,
+in the orientation fixed by the Zeeman equation. -/
+lemma orderedAxisMoment_two {B : ℝ → Cartesian} (hc : Continuous B) (P : ℝ) :
+    orderedAxisMoment B P 2 = ∫ t in 0..P, crossL (B t) (∫ s in 0..t, B s) := by
+  let C := fun t => ∫ s in 0..t, B s
+  have hC : Continuous C := intervalIntegral.continuous_primitive hc.intervalIntegrable 0
+  let T := fun t (j : Spin) => crossL (B t) (crossL (C t) (Pi.single j 1))
+  have hj (j : Spin) : Continuous (fun t => T t j) :=
+    (crossL.continuous.comp hc).clm_apply
+      ((crossL.continuous.comp hC).clm_apply continuous_const)
+  let H := fun t => crossL (B t) (C t)
+  have hH : Continuous H := (crossL.continuous.comp hc).clm_apply hC
+  have he (i j : Spin) : AnalyticEvolution.orderedIntegral (fun s => crossL (B s))
+      (Pi.single j 1) 2 P i = ∫ t in 0..P, T t j i := by
+    change (∫ s in 0..P, crossL (B s) (AnalyticEvolution.orderedIntegral
+      (fun s => crossL (B s)) (Pi.single j 1) 1 s)) i = _
+    simp only [orderedIntegral_one hc]
+    exact ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Spin => ℝ) i).intervalIntegral_comp_comm
+      ((hj j).intervalIntegrable 0 P)).symm
+  have hh (i : Spin) : (∫ t in 0..P, H t) i = ∫ t in 0..P, H t i :=
+    ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Spin => ℝ) i).intervalIntegral_comp_comm
+      (hH.intervalIntegrable 0 P)).symm
+  have hij (i j : Spin) : IntervalIntegrable (fun t => T t j i) volume 0 P :=
+    ((continuous_apply i).comp (hj j)).intervalIntegrable 0 P
+  change _ = ∫ t in 0..P, H t
+  ext i
+  rw [hh]
+  fin_cases i <;> simp [orderedAxisMoment, Matrix.skewAxis, he] <;>
+    rw [← intervalIntegral.integral_sub (hij _ _) (hij _ _)] <;>
+    apply intervalIntegral.integral_congr <;> intro s _ <;>
+    simp [T, H, crossL, cross_apply, Pi.single_apply]
+
+/-- The effective axis is the first nonvanishing ordered moment, and is zero if all
+ordered moments vanish. This formula requires no solution of a spin evolution. -/
+lemma returnAxisCoeff_eq_first_moment {d : Drive} (hc : Continuous d.zeeman) {P : ℝ}
+    (hP : 0 ≤ P) : returnAxisCoeff d hc P = firstNonzeroCoeff (orderedAxisMoment d.zeeman P) := by
+  let A := fun s => crossL (d.zeeman s)
+  let M (k : ℕ) := Matrix.of fun i (j : Spin) =>
+    AnalyticEvolution.orderedIntegral A (Pi.single j 1) k P i
+  change meromorphicTrailingCoeffAt (fun r => Matrix.skewAxis (rot d hc P r)) 0 = _
+  apply AnalyticAt.trailingCoeff_eq_first_of_remainders (a := orderedAxisMoment d.zeeman P)
+    (Matrix.analyticAt_skewAxis (analytic_rot hc hP ⟨hP, le_rfl⟩))
+  intro n hn
+  let u (j : Spin) (r t : ℝ) := transport (scaled d r).zeeman (scaled_cont hc r) t (Pi.single j 1)
+  have hd (j : Spin) (r t : ℝ) : HasDerivAt (u j r) (r • A t (u j r t)) t := by
+    simpa [A, u, scaled, crossL] using
+      transport_deriv (scaled d r).zeeman _ (Pi.single j 1) t
+  choose g hg h₀ he using fun j => AnalyticEvolution.exists_analytic_remainder hP A
+    (crossL.continuous.comp hc) (u j) (Pi.single j 1) (fun _ => transport_zero ..) (hd j)
+    n ⟨P, hP, le_rfl⟩
+  let G (r : ℝ) := Matrix.of fun i j => g j r i
+  refine ⟨fun r => Matrix.skewAxis (G r),
+    Matrix.analyticAt_skewAxis (fun i j => analyticAt_pi_iff.mp (hg j) i), ?_, ?_⟩
+  · exact congrArg Matrix.skewAxis (show G 0 = M n from
+      Matrix.ext fun i j => congrFun (h₀ j) i)
+  · apply Eventually.of_forall
+    intro r
+    have hrot : rot d hc P r = ∑ k ∈ Finset.range n, r ^ k • M k + r ^ n • G r := by
+      ext i j
+      simpa only [Matrix.sum_apply, Matrix.add_apply, Matrix.smul_apply, Finset.sum_apply,
+        Pi.add_apply, Pi.smul_apply, M, G, Matrix.of_apply] using! congrFun (he j r) i
+    have hz : ∑ k ∈ Finset.range n, r ^ k • Matrix.skewAxis (M k) = 0 :=
+      Finset.sum_eq_zero fun k hk => by
+        change r ^ k • orderedAxisMoment d.zeeman P k = 0
+        rw [hn k (Finset.mem_range.mp hk), smul_zero]
+    simp only [hrot, Matrix.skewAxis_add, Matrix.skewAxis_sum, Matrix.skewAxis_smul, hz,
+      zero_add, sub_zero]
+
+/-- Necessary and sufficient condition stated entirely in terms of the prescribed waveform.
+A first nonzero ordered moment selects its line. If every moment vanishes, all unit axes work. -/
+lemma hasPolarBranch_iff_orderedMoments {d : Drive} {φ : Wave → ℂ} {f : Profile} {μ : ℝ}
+    (h : IsStationary d μ φ f) (hf : f ≠ 0) (hc : Continuous d.zeeman) {P : ℝ} (hP : 0 < P)
+    (hp : Function.Periodic d.zeeman P) {v₀ : Cartesian} (hv₀ : v₀ ⬝ᵥ v₀ = 1) :
+    HasPolarBranch d hc P μ φ f v₀ ↔ ∀ n, (∀ k < n, orderedAxisMoment d.zeeman P k = 0) →
+      crossProduct (orderedAxisMoment d.zeeman P n) v₀ = 0 := by
+  rw [hasPolarBranch_iff_cross_returnAxisCoeff h hf hc hP hp hv₀,
+    returnAxisCoeff_eq_first_moment hc hP.le]
+  exact firstNonzeroCoeff_prop_iff _ (Q := fun z => crossProduct z v₀ = 0) (by simp)
+
+/-- A zero-mean drive with nonzero second ordered moment permits precisely the unit
+directions parallel to its vector area integral. -/
+lemma hasPolarBranch_iff_area {d : Drive} {φ : Wave → ℂ} {f : Profile} {μ : ℝ}
+    (h : IsStationary d μ φ f) (hf : f ≠ 0) (hc : Continuous d.zeeman) {P : ℝ} (hP : 0 < P)
+    (hp : Function.Periodic d.zeeman P) (hm : (∫ t in 0..P, d.zeeman t) = 0)
+    (ha : (∫ t in 0..P, crossL (d.zeeman t) (∫ s in 0..t, d.zeeman s)) ≠ 0)
+    {v₀ : Cartesian} (hv₀ : v₀ ⬝ᵥ v₀ = 1) :
+    HasPolarBranch d hc P μ φ f v₀ ↔
+      crossProduct (∫ t in 0..P, crossL (d.zeeman t) (∫ s in 0..t, d.zeeman s)) v₀ = 0 := by
+  rw [hasPolarBranch_iff_orderedMoments h hf hc hP hp hv₀, ← orderedAxisMoment_two hc]
+  have hlo (k : ℕ) (hk : k < 2) : orderedAxisMoment d.zeeman P k = 0 := by
+    interval_cases k <;> simp [orderedAxisMoment_one hc, hm]
+  refine ⟨fun hh => hh 2 hlo, ?_⟩
+  intro hx n hn
+  rcases lt_trichotomy n 2 with hlt | rfl | hgt
+  · simp [hlo n hlt]
+  · exact hx
+  · exact False.elim (ha ((orderedAxisMoment_two hc P).symm.trans (hn 2 hgt)))
 
 end ColdAtoms.DipolarPolarBranch

@@ -21,11 +21,13 @@ Near zero drive amplitude its inverse is analytic by the geometric series.
 ## ii. Key results
 
 - `analyticAt_path` gives real analyticity in the uniform path norm.
+- `exists_analytic_remainder` identifies every coefficient by an iterated time integral.
 
 ## iii. Table of contents
 
 - A. Integral operator
 - B. Analytic dependence
+- C. Coefficients from ordered integrals
 
 ## iv. References
 
@@ -98,6 +100,29 @@ private def integralOperator (hP : 0 ≤ P) (A : ℝ → E →L[ℝ] E) (hA : Co
 
 local notation "PathSpace" => C(Icc (0 : ℝ) P, E)
 
+private lemma integral_equation (hP : 0 ≤ P) (A : ℝ → E →L[ℝ] E) (hA : Continuous A)
+    (u : ℝ → ℝ → E) (x : E) (hi : ∀ r, u r 0 = x)
+    (hd : ∀ r t, HasDerivAt (u r) (r • A t (u r t)) t) (r : ℝ) :
+    let U : PathSpace := ⟨fun t => u r t, (continuous_iff_continuousAt.mpr
+      fun t => (hd r t).continuousAt).comp continuous_subtype_val⟩
+    (1 - r • integralOperator hP A hA) U = ContinuousMap.const _ x := by
+  intro U
+  ext t
+  change u r t - r • (∫ s in 0..(t : ℝ), A s (extend hP U s)) = x
+  rw [← intervalIntegral.integral_smul]
+  have hc := (continuous_iff_continuousAt.mpr fun s => (hd r s).continuousAt)
+  have hh := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := (0 : ℝ)) (b := (t : ℝ))
+    (fun s _ => hd r s) ((continuous_const.smul (hA.clm_apply hc)).intervalIntegrable ..)
+  suffices he : (∫ s in 0..(t : ℝ), r • A s (extend hP U s)) = u r t - x by rw [he]; abel
+  rw [← hi r]
+  apply Eq.trans _ hh
+  apply intervalIntegral.integral_congr
+  intro s hs
+  rw [uIcc_of_le t.property.1] at hs
+  have hm : s ∈ Icc 0 P := ⟨hs.1, hs.2.trans t.property.2⟩
+  change r • A s (extend hP U s) = r • A s (u r s)
+  simp only [extend, IccExtend_of_mem _ _ hm]; rfl
+
 /-- The entire path on one interval depends analytically near zero on the amplitude
 multiplying a norm-continuous generator, with fixed initial data. -/
 lemma analyticAt_path (hP : 0 ≤ P) (A : ℝ → E →L[ℝ] E) (hA : Continuous A)
@@ -111,22 +136,7 @@ lemma analyticAt_path (hP : 0 ≤ P) (A : ℝ → E →L[ℝ] E) (hA : Continuou
   let U (r : ℝ) : PathSpace := ⟨fun t => u r t, (continuous_iff_continuousAt.mpr
     fun t => (hd r t).continuousAt).comp continuous_subtype_val⟩
   let c : PathSpace := ContinuousMap.const _ x
-  have he (r : ℝ) : (1 - r • K) (U r) = c := by
-    ext t
-    change u r t - r • (∫ s in 0..(t : ℝ), A s (extend hP (U r) s)) = x
-    rw [← intervalIntegral.integral_smul]
-    have hc := (continuous_iff_continuousAt.mpr fun s => (hd r s).continuousAt)
-    have hh := intervalIntegral.integral_eq_sub_of_hasDerivAt (a := (0 : ℝ)) (b := (t : ℝ))
-      (fun s _ => hd r s) ((continuous_const.smul (hA.clm_apply hc)).intervalIntegrable ..)
-    suffices he : (∫ s in 0..(t : ℝ), r • A s (extend hP (U r) s)) = u r t - x by rw [he]; abel
-    rw [← hi r]
-    apply Eq.trans _ hh
-    apply intervalIntegral.integral_congr
-    intro s hs
-    rw [uIcc_of_le t.property.1] at hs
-    have hm : s ∈ Icc 0 P := ⟨hs.1, hs.2.trans t.property.2⟩
-    change r • A s (extend hP (U r) s) = r • A s (u r s)
-    simp only [extend, IccExtend_of_mem _ _ hm]; rfl
+  have he (r : ℝ) : (1 - r • K) (U r) = c := integral_equation hP A hA u x hi hd r
   have ha : AnalyticAt ℝ (fun r : ℝ => r • K) 0 :=
     ContinuousLinearMap.analyticAt (𝕜 := ℝ) (E := ℝ) (F := PathSpace →L[ℝ] PathSpace)
       ((ContinuousLinearMap.id ℝ ℝ).smulRight K) 0
@@ -144,5 +154,67 @@ lemma analyticAt_path (hP : 0 ≤ P) (A : ℝ → E →L[ℝ] E) (hA : Continuou
   have h := Ring.inverse_mul_cancel (1 - r • K) (Units.oneSub (r • K) hr).isUnit
   rw [← he r]
   exact congrArg (fun T : PathSpace →L[ℝ] PathSpace => T (U r)) h
+
+/-! ## C. Coefficients from ordered integrals -/
+
+/-- Iterated time-ordered integrals of a generator applied to a constant initial vector. -/
+def orderedIntegral (A : ℝ → E →L[ℝ] E) (x : E) : ℕ → ℝ → E
+  | 0 => fun _ => x
+  | n + 1 => fun t => ∫ s in 0..t, A s (orderedIntegral A x n s)
+
+omit [CompleteSpace E] in
+private lemma integralOperator_pow_const (hP : 0 ≤ P) (A : ℝ → E →L[ℝ] E) (hA : Continuous A)
+    (x : E) (n : ℕ) (t : Icc 0 P) :
+    ((integralOperator hP A hA ^ n) (ContinuousMap.const _ x)) t = orderedIntegral A x n t := by
+  induction n generalizing t with
+  | zero => rfl
+  | succ n ih =>
+    rw [pow_succ']
+    change (∫ s in 0..(t : ℝ), A s (extend hP
+      ((integralOperator hP A hA ^ n) (ContinuousMap.const _ x)) s)) = _
+    apply intervalIntegral.integral_congr
+    intro s hs
+    rw [uIcc_of_le t.property.1] at hs
+    have hm : s ∈ Icc 0 P := ⟨hs.1, hs.2.trans t.property.2⟩
+    change A s (IccExtend hP ((integralOperator hP A hA ^ n) (ContinuousMap.const _ x)) s) =
+      A s (orderedIntegral A x n s)
+    rw [IccExtend_of_mem _ _ hm, ih]
+
+/-- Exact finite expansion at any amplitude. Its analytic remainder evaluated at zero is
+the next ordered integral. The coefficients use the generator and initial value alone. -/
+lemma exists_analytic_remainder (hP : 0 ≤ P) (A : ℝ → E →L[ℝ] E) (hA : Continuous A)
+    (u : ℝ → ℝ → E) (x : E) (hi : ∀ r, u r 0 = x)
+    (hd : ∀ r t, HasDerivAt (u r) (r • A t (u r t)) t) (n : ℕ) (t : Icc 0 P) :
+    ∃ g : ℝ → E, AnalyticAt ℝ g 0 ∧ g 0 = orderedIntegral A x n t ∧
+      ∀ r, u r t = ∑ k ∈ Finset.range n, r ^ k • orderedIntegral A x k t + r ^ n • g r := by
+  let K := integralOperator hP A hA
+  let c : PathSpace := ContinuousMap.const _ x
+  let U (r : ℝ) : PathSpace := ⟨fun s => u r s, (continuous_iff_continuousAt.mpr
+    fun s => (hd r s).continuousAt).comp continuous_subtype_val⟩
+  have he (r : ℝ) : U r = c + r • K (U r) := by
+    have h := integral_equation hP A hA u x hi hd r
+    change U r - r • K (U r) = c at h
+    exact sub_eq_iff_eq_add.mp h
+  have hstep (k : ℕ) (r : ℝ) :
+      (K ^ k) (U r) = (K ^ k) c + r • (K ^ (k + 1)) (U r) := by
+    simpa only [map_add, map_smul, pow_succ, mul_apply_eq_comp] using
+      congrArg ((K ^ k) ·) (he r)
+  let ev : PathSpace →L[ℝ] E := ContinuousMap.evalCLM ℝ t
+  refine ⟨fun r => ev ((K ^ n) (U r)), ((ev.comp (K ^ n)).analyticAt _).comp
+    (analyticAt_path hP A hA u x hi hd), ?_, ?_⟩
+  · have h₀ : U 0 = c := by simpa using he 0
+    change ev ((K ^ n) (U 0)) = _
+    rw [h₀]
+    exact integralOperator_pow_const hP A hA x n t
+  · intro r
+    have hh (m : ℕ) : U r = ∑ k ∈ Finset.range m, r ^ k • (K ^ k) c +
+        r ^ m • (K ^ m) (U r) := by
+      induction m with
+      | zero => simp
+      | succ m ih =>
+        rw [Finset.sum_range_succ, add_assoc, pow_succ r, mul_smul, ← smul_add, ← hstep]
+        exact ih
+    simpa only [map_add, map_smul, map_sum, ev, ContinuousMap.evalCLM_apply, K, c,
+      integralOperator_pow_const, U, ContinuousMap.coe_mk] using! congrArg ev (hh n)
 
 end AnalyticEvolution

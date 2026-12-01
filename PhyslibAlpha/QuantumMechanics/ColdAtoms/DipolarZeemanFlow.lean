@@ -234,6 +234,14 @@ lemma stroboscopic (B : ℝ → Cartesian) (hc : Continuous B) {P : ℝ} (hp : F
 def frame (B : ℝ → Cartesian) (hc : Continuous B) (t : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
   Matrix.of fun i j => transport B hc t (Pi.single j 1) i
 
+/-- Orthogonality of the real propagator in the Cartesian basis. -/
+lemma frame_transpose_mul_self (B : ℝ → Cartesian) (hc : Continuous B) (t : ℝ) :
+    (frame B hc t)ᵀ * frame B hc t = 1 := by
+  ext i j
+  change transport B hc t (Pi.single i 1) ⬝ᵥ transport B hc t (Pi.single j 1) = _
+  rw [transport_dot]
+  simp [dotProduct, Pi.single_apply, Matrix.one_apply, eq_comm]
+
 lemma frame_action (B : ℝ → Cartesian) (hc : Continuous B) (g : Cartesian) (t : ℝ) :
     frame B hc t *ᵥ g = transport B hc t g := by
   let col (j : Fin 3) (s : ℝ) := transport B hc s (Pi.single j 1)
@@ -248,6 +256,17 @@ lemma frame_action (B : ℝ → Cartesian) (hc : Continuous B) (g : Cartesian) (
   rw [← he]
   ext i
   simp [frame, u, col, mulVec, dotProduct, Finset.sum_apply, mul_comm]
+
+/-- The fixed vectors of the period matrix give precisely the periodic spin trajectories. -/
+lemma periodic_transport_iff {B : ℝ → Cartesian} (hc : Continuous B) {P : ℝ}
+    (hp : Function.Periodic B P) (v : Cartesian) :
+    Function.Periodic (fun t => transport B hc t v) P ↔ frame B hc P *ᵥ v = v := by
+  constructor
+  · intro h
+    exact (frame_action ..).trans (by simpa using h 0)
+  · intro h t
+    change transport B hc (t + P) v = _
+    rw [transport_add_period B hc hp, ← frame_action B hc v P, h]
 
 /-- Spin-one monodromy of a field of period `P`, acting on complex amplitudes. -/
 def monodromy (B : ℝ → Cartesian) (hc : Continuous B) (P : ℝ) : Matrix (Fin 3) (Fin 3) ℂ :=
