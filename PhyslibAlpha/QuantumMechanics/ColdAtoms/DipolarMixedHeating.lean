@@ -5,6 +5,7 @@ Authors: OpenAI Codex
 -/
 module
 
+public import PhyslibAlpha.Mathematics.Fourier.Plancherel
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.ContactKineticHeating
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarBogoliubovGenerator
 import Mathlib.Analysis.Calculus.ParametricIntegral
@@ -181,40 +182,6 @@ lemma residual_nonneg (c : ℝ) (s : Spin → Amp) :
   simp only [hs]
   exact mode_nonneg c hk (fun b => (𝓕 (s b) : Amp) k)
 
-private lemma inverse_rep {u : Amp} {g : Wave → ℂ} (hg : Integrable g)
-    (hu : ⇑(𝓕 u : Amp) =ᵐ[volume] g) : (u : Wave → ℂ) =ᵐ[volume] 𝓕⁻ g := by
-  have hc : Continuous (𝓕⁻ g : Wave → ℂ) := by
-    change Continuous (fun x => 𝓕⁻ g x)
-    simp_rw [Real.fourierInv_eq_fourier_neg]
-    exact (VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
-      (innerSL ℝ).continuous₂ hg).comp continuous_neg
-  apply ae_eq_of_integral_contDiff_smul_eq ((Lp.memLp u).locallyIntegrable (by norm_num))
-    hc.locallyIntegrable
-  intro h hd hs
-  have h₁ : HasCompactSupport (Complex.ofRealCLM ∘ h) := hs.comp_left rfl
-  have h₂ : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ h) := Complex.ofRealCLM.contDiff.comp hd
-  let f := h₁.toSchwartzMap h₂
-  have he (x : Wave) (z : ℂ) : inner ℂ (f x) z = h x • z := by
-    change inner ℂ (h x : ℂ) z = _
-    simp [RCLike.inner_apply, Complex.real_smul, mul_comm]
-  calc
-    _ = inner ℂ (f.toLp 2 volume) u := by
-      rw [L2.inner_def]
-      apply integral_congr_ae
-      filter_upwards [f.coeFn_toLp 2 volume] with x hx
-      rw [hx, he]
-    _ = inner ℂ ((𝓕 f).toLp 2 volume) (𝓕 u : Amp) := by
-      rw [← SchwartzMap.toLp_fourier_eq, Lp.inner_fourier_eq]
-    _ = ∫ k, inner ℂ (𝓕 f k) (g k) := by
-      rw [L2.inner_def]
-      apply integral_congr_ae
-      filter_upwards [(𝓕 f).coeFn_toLp 2 volume, hu] with k hk hu'
-      rw [hk, hu']
-    _ = ∫ x, inner ℂ (f x) (𝓕⁻ g x) := by
-      simpa using! VectorFourier.integral_sesq_fourierIntegral_eq_neg_flip (innerSL ℂ)
-        (L := innerₗ Wave) Real.continuous_fourierChar continuous_inner f.integrable hg
-    _ = _ := by simp only [he]
-
 /-- Dipolar Fourier source for a Schwartz spin density. -/
 def spinSymbol (s : Spin → 𝓢(Wave, ℂ)) (b : Spin) (k : Wave) : ℂ :=
   ∑ a, (dipoleEntry b a k : ℂ) * 𝓕 (s a) k
@@ -231,7 +198,7 @@ lemma integrable_spinSymbol (s : Spin → 𝓢(Wave, ℂ)) (b : Spin) : Integrab
 private lemma raw_field (s : Spin → 𝓢(Wave, ℂ)) (b : Spin) :
     ⇑(∑ a, DipolarBogoliubovGenerator.transfer (entry b a) ((s a).toLp 2 volume) : Amp)
       =ᵐ[volume] 𝓕⁻ (spinSymbol s b) := by
-  apply inverse_rep
+  apply FourierPlancherel.inverse_rep
   · exact integrable_spinSymbol s b
   · rw [FourierTransform.fourier_sum]
     let f a : Amp := 𝓕 (DipolarBogoliubovGenerator.transfer (entry b a) ((s a).toLp 2 volume))

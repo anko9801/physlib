@@ -275,6 +275,7 @@ public import PhyslibAlpha.Mathematics.Analysis.CompactPhaseRecurrence
 public import PhyslibAlpha.Mathematics.Analysis.DiagonalSpectrum
 public import PhyslibAlpha.Mathematics.Analysis.FredholmSequence
 public import PhyslibAlpha.Mathematics.Analysis.FunctionalHyperplane
+public import PhyslibAlpha.Mathematics.Analysis.HilbertBlockSpectrum
 public import PhyslibAlpha.Mathematics.Analysis.IsometricEvolution
 public import PhyslibAlpha.Mathematics.Analysis.LocalOperator
 public import PhyslibAlpha.Mathematics.Analysis.MatrixExpectation
@@ -283,6 +284,7 @@ public import PhyslibAlpha.Mathematics.Analysis.Normed.SymmetricForm
 public import PhyslibAlpha.Mathematics.Analysis.RealBounds
 public import PhyslibAlpha.Mathematics.Analysis.SquareDensity
 public import PhyslibAlpha.Mathematics.Analysis.TangentInvariance
+public import PhyslibAlpha.Mathematics.Analysis.TotalProduct
 public import PhyslibAlpha.Mathematics.Calculus.IntervalIntegralEstimates
 public import PhyslibAlpha.Mathematics.Calculus.IteratedFDerivBounds
 public import PhyslibAlpha.Mathematics.Calculus.ParametricIntegral
@@ -323,6 +325,7 @@ public import PhyslibAlpha.Mathematics.Fourier.L2Translation
 public import PhyslibAlpha.Mathematics.Fourier.LinearChange
 public import PhyslibAlpha.Mathematics.Fourier.Marginal
 public import PhyslibAlpha.Mathematics.Fourier.PhaseSpaceTranslation
+public import PhyslibAlpha.Mathematics.Fourier.Plancherel
 public import PhyslibAlpha.Mathematics.Fourier.SchwartzDecay
 public import PhyslibAlpha.Mathematics.Geometry.Simplex
 public import PhyslibAlpha.Mathematics.Geometry.Sphere.Fourier
@@ -834,6 +837,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFastRotation
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFloquetBranch
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFloquetExpansion
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFloquetResolvent
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFreeFullSpectrum
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFreeSpinSpectrum
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarGeometricWork
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarHamiltonianHessian
@@ -842,6 +846,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarHarmonicLens
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarHarmonicModes
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarHarmonicPhases
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarHarmonicTrap
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarHermiteCompleteness
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarKineticHeating
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLatticeConfinement
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLatticeFloquet

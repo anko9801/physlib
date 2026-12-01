@@ -251,6 +251,18 @@ lemma resonant_continuous (p c g : ℝ) : Continuous (resonantDrive p c g).zeema
   intro i
   fin_cases i <;> simp [orbit] <;> fun_prop
 
+/-- The spin monodromy at unit circular resonance, including vanishing transverse field. -/
+lemma resonant_spin_spectrum (p c g : ℝ) (ξ : ℂ) :
+    ξ ∈ spectrum ℂ (monodromy _ (resonant_continuous p c g) (2 * π)) ↔ ξ = 1 ∨
+      ξ = Complex.exp ((|p| * (2 * π) : ℝ) * Complex.I) ∨
+      ξ = Complex.exp (-((|p| * (2 * π) : ℝ) * Complex.I)) := by
+  have hB : (resonantDrive p c g).zeeman = fun t => orbit p 1 (1 * t) := by
+    simp [resonantDrive]
+  rw [monodromy_congr (hc := resonant_continuous p c g) (hc' := hB ▸ resonant_continuous p c g) hB]
+  have hR : effectiveFrequency p 1 1 = |p| := by simp [effectiveFrequency, sqrt_sq_eq_abs]
+  simpa only [hR] using spectrum_circular p 1 1 (hB ▸ resonant_continuous p c g)
+    (P := 2 * π) (k := 1) (by simp) ξ
+
 lemma resonant_periodic (p c g : ℝ) : Function.Periodic (resonantDrive p c g).zeeman (2 * π) := by
   simpa [resonantDrive] using periodic_orbit p 1 1 (P := 2 * π) (k := 1) (by simp)
 
