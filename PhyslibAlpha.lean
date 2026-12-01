@@ -278,6 +278,7 @@ public import PhyslibAlpha.Mathematics.Analysis.MatrixExpectation
 public import PhyslibAlpha.Mathematics.Analysis.Normed.HolderDual
 public import PhyslibAlpha.Mathematics.Analysis.Normed.SymmetricForm
 public import PhyslibAlpha.Mathematics.Analysis.RealBounds
+public import PhyslibAlpha.Mathematics.Analysis.SquareDensity
 public import PhyslibAlpha.Mathematics.Analysis.TangentInvariance
 public import PhyslibAlpha.Mathematics.Calculus.IntervalIntegralEstimates
 public import PhyslibAlpha.Mathematics.Calculus.IteratedFDerivBounds
@@ -822,6 +823,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarCircularHeating
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarCriticalHeatingRate
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarContinuity
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarContinuumFloquet
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarEscapeLocation
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarEuclidean
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFastRotation
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFloquetBranch
