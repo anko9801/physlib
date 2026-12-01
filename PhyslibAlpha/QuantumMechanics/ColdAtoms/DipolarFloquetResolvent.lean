@@ -129,6 +129,19 @@ lemma pack_cont : Continuous pack := by unfold pack; fun_prop
 
 lemma unpack_cont : Continuous unpack := by unfold unpack; fun_prop
 
+/-- The particle–hole encoding as a real Banach-space equivalence. -/
+def packEquiv : (X × X) ≃L[ℝ] Doubled where
+  toFun := pack
+  invFun := unpack
+  left_inv := by exact unpack_pack
+  right_inv := by exact pack_unpack
+  map_add' := by exact pack_add
+  map_smul' r v := by
+    change pack (r • v.1, r • v.2) = r • pack v
+    ext1 <;> simp [pack, smul_add, smul_sub, smul_comm Complex.I r]
+  continuous_toFun := pack_cont
+  continuous_invFun := unpack_cont
+
 /-- Canonical complex Bogoliubov operator of a bounded real-linear return. -/
 def doubled (D : X →L[ℝ] X) : Doubled →L[ℂ] Doubled where
   toFun v := pack (D (unpack v).1, D (unpack v).2)
@@ -144,7 +157,7 @@ def doubled (D : X →L[ℝ] X) : Doubled →L[ℂ] Doubled where
   cont := pack_cont.comp ((D.continuous.comp (continuous_fst.comp unpack_cont)).prodMk
     (D.continuous.comp (continuous_snd.comp unpack_cont)))
 
-private lemma doubled_pack (D : X →L[ℝ] X) (v : X × X) :
+lemma doubled_pack (D : X →L[ℝ] X) (v : X × X) :
     doubled D (pack v) = pack (D v.1, D v.2) := by simp [doubled, unpack_pack]
 
 /-! ## B. Quadratic resolvent -/

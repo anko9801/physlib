@@ -348,6 +348,7 @@ public import PhyslibAlpha.Mathematics.Modules.ConjModule
 public import PhyslibAlpha.Mathematics.Modules.FixedLineQuotient
 public import PhyslibAlpha.Mathematics.MultisetAntidiagonal
 public import PhyslibAlpha.Mathematics.MvPolynomialTranslation
+public import PhyslibAlpha.Mathematics.OperatorGrowth
 public import PhyslibAlpha.Mathematics.Order.CausalRelation
 public import PhyslibAlpha.Mathematics.Order.Freudenthal
 public import PhyslibAlpha.Mathematics.Order.PositiveDual.Basic
@@ -362,6 +363,7 @@ public import PhyslibAlpha.Mathematics.Order.VectorLattice
 public import PhyslibAlpha.Mathematics.PartialDerivativeTest
 public import PhyslibAlpha.Mathematics.PolynomialEval
 public import PhyslibAlpha.Mathematics.Probability.Kernel.Factorization
+public import PhyslibAlpha.Mathematics.ReciprocalQuadratic
 public import PhyslibAlpha.Mathematics.RepresentationDual
 public import PhyslibAlpha.Mathematics.RepresentationProdMap
 public import PhyslibAlpha.Mathematics.RepresentationTheory.Invariants
@@ -833,6 +835,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLockedSpin
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarMagneticTranslation
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarMixedHeating
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarPrincipalValue
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarReciprocalSpectrum
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRelativeWork
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRotatingField
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRotatingGP

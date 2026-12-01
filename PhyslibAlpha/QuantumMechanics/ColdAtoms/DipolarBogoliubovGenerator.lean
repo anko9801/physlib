@@ -380,21 +380,24 @@ lemma periodMap_of_laboratory {d ψ ζ P} (a : Background) (hP : 0 < P)
 
 local instance : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨by norm_num⟩
 
+/-- Backwards propagation and the inverse frame give an invertible continuum return. -/
+lemma Background.isUnit_periodMap (a : Background) {P : ℝ} (hP : 0 < P) {ζ : ℂ} (hζ : ζ ≠ 0) :
+    IsUnit (a.periodMap hP ζ) := by
+  have hz : IsUnit (star ζ) := isUnit_iff_ne_zero.mpr (by simpa using hζ)
+  have hR : Function.Bijective (a.restore P ζ) :=
+    (hz.smul_bijective (α := ℂ) (β := X)).comp ((a.frame P).trans (a.frame 0).symm).bijective
+  exact ContinuousLinearMap.isUnit_iff_bijective.mpr (hR.comp (endpoint_bijective (a.generator hP)))
+
 /-- Zero is excluded from the entire Floquet spectrum for every nonzero background
 phase. This uses backwards propagation on the continuum, including on nonmodal data. -/
 lemma zero_notMem_spectrum (a : Background) {P : ℝ} (hP : 0 < P) {ζ : ℂ} (hζ : ζ ≠ 0) :
     0 ∉ spectrum ℂ (doubled (a.periodMap hP ζ)) := by
-  have hz : IsUnit (star ζ) := isUnit_iff_ne_zero.mpr (by simpa using hζ)
-  have hR : Function.Bijective (a.restore P ζ) :=
-    (hz.smul_bijective (α := ℂ) (β := X)).comp ((a.frame P).trans (a.frame 0).symm).bijective
-  have hD : IsUnit (a.periodMap hP ζ) :=
-    ContinuousLinearMap.isUnit_iff_bijective.mpr (hR.comp (endpoint_bijective (a.generator hP)))
   rw [mem_spectrum_iff, not_not]
   have he : pencil (a.periodMap hP ζ) 0 = (a.periodMap hP ζ) ^ 2 := by
     ext1 x
     simp [pencil, sq]
   rw [he]
-  exact hD.pow 2
+  exact (a.isUnit_periodMap hP hζ).pow 2
 
 /-- A fixed countable dense family of three-dimensional L² wave packets. -/
 def packets : ℕ → X := TopologicalSpace.denseSeq X
