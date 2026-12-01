@@ -313,6 +313,7 @@ public import PhyslibAlpha.Mathematics.Fourier.Inversion
 public import PhyslibAlpha.Mathematics.Fourier.L2Translation
 public import PhyslibAlpha.Mathematics.Fourier.LinearChange
 public import PhyslibAlpha.Mathematics.Fourier.Marginal
+public import PhyslibAlpha.Mathematics.Fourier.PhaseSpaceTranslation
 public import PhyslibAlpha.Mathematics.Fourier.SchwartzDecay
 public import PhyslibAlpha.Mathematics.Geometry.Simplex
 public import PhyslibAlpha.Mathematics.Geometry.Sphere.Fourier
@@ -826,6 +827,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLatticeFloquet
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLatticeFlow
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLatticeSpinModes
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLockedSpin
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarMagneticTranslation
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarMixedHeating
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarPrincipalValue
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRelativeWork

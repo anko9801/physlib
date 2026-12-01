@@ -153,7 +153,7 @@ private lemma orbital_point (ν : ℝ) (hν : 0 ≤ ν) (f : 𝓢(Wave, ℂ)) (x
 /-- Transverse harmonic potential in oscillator units at frequency `ν`. -/
 def transverse (ν : ℝ) (x : Wave) := ((ν * x 0) ^ 2 + (ν * x 1) ^ 2) / 2
 
-private lemma transverse_integrable (ν : ℝ) (f : 𝓢(Wave, ℂ)) :
+lemma transverse_integrable (ν : ℝ) (f : 𝓢(Wave, ℂ)) :
     Integrable (fun x => transverse ν x * ‖f x‖ ^ 2) := by
   have h := ((integrable_sq (position 0 f)).add (integrable_sq (position 1 f))).const_mul (ν^2 / 2)
   convert h using 1
