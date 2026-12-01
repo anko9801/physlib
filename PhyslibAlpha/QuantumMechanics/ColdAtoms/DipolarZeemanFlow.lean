@@ -226,7 +226,8 @@ lemma stroboscopic (B : ℝ → Cartesian) (hc : Continuous B) {P : ℝ} (hp : F
   induction n generalizing g with
   | zero => simp
   | succ n ih =>
-    rw [Nat.cast_succ, add_mul, one_mul, transport_add_period B hc hp g, Function.iterate_succ_apply]
+    rw [Nat.cast_succ, add_mul, one_mul, transport_add_period B hc hp g,
+      Function.iterate_succ_apply]
     exact ih (transport B hc P g)
 
 /-- The real rotation written in the Cartesian basis, with the transported axes as columns. -/
