@@ -76,14 +76,7 @@ def mode (c : ℝ) (k : Wave) (z : Spin → ℂ) (b : Spin) : ℂ :=
 private lemma transfer_hat (a b : Spin) (s : Amp) :
     ⇑(𝓕 (DipolarBogoliubovGenerator.transfer (entry b a) s) : Amp) =ᵐ[volume]
       fun k => (dipoleEntry b a k : ℂ) * (𝓕 s) k := by
-  let m := entry b a
-  let f := (DipolarBogoliubovGenerator.symbol_mem m).toLp m.toFun
-  change ⇑(𝓕 (𝓕⁻ (DipolarBogoliubovGenerator.mult f (𝓕 s)) : Amp) : Amp) =ᵐ[volume] _
-  rw [FourierTransform.fourier_fourierInv_eq]
-  filter_upwards [DipolarBogoliubovGenerator.mult_ae f (𝓕 s),
-    (DipolarBogoliubovGenerator.symbol_mem m).coeFn_toLp] with k hk hm
-  rw [hk, hm]
-  rfl
+  exact DipolarBogoliubovGenerator.transfer_hat (entry b a) s
 
 private lemma residual_hat (c : ℝ) (s : Spin → Amp) (b : Spin) :
     ⇑(𝓕 (residual c s b) : Amp) =ᵐ[volume] fun k => mode c k (fun a => (𝓕 (s a) : Amp) k) b := by

@@ -82,6 +82,15 @@ def transfer (m : Symbol) : Amp →L[ℝ] Amp :=
     ((mult ((symbol_mem m).toLp _)).comp
       (F.toContinuousLinearEquiv.toContinuousLinearMap.restrictScalars ℝ))
 
+/-- Fourier representation of the transfer on ordinary L² amplitudes. -/
+lemma transfer_hat (m : Symbol) (u : Amp) :
+    ⇑(𝓕 (transfer m u) : Amp) =ᵐ[volume] fun k => m.toFun k * (𝓕 u : Amp) k := by
+  let b := (symbol_mem m).toLp m.toFun
+  change ⇑(𝓕 (𝓕⁻ (mult b (𝓕 u)) : Amp) : Amp) =ᵐ[volume] _
+  rw [FourierTransform.fourier_fourierInv_eq]
+  filter_upwards [mult_ae b (𝓕 u), (symbol_mem m).coeFn_toLp] with k h₁ h₂
+  rw [h₁, h₂]
+
 lemma transfer_norm_le (m : Symbol) (v : Amp) : ‖transfer m v‖ ≤ m.bound * ‖v‖ := by
   let b := (symbol_mem m).toLp m.toFun
   change ‖(Lp.fourierTransformₗᵢ Wave ℂ).symm (mult b ((Lp.fourierTransformₗᵢ Wave ℂ) v))‖ ≤ _
