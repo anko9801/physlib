@@ -834,6 +834,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFastRotation
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFloquetBranch
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFloquetExpansion
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFloquetResolvent
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFreeSpinSpectrum
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarGeometricWork
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarHamiltonianHessian
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarHarmonicEssential

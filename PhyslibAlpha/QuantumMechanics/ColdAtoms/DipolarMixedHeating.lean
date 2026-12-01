@@ -215,20 +215,24 @@ private lemma inverse_rep {u : Amp} {g : Wave → ℂ} (hg : Integrable g)
         (L := innerₗ Wave) Real.continuous_fourierChar continuous_inner f.integrable hg
     _ = _ := by simp only [he]
 
-private def spinSymbol (s : Spin → 𝓢(Wave, ℂ)) (b : Spin) (k : Wave) : ℂ :=
+/-- Dipolar Fourier source for a Schwartz spin density. -/
+def spinSymbol (s : Spin → 𝓢(Wave, ℂ)) (b : Spin) (k : Wave) : ℂ :=
   ∑ a, (dipoleEntry b a k : ℂ) * 𝓕 (s a) k
+
+lemma integrable_spinSymbol (s : Spin → 𝓢(Wave, ℂ)) (b : Spin) : Integrable (spinSymbol s b) := by
+  apply integrable_finsetSum
+  intro a _
+  refine (((𝓕 (s a)).integrable.norm).const_mul 4).mono' ?_ ?_
+  · exact (((entry b a).measurable.mul (𝓕 (s a)).continuous.measurable)).aestronglyMeasurable
+  · filter_upwards with k
+    rw [norm_mul]
+    exact mul_le_mul_of_nonneg_right ((entry b a).norm_le k) (norm_nonneg _)
 
 private lemma raw_field (s : Spin → 𝓢(Wave, ℂ)) (b : Spin) :
     ⇑(∑ a, DipolarBogoliubovGenerator.transfer (entry b a) ((s a).toLp 2 volume) : Amp)
       =ᵐ[volume] 𝓕⁻ (spinSymbol s b) := by
   apply inverse_rep
-  · apply integrable_finsetSum
-    intro a _
-    refine (((𝓕 (s a)).integrable.norm).const_mul 4).mono' ?_ ?_
-    · exact (((entry b a).measurable.mul (𝓕 (s a)).continuous.measurable)).aestronglyMeasurable
-    · filter_upwards with k
-      rw [norm_mul]
-      exact mul_le_mul_of_nonneg_right ((entry b a).norm_le k) (norm_nonneg _)
+  · exact integrable_spinSymbol s b
   · rw [FourierTransform.fourier_sum]
     let f a : Amp := 𝓕 (DipolarBogoliubovGenerator.transfer (entry b a) ((s a).toLp 2 volume))
     filter_upwards [Lp.coeFn_finsetSum Finset.univ f,

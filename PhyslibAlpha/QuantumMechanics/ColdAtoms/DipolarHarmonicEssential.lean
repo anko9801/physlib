@@ -104,7 +104,7 @@ private lemma initial_rep (d : Drive) (hc : Continuous d.zeeman) (v : Cartesian)
   rw [h₃]
   ring
 
-private lemma pack_particle (a : X) :
+lemma pack_particle (a : X) :
     pack (a, (-Complex.I) • a) = (2 : ℂ) • (a, (0 : X)) := by
   have hi : Complex.I • ((-Complex.I) • a) = a := by
     rw [smul_smul, mul_neg, Complex.I_mul_I, neg_neg, one_smul]

@@ -184,6 +184,33 @@ lemma spectrum_part [CompleteSpace E] {u : ι → H} (ho : Orthonormal 𝕜 u)
     change value i • g i - B (g i) = _
     simp [hg]
 
+private lemma separated_image {u : ι → H} (ho : Orthonormal 𝕜 u) (J : H →L[𝕜] E)
+    {L : ℝ≥0} (hJ : ∀ x, ‖x‖ ≤ L * ‖J x‖) {i j : ι} (hij : i ≠ j) :
+    ((L : ℝ) + 1)⁻¹ ≤ dist (J (u i)) (J (u j)) := by
+  classical
+  have hL : 0 < (L : ℝ) + 1 := by positivity
+  have h := norm_sub_sq (𝕜 := 𝕜) (u i) (u j)
+  simp [ho.norm_eq_one, orthonormal_iff_ite.mp ho, hij] at h
+  have hone : 1 ≤ ‖u i - u j‖ := by nlinarith [norm_nonneg (u i - u j)]
+  rw [dist_eq_norm, ← map_sub, inv_le_iff_one_le_mul₀ hL]
+  exact (hone.trans (hJ _)).trans (by nlinarith [norm_nonneg (J (u i - u j))])
+
+/-- High-level clusters of a bounded-below image of an orthonormal eigenfamily are
+Fredholm essential in the entire ambient space, also after any compact perturbation. -/
+lemma not_isFredholm_of_cluster [ProperSpace 𝕜] {u : ι → H} (ho : Orthonormal 𝕜 u)
+    (J : H →L[𝕜] E) {L : ℝ≥0} (hJ : ∀ x, ‖x‖ ≤ L * ‖J x‖)
+    (D : E →L[𝕜] E) (value : ι → 𝕜) (he : ∀ i, D (J (u i)) = value i • J (u i))
+    (height : ι → ℝ) {z : 𝕜} (hz : MapClusterPt z (comap height atTop) value)
+    (K : E →L[𝕜] E) (hK : IsCompactOperator K) :
+    ¬ (algebraMap 𝕜 _ z - (D + K)).IsFredholm := by
+  classical
+  have hL : 0 < (L : ℝ) + 1 := by positivity
+  refine FredholmSequence.not_isFredholm_shift_of_cluster D (J ∘ u) value height
+    (C := ‖J‖) (δ := ((L : ℝ) + 1)⁻¹) ?_ (inv_pos.mpr hL) ?_ he hz K hK
+  · intro i
+    simpa [ho.norm_eq_one] using J.le_opNorm (u i)
+  · exact fun _ _ hij => separated_image ho J hJ hij
+
 /-- If every spectral value is approached at arbitrarily high levels, every point in the
 spectrum of the part is Fredholm essential. -/
 lemma essential_part [ProperSpace 𝕜] [CompleteSpace E] {u : ι → H} (ho : Orthonormal 𝕜 u)
@@ -215,13 +242,6 @@ lemma essential_part [ProperSpace 𝕜] [CompleteSpace E] {u : ι → H} (ho : O
     · intro i
       change ‖J (u i)‖ ≤ ‖J‖
       simpa [ho.norm_eq_one] using J.le_opNorm (u i)
-    · intro i j hij
-      have h := norm_sub_sq (𝕜 := 𝕜) (u i) (u j)
-      simp [ho.norm_eq_one, orthonormal_iff_ite.mp ho, hij] at h
-      have hone : 1 ≤ ‖u i - u j‖ := by nlinarith [norm_nonneg (u i - u j)]
-      rw [dist_eq_norm]
-      change _ ≤ ‖J (u i) - J (u j)‖
-      rw [← map_sub, inv_le_iff_one_le_mul₀ hL]
-      exact (hone.trans (hJ _)).trans (by nlinarith [norm_nonneg (J (u i - u j))])
+    · exact fun _ _ hij => separated_image ho J hJ hij
 
 end DiagonalSpectrum

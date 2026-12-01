@@ -79,6 +79,17 @@ lemma closure_relative_phases (d : Drive) (h : ∀ j, 0 < d.trap j) (P : ℝ) (n
       rw [show e (turns (frequency d h m - frequency d h n) P) = _ from phase_image _ _]
       exact subset_closure (mem_range_self m)
 
+/-- Every phase in the group is approached along arbitrarily high orbital energies. -/
+lemma relative_phase_cluster (d : Drive) (h : ∀ j, 0 < d.trap j) (P : ℝ) (n : Spin → ℕ)
+    {z : ℂ} (hz : z ∈ phaseSet d P) :
+    MapClusterPt z (comap (frequency d h) atTop) (fun m => phase (frequency d h m -
+      frequency d h n) P) := by
+  obtain ⟨w, hw, rfl⟩ := hz
+  have hc : Continuous (fun x : AddCircle (1 : ℝ) => (x.toCircle : ℂ)) :=
+    continuous_subtype_val.comp (AddCircle.continuous_toCircle (T := (1 : ℝ)))
+  simpa only [Function.comp_def, phase_image] using
+    ((hermite_energy_cluster_iff d h P n w).mpr hw).continuousAt_comp hc.continuousAt
+
 /-! ## B. Restricted dynamics -/
 
 private lemma particle_bound {v : Cartesian} (hv : v ⬝ᵥ v = 1) :
@@ -130,10 +141,6 @@ lemma essential_longitudinal (d : Drive) (h : ∀ j, 0 < d.trap j) (h₀ : d.den
   refine (essential_part (amplitude_orthonormal (oscillator d h)) (particle v) hL (doubled D)
     multiplier he (frequency d h) ?_ z).trans (Set.ext_iff.mp hcEq z)
   rw [hcEq]
-  rintro _ ⟨w, hw, rfl⟩
-  have hc' : Continuous (fun x : AddCircle (1 : ℝ) => (x.toCircle : ℂ)) :=
-    continuous_subtype_val.comp (AddCircle.continuous_toCircle (T := (1 : ℝ)))
-  simpa only [Function.comp_def, phase_image] using
-    ((hermite_energy_cluster_iff d h P n w).mpr hw).continuousAt_comp hc'.continuousAt
+  exact fun _ hz => relative_phase_cluster d h P n hz
 
 end ColdAtoms.DipolarLongitudinalSpectrum

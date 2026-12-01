@@ -74,7 +74,8 @@ lemma longitudinal_variation {d : Drive} (h₀ : d.densityContact = 0)
 def lifted (d : Drive) (hc : Continuous d.zeeman) (v : Cartesian) (μ : ℝ) (φ : Wave → ℂ)
     (t : ℝ) (x : Wave) (i : Spin) := coeff d hc v μ t i * φ x
 
-private lemma stationary_smul {d : Drive} (h₀ : d.densityContact = 0) {μ φ f}
+/-- Scalar superposition by a constant preserves a stationary orbital at zero density coupling. -/
+lemma stationary_smul {d : Drive} (h₀ : d.densityContact = 0) {μ φ f}
     (h : IsStationary d μ φ f) (z : ℂ) : IsStationary d μ (fun x => z * φ x) (z • f) := by
   have he : scalarForce d (fun x => z * φ x) = fun x => z * scalarForce d φ x := by
     funext x

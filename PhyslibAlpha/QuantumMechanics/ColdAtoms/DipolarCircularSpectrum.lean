@@ -278,6 +278,16 @@ private lemma tune_phase {ξ : ℂ} (hξ : ‖ξ‖ = 1) :
   rw [add_mul, Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
   simpa [hξ] using Complex.norm_mul_exp_arg_mul_I ξ
 
+/-- Choose the transverse field so the spin monodromy has the prescribed multiplier. -/
+lemma tune_spin_multiplier (c g : ℝ) {ξ : ℂ} (hξ : ‖ξ‖ = 1) :
+    ∃ p : ℝ, 0 < p ∧ ξ ∈ spectrum ℂ (monodromy _ (resonant_continuous p c g) (2 * π)) := by
+  obtain ⟨p, hp, he⟩ := tune_phase hξ
+  have hB : (resonantDrive p c g).zeeman = fun t => orbit p 1 (1 * t) := by simp [resonantDrive]
+  have hc := resonant_continuous p c g
+  refine ⟨p, hp, ?_⟩
+  rw [monodromy_congr (hc := hc) (hc' := hB ▸ hc) hB]
+  exact (spectrum_circular p 1 1 _ (k := 1) (by simp) ξ).mpr (Or.inr (Or.inl he.symm))
+
 open DipolarHarmonicEssential in
 /-- For fixed couplings and any Hermite level, every target on the unit circle occurs in a
 strong continuum mode for some positive transverse drive amplitude. For any bounded return,
@@ -302,17 +312,18 @@ lemma tune_continuum_multiplier (c g : ℝ) (n : Spin → ℕ) {ξ : ℂ} (hξ :
           ξ ∈ spectrum ℂ (doubled D) ∧
             spectrum ℂ (DiagonalSpectrum.part (particle v ∘ u)
               (doubled D) he) = {1} := by
-  obtain ⟨p, hp, he⟩ := tune_phase hξ
+  obtain ⟨p, hp, he⟩ := tune_spin_multiplier c g hξ
   refine ⟨p, hp, ?_⟩
   intro d h hc P μ φ
   have hP : 0 < P := mul_pos zero_lt_two Real.pi_pos
-  have hB : d.zeeman = fun t => orbit p 1 (1 * t) := by simp [d, resonantDrive]
-  obtain ⟨v, hv, hr, hstrong, hm⟩ := polar_circular_modes (stationary_packet d h rfl n)
-    (profile_ne_zero (packet_ne_zero _ _)) hc hB hP (k := 1) (by simp [P])
-  have hmode := hm ξ (Or.inr (Or.inl he.symm))
-  refine ⟨v, hv, hr, hstrong, hmode, fun D hD => ?_⟩
+  have hfield := resonant_periodic p c g
+  obtain ⟨v, hv, hr⟩ := exists_periodic_director _ hc hfield
+  have hstat := stationary_packet d h rfl n
+  have hmode := monodromy_subset_pointSpectrum hstat (profile_ne_zero (packet_ne_zero _ _))
+    hc hv hP hfield hr he
+  refine ⟨v, hv, hr, hstat.strong hc hv, hmode, fun D hD => ?_⟩
   obtain ⟨u, w, hw⟩ := hmode
   exact ⟨spectrum_of_mode hD hw, (spectrum_longitudinal d h rfl n hc hP
-    (hB ▸ periodic_orbit p 1 1 (k := 1) (by simp [P])) hv hr hD).trans (resonant_phaseSet ..)⟩
+    hfield hv hr hD).trans (resonant_phaseSet ..)⟩
 
 end ColdAtoms.DipolarCircularSpectrum
