@@ -273,6 +273,7 @@ public import PhyslibAlpha.Mathematics.Analysis.AnalyticKernel
 public import PhyslibAlpha.Mathematics.Analysis.AnalyticRotationAxis
 public import PhyslibAlpha.Mathematics.Analysis.IsometricEvolution
 public import PhyslibAlpha.Mathematics.Analysis.LocalOperator
+public import PhyslibAlpha.Mathematics.Analysis.MatrixExpectation
 public import PhyslibAlpha.Mathematics.Analysis.Normed.HolderDual
 public import PhyslibAlpha.Mathematics.Analysis.Normed.SymmetricForm
 public import PhyslibAlpha.Mathematics.Analysis.RealBounds
@@ -842,6 +843,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarPolarFloquet
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarPrincipalValue
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarReciprocalSpectrum
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRelativeWork
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarReturnTorque
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRotatingField
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRotatingGP
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSpinTorque
