@@ -181,24 +181,6 @@ private lemma rotate_cancel (φ : ℝ) (m : Cartesian) : rotate (-φ) (rotate φ
   funext i
   fin_cases i <;> simp [rotate] <;> ring_nf <;> rw [hs] <;> ring
 
-private lemma rotate_path {m : ℝ → Cartesian} {v : Cartesian} {t : ℝ} (h : HasDerivAt m v t)
-    (ω : ℝ) : HasDerivAt (fun s => rotate (ω * s) (m s))
-      (ω • crossProduct DipolarRotatingField.axis (rotate (ω * t) (m t)) + rotate (ω * t) v) t := by
-  have hφ := (hasDerivAt_id t).const_mul ω
-  have hd := hasDerivAt_pi.mp h
-  apply hasDerivAt_pi.mpr
-  intro i
-  fin_cases i
-  · convert (hφ.cos.mul (hd 0)).sub (hφ.sin.mul (hd 1)) using 1
-    · rfl
-    · simp [rotate, crossProduct, DipolarRotatingField.axis]
-      ring
-  · convert (hφ.sin.mul (hd 0)).add (hφ.cos.mul (hd 1)) using 1
-    · rfl
-    · simp [rotate, crossProduct, DipolarRotatingField.axis]
-      ring
-  · simpa [rotate, crossProduct, DipolarRotatingField.axis] using hd 2
-
 private lemma reverse_rate (ω φ : ℝ) (m v : Cartesian) :
     -ω • crossProduct DipolarRotatingField.axis (rotate (-φ) (rotate φ m)) +
       rotate (-φ) (ω • crossProduct DipolarRotatingField.axis (rotate φ m) + rotate φ v) = v := by
@@ -217,7 +199,8 @@ lemma exists_unique_laboratory_flow (w : ι → ι → ℝ) (p ω : ℝ)
   refine ⟨fun t x => rotate (ω * t) (u t x), ⟨by simp [hi, rotate_zero], ?_⟩, ?_⟩
   · intro t x
     rw [siteTorque_rotates]
-    exact rotate_path (hasDerivAt_pi.mp (h t) x) ω
+    simpa only [id_eq, mul_one] using
+      hasDerivAt_rotate ((hasDerivAt_id t).const_mul ω) (hasDerivAt_pi.mp (h t) x)
   · rintro v ⟨hv, hV⟩
     let U := fun t x => rotate (-(ω * t)) (v t x)
     have back (t : ℝ) (x : ι) : rotate (ω * t) (U t x) = v t x := by
@@ -225,7 +208,8 @@ lemma exists_unique_laboratory_flow (w : ι → ι → ℝ) (p ω : ℝ)
     have hU (t : ℝ) : HasDerivAt U (siteTorque w p (U t)) t := by
       apply hasDerivAt_pi.mpr
       intro x
-      have dh := rotate_path (hV t x) (-ω)
+      have dh := hasDerivAt_rotate ((hasDerivAt_id t).const_mul (-ω)) (hV t x)
+      simp only [id_eq, mul_one] at dh
       have eqS : (fun y => rotate (ω * t) (U t y)) = v t := funext (back t)
       have ht := siteTorque_rotates w (U t) x p ω (ω * t)
       rw [eqS, back] at ht

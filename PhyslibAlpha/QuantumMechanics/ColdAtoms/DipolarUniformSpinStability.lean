@@ -55,6 +55,25 @@ open DipolarTensor DipolarSpinor DipolarRotatingField DipolarLockedSpin Matrix R
 def rotate (φ : ℝ) (m : Cartesian) : Cartesian :=
   ![cos φ * m 0 - sin φ * m 1, sin φ * m 0 + cos φ * m 1, m 2]
 
+/-- Differentiate an axial rotation with arbitrary differentiable angle and input path. -/
+lemma hasDerivAt_rotate {θ : ℝ → ℝ} {m : ℝ → Cartesian} {v : Cartesian} {ω t : ℝ}
+    (hθ : HasDerivAt θ ω t) (h : HasDerivAt m v t) :
+    HasDerivAt (fun s => rotate (θ s) (m s))
+      (ω • crossProduct DipolarRotatingField.axis (rotate (θ t) (m t)) + rotate (θ t) v) t := by
+  have hd := hasDerivAt_pi.mp h
+  apply hasDerivAt_pi.mpr
+  intro i
+  fin_cases i
+  · convert (hθ.cos.mul (hd 0)).sub (hθ.sin.mul (hd 1)) using 1
+    · rfl
+    · simp [rotate, crossProduct, DipolarRotatingField.axis]
+      ring
+  · convert (hθ.sin.mul (hd 0)).add (hθ.cos.mul (hd 1)) using 1
+    · rfl
+    · simp [rotate, crossProduct, DipolarRotatingField.axis]
+      ring
+  · simpa [rotate, crossProduct, DipolarRotatingField.axis] using hd 2
+
 /-- Resonant uniform-spin torque in rotating coordinates. The isotropic part of the dipolar
 field is parallel to the spin and contributes zero torque. -/
 def torque (C p : ℝ) (m : Cartesian) : Cartesian :=
