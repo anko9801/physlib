@@ -6,7 +6,6 @@ Authors: OpenAI Codex
 module
 
 public import PhyslibAlpha.Mathematics.Fourier.Plancherel
-import PhyslibAlpha.Mathematics.MeasureTheory.PhaseEvolution
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskiiScaling
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
@@ -25,7 +24,7 @@ In Fourier variables the total momentum is `k` and the individual momenta are `k
 One derivative in each particle gives a weight equivalent to the product of the two
 first-order Sobolev weights. Cauchy–Schwarz on the momentum fibers gives a bound uniform
 in total momentum. The pair amplitude may vary with particle number, and a Banach-valued
-amplitude retains spectator variables.
+amplitude retains spectator variables in a space that may itself vary with particle number.
 
 ## ii. Key results
 
@@ -230,10 +229,14 @@ private lemma collapse_sub {m : Position → ℂ} (hm : Continuous m) {M : ℝ}
   funext q
   simp only [Function.comp_apply, fiber_mixed, sub_smul]
 
+section Families
+
+variable {F : ℕ → Type*} [∀ n, NormedAddCommGroup (F n)] [∀ n, NormedSpace ℂ (F n)]
+
 /-- Uniform replacement of a shrinking pair kernel by contact evaluation. The input
 may vary with particle number under a common mixed Sobolev energy bound. -/
 lemma tendsto_collapse {m : Position → ℂ} (hm : Continuous m) {M : ℝ} (hb : ∀ q, ‖m q‖ ≤ M)
-    {ψ : ℕ → Position × Position → E} (hz : ∀ n, MemLp (mixedAmplitude (ψ n)) 2 volume)
+    {ψ : (n : ℕ) → Position × Position → F n} (hz : ∀ n, MemLp (mixedAmplitude (ψ n)) 2 volume)
     {C : ℝ} (hC : ∀ n, (∫ p, ‖mixedAmplitude (ψ n) p‖ ^ 2) ≤ C) :
     Tendsto (fun n : ℕ => ∫ k, ‖collapse (fun q => m (((n : ℝ) + 1)⁻¹ • q)) (ψ n) k -
       collapse (fun _ => m 0) (ψ n) k‖ ^ 2) atTop (𝓝 0) := by
@@ -264,7 +267,7 @@ lemma tendsto_collapse {m : Position → ℂ} (hm : Continuous m) {M : ℝ} (hb 
 /-- The contact multiplier is the scattering coupling `8πa` for arbitrary uniformly
 mixed-Sobolev-bounded sequences of two-particle amplitudes. -/
 lemma tendsto_scattering_trace {V u : ℝ → ℝ} {R a : ℝ} (h : RadialSolution V u R a)
-    {ψ : ℕ → Position × Position → E} (hz : ∀ n, MemLp (mixedAmplitude (ψ n)) 2 volume)
+    {ψ : (n : ℕ) → Position × Position → F n} (hz : ∀ n, MemLp (mixedAmplitude (ψ n)) 2 volume)
     {C : ℝ} (hC : ∀ n, (∫ p, ‖mixedAmplitude (ψ n) p‖ ^ 2) ≤ C) :
     let W : Position → ℂ := fun x => (radialKernel V u R x : ℝ)
     Tendsto (fun n : ℕ => ∫ k, ‖collapse (fun q => 𝓕 W (((n : ℝ) + 1)⁻¹ • q)) (ψ n) k -
@@ -279,6 +282,8 @@ lemma tendsto_scattering_trace {V u : ℝ → ℝ} {R a : ℝ} (h : RadialSoluti
       _ = _ := integral_ofReal.trans (congrArg Complex.ofReal (integral_radialKernel h))
   rw [← he]
   exact tendsto_collapse hc (Real.norm_fourier_le_integral_norm W) hz hC
+
+end Families
 
 /-! ## C. Position-space interpretation -/
 
@@ -364,7 +369,8 @@ lemma fourierInv_scattering_average {ψ : Position × Position → E} (hψ : Int
       exact .of_forall fun z => by
         simp only [← integral_smul, g, smul_comm (W z)]
 
-private lemma integrable_collapse {ψ : Position × Position → ℂ} (hψ : Integrable ψ)
+omit [CompleteSpace E] in
+private lemma integrable_collapse {ψ : Position × Position → E} (hψ : Integrable ψ)
     {m : Position → ℂ} (hm : Continuous m) {M : ℝ} (hb : ∀ q, ‖m q‖ ≤ M) :
     Integrable (collapse m ψ) := by
   let g := fun p : Position × Position => m p.2 • ψ p
@@ -374,31 +380,12 @@ private lemma integrable_collapse {ψ : Position × Position → ℂ} (hψ : Int
       simpa only [g, norm_smul] using mul_le_mul_of_nonneg_right (hb p.2) (norm_nonneg (ψ p)))
   exact (shear_preserving.integrable_comp_of_integrable hg).integral_prod_left
 
-private lemma inverse_difference {u v : Position → ℂ} (hu : Integrable u) (hv : Integrable v)
-    (h₂ : MemLp (u - v) 2 volume) :
-    (∫ x, ‖𝓕⁻ u x - 𝓕⁻ v x‖ ^ 2) = ∫ k, ‖u k - v k‖ ^ 2 := by
-  let f := h₂.toLp (u - v)
-  let b := (Lp.fourierTransformₗᵢ Position ℂ).symm f
-  have he : ⇑(𝓕 b : Lp ℂ 2 (volume : Measure Position)) =ᵐ[volume] (u - v) := by
-    change ⇑((Lp.fourierTransformₗᵢ Position ℂ) ((Lp.fourierTransformₗᵢ Position ℂ).symm f)) =ᵐ[_] _
-    simpa using h₂.coeFn_toLp
-  have hm := FourierPlancherel.inverse_rep (hu.sub hv) he
-  have split (x : Position) : 𝓕⁻ (u - v) x = 𝓕⁻ u x - 𝓕⁻ v x := by
-    simp only [Real.fourierInv_eq_fourier_neg, Real.fourier_eq, Pi.sub_apply, smul_sub]
-    exact integral_sub ((Real.fourierIntegral_convergent_iff (-x)).mpr hu)
-      ((Real.fourierIntegral_convergent_iff (-x)).mpr hv)
-  calc
-    _ = ∫ x, ‖b x‖ ^ 2 := integral_congr_ae (hm.mono fun x hx =>
-      congrArg (‖·‖ ^ 2) ((split x).symm.trans hx.symm))
-    _ = ‖f‖ ^ 2 := by rw [← L2.norm_sq_eq_integral b, LinearIsometryEquiv.norm_map]
-    _ = _ := by
-      rw [L2.norm_sq_eq_integral f]
-      exact integral_congr_ae (h₂.coeFn_toLp.mono fun _ h => congrArg (‖·‖ ^ 2) h)
-
 /-- Position-space contact limit for reconstructed waves. Both the finite-range
 average and the diagonal are evaluated at actual particle positions. -/
-lemma tendsto_scattering_average {V u : ℝ → ℝ} {R a : ℝ} (hs : RadialSolution V u R a)
-    {ψ : ℕ → Position × Position → ℂ} (hi : ∀ n, Integrable (ψ n))
+lemma tendsto_scattering_average {F : ℕ → Type*} [∀ n, NormedAddCommGroup (F n)]
+    [∀ n, InnerProductSpace ℂ (F n)] [∀ n, CompleteSpace (F n)]
+    {V u : ℝ → ℝ} {R a : ℝ} (hs : RadialSolution V u R a)
+    {ψ : (n : ℕ) → Position × Position → F n} (hi : ∀ n, Integrable (ψ n))
     (hz : ∀ n, MemLp (mixedAmplitude (ψ n)) 2 volume)
     {C : ℝ} (hC : ∀ n, (∫ p, ‖mixedAmplitude (ψ n) p‖ ^ 2) ≤ C) :
     let W : Position → ℂ := fun z => (radialKernel V u R z : ℝ)
@@ -418,7 +405,7 @@ lemma tendsto_scattering_average {V u : ℝ → ℝ} {R a : ℝ} (hs : RadialSol
   have hD (q) : ‖m q - c‖ ≤ (∫ z, ‖W z‖) + ‖c‖ := (norm_sub_le ..).trans (by gcongr; exact hmb q)
   have h₂ := (trace_estimate (hmc.sub continuous_const) hD
     ((hz n).comp_measurePreserving shear_preserving)).1
-  have he := inverse_difference (integrable_collapse (hi n) hmc hmb)
+  have he := FourierPlancherel.inverse_difference (integrable_collapse (hi n) hmc hmb)
     (integrable_collapse (hi n) continuous_const (fun _ => le_refl ‖c‖))
     ((memLp_congr_ae (collapse_sub hmc hmb c (hz n))).mpr h₂)
   rw [← he]
