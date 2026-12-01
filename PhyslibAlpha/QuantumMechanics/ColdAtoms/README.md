@@ -70,7 +70,7 @@
 | 全空間の双極子スピン1 GP 方程式 | 連続運動量 $\mathbb R^3$ 上の $L^1$ フーリエ振幅を初期値とし、密度接触項・スピン接触項・双極子テンソルを含む Duhamel 方程式の局所解の存在、共通時間区間での一意性、初期値への Lipschitz 連続依存性を証明。双極子項の運動量移行に対するカットオフを外すと、解は共通の局所時間区間上で $L^1$ ノルムに関して一様に収束する。 | [DipolarEuclidean.lean](DipolarEuclidean.lean) |
 | BCS–BEC クロスオーバー | 一様・零温度・スピン平衡の三次元接触平均場で、Nambu スペクトルとコヒーレンス因子を導出。両積分の絶対収束を示し、任意の正の密度と実数の規格化逆散乱長で連立方程式に正のギャップを持つ解がただ一つ存在し、結合に対して連続に変化することを証明。 | [BCSBEC.lean](BCSBEC.lean) · [BCSBECEquation.lean](BCSBECEquation.lean) |
 | 三体 Efimov 効果 | 三つの同質量ボース粒子の Jacobi 座標から他の二チャネルの超角を求め、三チャネルの Faddeev 波から共鳴接触条件を導出。超角指数の存在・一意性、逆二乗の超動径方程式の零エネルギー解、一つの束縛モードから比 $e^{-2\pi/s}$ の準位列が生成されることを証明。 | [Efimov.lean](Efimov.lean) · [EfimovContact.lean](EfimovContact.lean) · [EfimovRadial.lean](EfimovRadial.lean) |
-| 有限レンジ三体問題 | 重心を除いた三体二次形式の負の試行部分空間と Birman–Schwinger 作用素の変分判定の同値を証明した。二体では閾値核が二乗可積分で、一次補正後の核の $L^2$ 誤差は $O(\kappa^2)$。 | [三体二次形式](EfimovThreeBody.lean) · [二体閾値展開](EfimovPairKernel.lean) |
+| 有限レンジ三体問題 | 重心を除いた三体二次形式の負の試行部分空間と Birman–Schwinger 作用素の変分判定の同値を証明した。二体では閾値核が二乗可積分で、一次補正後の核の $L^2$ 誤差は $O(\kappa^2)$。零エネルギー Newton ポテンシャルが三次元全空間で二乗可積分となることと、源の積分がゼロであることの同値を示した。同じ係数が閾値での行列要素の右微分を決める。 | [三体二次形式](EfimovThreeBody.lean) · [二体閾値展開](EfimovPairKernel.lean) |
 | Efimov の短距離壁 | 超動径 R₀ に置いたスケール不変な Robin 型の壁から短距離位相を導出。壁の条件は既存の位相条件 sin(phase)=0 と同値で、三体パラメータは $\kappa_0=e^{(artheta-\gamma)/s}/R_0$。壁を $e^{\pi/s}$ 倍に動かすと準位列が一段ずれる。 | [EfimovWall.lean](EfimovWall.lean) |
 | 飛行時間による温度測定 | 有限な二次モーメントを持つ位置・速度分布について、自由膨張時の空間分散を共分散込みで計算。等間隔の3時刻で二階差分を取ると初期相関が消え、速度分散を復元できる。温度への換算には等分配則を仮定する。 | [TimeOfFlight.lean](TimeOfFlight.lean) |
 
