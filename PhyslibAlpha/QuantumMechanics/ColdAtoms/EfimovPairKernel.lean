@@ -27,8 +27,8 @@ With kinetic operator `-Δ`, the kernel of the free resolvent at `-κ²` is
 `exp (-κ r) / (4πr)`. Multiplication by two copies of the potential weight
 gives the kernel used in the pair Birman–Schwinger operator. We estimate its difference
 from the threshold kernel and the first-order term in the square integral on the full
-product of two three-dimensional position spaces. The same overlap controls the inverse-distance tail of the
-unweighted zero-energy wave.
+product of two three-dimensional position spaces. The same overlap controls the inverse-distance
+tail of the unweighted zero-energy wave.
 
 ## ii. Key results
 
