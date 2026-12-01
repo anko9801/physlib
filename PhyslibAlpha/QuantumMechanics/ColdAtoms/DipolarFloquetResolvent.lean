@@ -372,16 +372,10 @@ lemma spectrum_iff_boundary {d ψ P ζ D} (h : IsReturn d ψ P ζ D) (z : ℂ) :
   simp only [SolvesBoundary, he]
   exact Function.bijective_iff_existsUnique _
 
-/-- Strong differential Floquet modes are spectral values of every bounded extension
-of their period evolution. -/
-lemma spectrum_of_mode {d ψ P ζ D z v w} (hD : IsReturn d ψ P ζ D) (h : IsMode d ψ P ζ z v w) :
-    z ∈ spectrum ℂ (doubled D) := by
-  obtain ⟨η₀, hη₀⟩ := h.real_solution
-  obtain ⟨θ₀, hθ₀⟩ := h.imag_solution
-  obtain ⟨a, ha⟩ := exists_amplitude (hη₀ 0)
-  obtain ⟨b, hb⟩ := exists_amplitude (hθ₀ 0)
-  rw [spectrum.mem_iff, ContinuousLinearMap.isUnit_iff_bijective, transfer_bijective]
-  intro hi
+/-- A strong doubled mode fixes the action of the bounded return on both initial amplitudes. -/
+lemma rotatePair_eq_of_mode {d ψ P ζ D z v w} (hD : IsReturn d ψ P ζ D)
+    (h : IsMode d ψ P ζ z v w) {a b} (ha : Represents a (v 0)) (hb : Represents b (w 0)) :
+    rotatePair z (a, b) = (D a, D b) := by
   have ret {u : ℝ → Spin → Profile} {x y : X} (η : ℝ → Field) (hu : ∀ t, IsBdGAt d ψ η u t)
       (hx : Represents x (u 0)) (hy : Represents y (conj ζ • u P)) : y = D x :=
     (hD _ _).mp (subset_closure ⟨η, u, fun t _ => hu t, hx, hy⟩)
@@ -398,7 +392,30 @@ lemma spectrum_of_mode {d ψ P ζ D z v w} (hD : IsReturn d ψ P ζ D) (h : IsMo
     have e : conj ζ • w P = z.im • v 0 + z.re • w 0 := by
       funext i; simpa [smul_smul, hz] using congrArg (conj ζ • ·) (h.imag_return 0 i)
     rw [e]; exact represents_add (represents_real ha _) (represents_real hb _)
-  have eq : block D z (a, b) = block D z 0 := by simp [block, ← h₁, ← h₂, rotatePair]
+  exact Prod.ext h₁ h₂
+
+/-- A strong differential mode gives an explicit eigenvector in the doubled amplitude space. -/
+lemma doubled_eigen_of_mode {d ψ P ζ D z v w} (hD : IsReturn d ψ P ζ D)
+    (h : IsMode d ψ P ζ z v w) {a b} (ha : Represents a (v 0)) (hb : Represents b (w 0)) :
+    doubled D (pack (a, b)) = z • pack (a, b) := by
+  rw [doubled_pack, ← pack_rotate]
+  exact congrArg pack (rotatePair_eq_of_mode hD h ha hb).symm
+
+/-- Strong differential Floquet modes are spectral values of every bounded extension
+of their period evolution. -/
+lemma spectrum_of_mode {d ψ P ζ D z v w} (hD : IsReturn d ψ P ζ D) (h : IsMode d ψ P ζ z v w) :
+    z ∈ spectrum ℂ (doubled D) := by
+  obtain ⟨η₀, hη₀⟩ := h.real_solution
+  obtain ⟨θ₀, hθ₀⟩ := h.imag_solution
+  obtain ⟨a, ha⟩ := exists_amplitude (hη₀ 0)
+  obtain ⟨b, hb⟩ := exists_amplitude (hθ₀ 0)
+  rw [spectrum.mem_iff, ContinuousLinearMap.isUnit_iff_bijective, transfer_bijective]
+  intro hi
+  have hr := rotatePair_eq_of_mode hD h ha hb
+  have eq : block D z (a, b) = block D z 0 := by
+    change (rotatePair z (a, b) - (D a, D b)) = _
+    rw [hr, sub_self]
+    simp [block, rotatePair]
   have hh := hi.1 eq
   have hx : a = 0 := congrArg Prod.fst hh
   have hy : b = 0 := congrArg Prod.snd hh

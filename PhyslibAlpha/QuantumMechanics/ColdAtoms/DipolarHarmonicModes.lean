@@ -119,7 +119,7 @@ lemma mem_weighted (f : S) : MemLp (f : Wave → ℂ) 2 kineticMeasure := by
 /-- Fourier transform as a profile in the homogeneous kinetic-energy space. -/
 def profile (f : S) : Profile := (mem_weighted (𝓕 f : S)).toLp (⇑(𝓕 f : S))
 
-private lemma profile_coe (f : S) : ⇑(profile f) =ᵐ[kineticMeasure] ⇑(𝓕 f : S) :=
+lemma profile_coe (f : S) : ⇑(profile f) =ᵐ[kineticMeasure] ⇑(𝓕 f : S) :=
   (mem_weighted (𝓕 f : S)).coeFn_toLp
 
 /-! ## B. Trapped eigenmodes -/
@@ -182,7 +182,7 @@ lemma stationary_packet (d : Drive) (h : ∀ j, 0 < d.trap j) (h₀ : d.densityC
   simpa only [FourierTransform.fourier_add, FourierTransform.fourier_smul, add_apply, smul_apply,
     smul_eq_mul, lapPart_hat] using hh.symm
 
-private lemma profile_ne_zero {f : S} (hf : f ≠ 0) : profile f ≠ 0 := by
+lemma profile_ne_zero {f : S} (hf : f ≠ 0) : profile f ≠ 0 := by
   intro hz
   have ha : (fun k => (𝓕 f : S) k) =ᵐ[kineticMeasure] 0 :=
     (profile_coe f).symm.trans (hz ▸ Lp.coeFn_zero ℂ 2 kineticMeasure)
@@ -199,7 +199,7 @@ private lemma profile_ne_zero {f : S} (hf : f ≠ 0) : profile f ≠ 0 := by
     exact congrFun ((𝓕 f : S).continuous.ae_eq_iff_eq (μ := volume) continuous_zero |>.mp hzero) k
   exact hf (by simpa using congrArg (fun g : S => 𝓕⁻ g) he)
 
-private lemma packet_ne_zero (Q : QuantumMechanics.HarmonicOscillator 3) (n : Spin → ℕ) :
+lemma packet_ne_zero (Q : QuantumMechanics.HarmonicOscillator 3) (n : Spin → ℕ) :
     packet Q n ≠ 0 := by
   intro he
   have hf : Q.eigenfunction n = 0 := by

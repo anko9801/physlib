@@ -106,15 +106,15 @@ private lemma bdg {d : Drive} {μ ν φ f} (h : IsStationary d ν φ f)
   rw [← hp]
   exact h.strong hc hv t
 
-/-- Every occupied scalar eigenmode of frequency `ν` yields the relative multiplier
-`exp(-i(ν-μ)P)` about a polar orbital of frequency `μ`, including with dipolar interactions. -/
-lemma longitudinal_mode {d : Drive} (h₀ : d.densityContact = 0)
+/-- The two strong profiles associated to a longitudinal scalar eigenorbital. -/
+lemma longitudinal_isMode {d : Drive} (h₀ : d.densityContact = 0)
     {μ ν : ℝ} {φ χ : Wave → ℂ} {f g : Profile} (hμ : IsStationary d μ φ f)
     (hν : IsStationary d ν χ g) (hf : f ≠ 0) (hg : g ≠ 0)
     (hc : Continuous d.zeeman) {v : Cartesian} (hv : v ⬝ᵥ v = 1) {P : ℝ} (hP : 0 < P)
     (hp : Function.Periodic d.zeeman P)
     (hr : Function.Periodic (fun t => transport d.zeeman hc t v) P) :
-    phase (ν - μ) P ∈ pointSpectrum d (lifted d hc v μ φ) P (phase μ P) := by
+    IsMode d (lifted d hc v μ φ) P (phase μ P) (phase (ν - μ) P)
+      (fun t i => coeff d hc v ν t i • g) (fun t i => coeff d hc v ν t i • ((-Complex.I) • g)) := by
   let α := coeff d hc v ν
   let z := phase (ν - μ) P
   let ζ := phase μ P
@@ -127,7 +127,7 @@ lemma longitudinal_mode {d : Drive} (h₀ : d.densityContact = 0)
     ring
   obtain ⟨_, _, hb, _⟩ := hμ.periodic_solution hf hc hv hr
   obtain ⟨_, ⟨i, hi⟩, _, _⟩ := hν.periodic_solution hg hc hv hr
-  refine ⟨fun t i => α t i • g, fun t i => α t i • ((-Complex.I) • g), hP, hp, ?_, hb,
+  refine ⟨hP, hp, ?_, hb,
     ⟨_, fun t => bdg hν h₀ φ hc hv t⟩,
     ⟨_, fun t => bdg (stationary_smul h₀ hν (-Complex.I)) h₀ φ hc hv t⟩, ?_, ?_, ?_⟩
   · simp [phase, Complex.norm_exp, Complex.mul_re]
@@ -149,6 +149,17 @@ lemma longitudinal_mode {d : Drive} (h₀ : d.densityContact = 0)
     apply congrArg (· • g)
     linear_combination (-Complex.I * ζ * α t i) * (Complex.re_add_im z).symm -
       (ζ * α t i * (z.im : ℂ)) * Complex.I_sq
+
+/-- Every occupied scalar eigenmode of frequency `ν` yields the relative multiplier
+`exp(-i(ν-μ)P)` about a polar orbital of frequency `μ`, including with dipolar interactions. -/
+lemma longitudinal_mode {d : Drive} (h₀ : d.densityContact = 0)
+    {μ ν : ℝ} {φ χ : Wave → ℂ} {f g : Profile} (hμ : IsStationary d μ φ f)
+    (hν : IsStationary d ν χ g) (hf : f ≠ 0) (hg : g ≠ 0)
+    (hc : Continuous d.zeeman) {v : Cartesian} (hv : v ⬝ᵥ v = 1) {P : ℝ} (hP : 0 < P)
+    (hp : Function.Periodic d.zeeman P)
+    (hr : Function.Periodic (fun t => transport d.zeeman hc t v) P) :
+    phase (ν - μ) P ∈ pointSpectrum d (lifted d hc v μ φ) P (phase μ P) := by
+  exact ⟨_, _, longitudinal_isMode h₀ hμ hν hf hg hc hv hP hp hr⟩
 
 /-- The longitudinal phases are spectral points of the full doubled one-period operator. -/
 lemma longitudinal_spectrum {d : Drive} {μ : ℝ} {φ : Wave → ℂ} (hc : Continuous d.zeeman)
