@@ -82,6 +82,45 @@ lemma integral_cos_recoilMeasure (q : Polarization) (u : ℝ) :
   filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc] with z hz
   rw [ENNReal.toReal_ofReal (recoilDensity_nonneg q ⟨hz.1.le, hz.2⟩), smul_eq_mul]
 
+/-- The symmetric dipole pattern has zero sine transform. -/
+lemma integral_sin_recoilMeasure (q : Polarization) (u : ℝ) :
+    ∫ z, Real.sin (u * z) ∂recoilMeasure q = 0 := by
+  rw [recoilMeasure, integral_withDensity_eq_integral_toReal_smul
+    (f := fun z => ENNReal.ofReal (recoilDensity q z))
+    (ENNReal.measurable_ofReal.comp (continuous_recoilDensity q).measurable)
+    (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
+  let f := fun z => recoilDensity q z * Real.sin (u * z)
+  have he : (∫ z in Set.Ioc (-1 : ℝ) 1, (ENNReal.ofReal (recoilDensity q z)).toReal •
+      Real.sin (u * z)) = ∫ z in (-1 : ℝ)..1, f z := by
+    rw [intervalIntegral.integral_of_le (by norm_num : (-1 : ℝ) ≤ 1)]
+    apply integral_congr_ae
+    filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioc] with z hz
+    rw [ENNReal.toReal_ofReal (recoilDensity_nonneg q ⟨hz.1.le, hz.2⟩)]
+    rfl
+  rw [he]
+  have hneg (z : ℝ) : f (-z) = -f z := by
+    simp only [f, recoilDensity_neg, mul_neg, Real.sin_neg]
+  have h := intervalIntegral.integral_comp_neg (a := (-1 : ℝ)) (b := 1) f
+  simp only [hneg, intervalIntegral.integral_neg, neg_neg] at h
+  linarith
+
+/-- The characteristic function for a single emitted polarization is the real recoil profile. -/
+lemma integral_exp_recoilMeasure (q : Polarization) (u : ℝ) :
+    ∫ z : ℝ, Complex.exp ((u * z : ℝ) * Complex.I) ∂recoilMeasure q = (recoilProfile q u : ℂ) := by
+  let f := fun z : ℝ => Complex.exp ((u * z : ℝ) * Complex.I)
+  have hf : Integrable f (recoilMeasure q) := Integrable.of_bound
+    (show Continuous f by dsimp [f]; fun_prop).aestronglyMeasurable 1
+      (ae_of_all _ fun z => by simp [f, Complex.norm_exp])
+  apply Complex.ext
+  · change RCLike.re (∫ z, f z ∂recoilMeasure q) = recoilProfile q u
+    rw [← integral_re hf]
+    change (∫ z, (Complex.exp (↑(u * z) * Complex.I)).re ∂recoilMeasure q) = _
+    simpa only [Complex.exp_ofReal_mul_I_re] using integral_cos_recoilMeasure q u
+  · change RCLike.im (∫ z, f z ∂recoilMeasure q) = 0
+    rw [← integral_im hf]
+    change (∫ z, (Complex.exp (↑(u * z) * Complex.I)).im ∂recoilMeasure q) = _
+    simpa only [Complex.exp_ofReal_mul_I_im] using integral_sin_recoilMeasure q u
+
 /-! ## B. Conditional momentum kicks -/
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
@@ -114,6 +153,18 @@ def recoilChannel (q : Polarization) (k : ℝ) :
     TraceClass (MomentumWave E) →L[ℂ] TraceClass (MomentumWave E) :=
   krausIntegral (recoilMeasure q) (fun z => (momentumKick (k * z)).toContinuousLinearMap)
     (fun v => (continuous_momentumKick v).comp (continuous_const.mul continuous_id)) (kick_bound k)
+
+lemma integrable_recoil_kraus (q : Polarization) (k : ℝ) (T : TraceClass (MomentumWave E)) :
+    Integrable (fun z => kraus (momentumKick (k * z)).toContinuousLinearMap T) (recoilMeasure q) :=
+  integrable_kraus (μ := recoilMeasure q)
+    (fun z => (momentumKick (E := E) (k * z)).toContinuousLinearMap)
+    (fun v => (continuous_momentumKick v).comp (continuous_const.mul continuous_id))
+    (kick_bound k) T
+
+lemma recoilChannel_apply (q : Polarization) (k : ℝ) (T : TraceClass (MomentumWave E)) :
+    recoilChannel q k T = ∫ z, kraus (momentumKick (k * z)).toContinuousLinearMap T
+      ∂recoilMeasure q :=
+  krausIntegral_apply (fun z => (momentumKick (E := E) (k * z)).toContinuousLinearMap) _ _ T
 
 lemma recoilChannel_cp (q : Polarization) (k : ℝ) :
     IsCompletelyPositive (recoilChannel (E := E) q k) :=
@@ -238,6 +289,10 @@ def lowerWave (q : Polarization) : AtomicWave →L[ℂ] AtomicWave :=
 def excitedWave : AtomicWave →L[ℂ] AtomicWave :=
   spinAction (Matrix.diagonal (fun a => (excited a : ℂ)))
 
+lemma spinAction_apply_ae (M : Matrix Level Level ℂ) (x : AtomicWave) :
+    ⇑(spinAction M x) =ᵐ[volume] fun k => Matrix.toEuclideanCLM (𝕜 := ℂ) M (x k) :=
+  L2.fiberAction_apply_ae volume _ _
+
 lemma lowerWave_complete : ∑ q, star (lowerWave q) * lowerWave q = excitedWave := by
   let A := fun q => outcomeMatrix 0 1 (some q)
   have h : (∑ q, star (A q) * A q) = Matrix.diagonal (fun a => (excited a : ℂ)) := by
@@ -250,13 +305,16 @@ lemma lowerWave_complete : ∑ q, star (lowerWave q) * lowerWave q = excitedWave
 
 /-- Absorption from the two counterpropagating beams raises the internal state and gives it
 the corresponding signed momentum kick. Momentum is expressed as angular wave number. -/
-def absorptionWave (p : Parameters) : AtomicWave →L[ℂ] AtomicWave :=
+@[expose] def absorptionWave (p : Parameters) : AtomicWave →L[ℂ] AtomicWave :=
   (p.rabi : ℂ) • ((momentumKick (-p.waveNumber)).toContinuousLinearMap * star (lowerWave 2) +
     (momentumKick p.waveNumber).toContinuousLinearMap * star (lowerWave 0))
 
 /-- Optical Hamiltonian including stimulated emission and detuning in the rotating frame. -/
-def opticalWave (p : Parameters) : AtomicWave →L[ℂ] AtomicWave :=
+@[expose] def opticalWave (p : Parameters) : AtomicWave →L[ℂ] AtomicWave :=
   absorptionWave p + star (absorptionWave p) - (p.detuning : ℂ) • excitedWave
+
+lemma excitedWave_eq : excitedWave = spinAction (Matrix.diagonal fun a => (excited a : ℂ)) := by
+  rfl
 
 lemma excitedWave_selfAdjoint : IsSelfAdjoint excitedWave := by
   change star excitedWave = excitedWave
@@ -273,6 +331,16 @@ lemma opticalWave_selfAdjoint (p : Parameters) : IsSelfAdjoint (opticalWave p) :
 /-- The photon gain including its physical rate. -/
 def photonGain (p : Parameters) : TraceClass AtomicWave →L[ℂ] TraceClass AtomicWave :=
   ((p.decay : ℝ) : ℂ) • ∑ q : Polarization, recoilChannel q p.waveNumber ∘L kraus (lowerWave q)
+
+lemma photonGain_apply (p : Parameters) (T : TraceClass AtomicWave) :
+    photonGain p T = ((p.decay : ℝ) : ℂ) • ∑ q : Polarization,
+      recoilChannel q p.waveNumber (kraus (lowerWave q) T) := by simp [photonGain]
+
+lemma lowerWave_eq (q : Polarization) : lowerWave q = spinAction (outcomeMatrix 0 1 (some q)) := by
+  rfl
+
+lemma outcomeMatrix_lower (q : Polarization) (a c : Level) :
+    outcomeMatrix 0 1 (some q) a c = (lowering q a c : ℂ) := by simp [outcomeMatrix]
 
 lemma photonGain_cp (p : Parameters) : IsCompletelyPositive (photonGain p) :=
   (isCompletelyPositive_sum _ fun q =>
@@ -292,6 +360,25 @@ lemma photonGain_trace (p : Parameters) (T : TraceClass AtomicWave) :
 /-- The bounded part of the full optical and continuous-recoil master equation on trace class. -/
 def atomicPerturbation (p : Parameters) : TraceClass AtomicWave →L[ℂ] TraceClass AtomicWave :=
   masterPerturbation (opticalWave p) (((p.decay : ℝ) : ℂ) • excitedWave) (photonGain p)
+
+/-- The action of the bounded trace-class generator, with its scalar coefficients collected. -/
+lemma atomicPerturbation_apply (p : Parameters) (T : TraceClass AtomicWave) :
+    atomicPerturbation p T =
+      (-Complex.I) • (sandwich (opticalWave p) 1 T - sandwich 1 (opticalWave p) T) +
+      photonGain p T -
+      (((p.decay : ℝ) : ℂ) / 2) • (sandwich excitedWave 1 T + sandwich 1 excitedWave T) := by
+  let s := ((p.decay : ℝ) : ℂ)
+  have hl : sandwich (s • excitedWave) 1 T = s • sandwich excitedWave 1 T := by
+    apply Subtype.ext
+    rw [← operatorMap_apply (s • _), map_smul, operatorMap_apply, sandwich_apply, sandwich_apply,
+      smul_mul_assoc, smul_mul_assoc]
+  have hr : sandwich 1 (s • excitedWave) T = s • sandwich 1 excitedWave T := by
+    apply Subtype.ext
+    rw [← operatorMap_apply (s • _), map_smul, operatorMap_apply, sandwich_apply, sandwich_apply,
+      mul_smul_comm]
+  change masterPerturbation _ (s • excitedWave) _ T = _
+  simp only [masterPerturbation, sub_apply, add_apply, smul_apply, hl, hr, ← smul_add, smul_smul]
+  rw [mul_comm (2 : ℂ)⁻¹, ← div_eq_mul_inv]
 
 lemma atomicPerturbation_trace (p : Parameters) (T : TraceClass AtomicWave) :
     tracePairing 1 (atomicPerturbation p T) = 0 :=
@@ -320,6 +407,14 @@ def traceDynamics (p : Parameters) : IsometricEvolution (TraceClass AtomicWave) 
   conjugationEvolution (L2.phaseMul volume (measurable_dispersion p))
     (L2.norm_phaseMul_apply _) (L2.phaseMul_zero _) (L2.phaseMul_add _)
     (L2.continuous_phaseMul _) (atomicPerturbation p)
+
+lemma traceDynamics_free (p : Parameters) (s : ℝ) (T : TraceClass AtomicWave) :
+    (traceDynamics p).free s T = kraus (L2.phaseMul volume (measurable_dispersion p) s) T := by
+  rw [traceDynamics, conjugationEvolution_free]
+
+lemma traceDynamics_generator (p : Parameters) (T : TraceClass AtomicWave) :
+    (traceDynamics p).generator T = atomicPerturbation p T := by
+  rw [traceDynamics, conjugationEvolution_generator]
 
 /-- The variation-of-constants equation in momentum space with its kinetic propagator
 and bounded master-equation generator written explicitly. -/

@@ -132,6 +132,9 @@ The two circular patterns agree and the linear pattern differs. -/
 def recoilDensity (q : Polarization) (z : ℝ) : ℝ :=
   if q = 1 then 3 / 4 * (1 - z ^ 2) else 3 / 8 * (1 + z ^ 2)
 
+lemma recoilDensity_neg (q : Polarization) (z : ℝ) : recoilDensity q (-z) = recoilDensity q z := by
+  simp [recoilDensity]
+
 lemma continuous_recoilDensity (q : Polarization) : Continuous (recoilDensity q) := by
   unfold recoilDensity
   split <;> fun_prop
@@ -306,6 +309,27 @@ def lowering (q : Polarization) : Level → Level → ℝ
   | .inl g, .inr e => dipole q g e
   | _, _ => 0
 
+/-- Expansion of the coherent optical coupling into the four traveling-wave transitions
+and the diagonal detuning. -/
+lemma optical_eq_lowering (p : Parameters) (z : ℝ) (a b : Level) :
+    optical p z a b = (p.rabi : ℂ) *
+      (Complex.exp (↑(p.waveNumber * z) * Complex.I) * (lowering 2 b a : ℂ) +
+       Complex.exp (↑(-(p.waveNumber * z)) * Complex.I) * (lowering 0 b a : ℂ) +
+       Complex.exp (↑(-(p.waveNumber * z)) * Complex.I) * (lowering 2 a b : ℂ) +
+       Complex.exp (↑(p.waveNumber * z) * Complex.I) * (lowering 0 a b : ℂ)) -
+      (p.detuning : ℂ) * (if a = b then (excited a : ℂ) else 0) := by
+  classical
+  cases a <;> cases b <;>
+    simp [optical, phase, lowering, excited, ← Complex.exp_conj, mul_comm Complex.I] <;>
+    first | exact Or.inl (by ring) | split_ifs <;> ring
+
+open scoped ComplexConjugate in
+/-- The rotating-frame optical Hamiltonian is Hermitian at every position. -/
+lemma conj_optical (p : Parameters) (z : ℝ) (a b : Level) :
+    conj (optical p z a b) = optical p z b a := by
+  classical
+  cases a <;> cases b <;> simp [optical, eq_comm, apply_ite conj]
+
 private lemma lowering_norm_le (q : Polarization) (a b : Level) : ‖lowering q a b‖ ≤ 1 := by
   cases a <;> cases b <;> simp only [lowering, norm_zero, zero_le_one, norm_dipole_le]
 
@@ -326,7 +350,7 @@ lemma lowering_complete (c d : Level) :
 
 /-- The gain from spontaneous emission on a position kernel, including internal transitions.
 The labels may include arbitrary spectator degrees of freedom through the position map. -/
-def emissionGain {I : Type*} (p : Parameters) (x : I → ℝ)
+@[expose] def emissionGain {I : Type*} (p : Parameters) (x : I → ℝ)
     (K : Matrix (I × Level) (I × Level) ℂ) : Matrix (I × Level) (I × Level) ℂ := fun i j =>
   (p.decay : ℝ) • ∑ q : Polarization,
     (recoilProfile q (p.waveNumber * (x j.1 - x i.1)) : ℂ) *
@@ -436,6 +460,18 @@ def generatorEntry (p : Parameters) (a b c d : Level) (x : Coordinates) : ℂ :=
     (if a = c then optical p (x 1) d b else 0)) +
   emissionCoefficient p (x 0) (x 1) a b c d -
   (if a = c ∧ b = d then Complex.ofReal ((p.decay : ℝ) / 2 * (excited a + excited b)) else 0)
+
+/-- Contraction of the matrix units gives the optical commutator, continuum gain and
+excited-state anticommutator at each position pair. -/
+lemma sum_generatorEntry (p : Parameters) (a b : Level) (ξ : Coordinates) (K : Level → Level → ℂ) :
+    ∑ c, ∑ d, generatorEntry p a b c d ξ * K c d =
+      -Complex.I * ((∑ c, optical p (ξ 0) a c * K c b) - ∑ d, optical p (ξ 1) d b * K a d) +
+        (∑ c, ∑ d, emissionCoefficient p (ξ 0) (ξ 1) a b c d * K c d) -
+        (((p.decay : ℝ) / 2 * (excited a + excited b) : ℝ) : ℂ) * K a b := by
+  classical
+  simp only [generatorEntry, sub_mul, add_mul, mul_sub, mul_assoc, mul_ite, ite_mul, mul_zero,
+    zero_mul, ite_and, Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.mul_sum]
+  simp [Finset.sum_ite_irrel]
 
 /-- At equal positions the bounded generator has zero internal trace on each matrix unit. -/
 lemma sum_generatorEntry_diag (p : Parameters) (c d : Level) (x : Coordinates)
@@ -583,6 +619,9 @@ private lemma freeEntry_add (κ s t : ℝ) (a : Entry) :
 def free (κ t : ℝ) : State →L[ℂ] State :=
   ContinuousLinearMap.pi fun a => ContinuousLinearMap.pi fun b =>
     freeEntry κ t ∘L ((ContinuousLinearMap.proj b) ∘L (ContinuousLinearMap.proj a))
+
+lemma free_apply_entry (κ t : ℝ) (a : State) (i j : Level) :
+    free κ t a i j = freeEntry κ t (a i j) := by rfl
 
 lemma free_norm (κ t : ℝ) (a : State) : ‖free κ t a‖ = ‖a‖ := by
   apply le_antisymm

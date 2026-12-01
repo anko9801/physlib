@@ -75,6 +75,8 @@ def kraus (A : H →L[ℂ] H) : TraceClass H →L[ℂ] TraceClass H := sandwich 
 lemma kraus_apply (A : H →L[ℂ] H) (T : TraceClass H) :
     (kraus A T).1 = A * T.1 * star A := sandwich_apply _ _ _
 
+lemma kraus_eq_sandwich (A : H →L[ℂ] H) : kraus A = sandwich A (star A) := by rfl
+
 lemma norm_kraus_le (A : H →L[ℂ] H) : ‖kraus A‖ ≤ ‖A‖ ^ 2 := by
   simpa [kraus, sq] using norm_sandwich_le A (star A)
 
@@ -200,6 +202,22 @@ def operatorMap : TraceClass H →L[ℂ] (H →L[ℂ] H) :=
       exact opNorm_le_traceNorm T.2
 
 lemma operatorMap_apply (T : TraceClass H) : operatorMap T = T.1 := by rfl
+
+/-- Two-sided multiplication distributes over a finite sum of left operators. -/
+lemma sandwich_sum_left {I : Type*} [Fintype I] (A : I → H →L[ℂ] H) (D : H →L[ℂ] H)
+    (T : TraceClass H) :
+    sandwich (∑ i, A i) D T = ∑ i, sandwich (A i) D T := by
+  apply Subtype.ext
+  rw [← operatorMap_apply (∑ _, _), map_sum]
+  simp only [sandwich_apply, operatorMap_apply, Finset.sum_mul]
+
+/-- Two-sided multiplication distributes over a finite sum of right operators. -/
+lemma sandwich_sum_right {I : Type*} [Fintype I] (A : H →L[ℂ] H) (D : I → H →L[ℂ] H)
+    (T : TraceClass H) :
+    sandwich A (∑ i, D i) T = ∑ i, sandwich A (D i) T := by
+  apply Subtype.ext
+  rw [← operatorMap_apply (∑ _, _), map_sum]
+  simp only [sandwich_apply, operatorMap_apply, Finset.mul_sum]
 
 /-- Averaging Kraus operations preserves positivity on the Hilbert space itself. -/
 lemma krausIntegral_nonneg (A : Z → H →L[ℂ] H) (hA : ∀ v, Continuous (fun z => A z v))
