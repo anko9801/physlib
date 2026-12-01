@@ -268,6 +268,8 @@ public import PhyslibAlpha.Electromagnetism.BoxChargeConservation
 public import PhyslibAlpha.Electromagnetism.TemperedDistributional.WireJunction
 public import PhyslibAlpha.Mathematics.AlgebraGeneration
 public import PhyslibAlpha.Mathematics.AlgebraRepresentation
+public import PhyslibAlpha.Mathematics.Analysis.AnalyticEvolution
+public import PhyslibAlpha.Mathematics.Analysis.AnalyticKernel
 public import PhyslibAlpha.Mathematics.Analysis.IsometricEvolution
 public import PhyslibAlpha.Mathematics.Analysis.LocalOperator
 public import PhyslibAlpha.Mathematics.Analysis.Normed.HolderDual
@@ -834,6 +836,8 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLatticeSpinModes
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLockedSpin
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarMagneticTranslation
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarMixedHeating
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarPolarBranch
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarPolarFloquet
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarPrincipalValue
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarReciprocalSpectrum
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRelativeWork

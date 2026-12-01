@@ -54,7 +54,7 @@ open DipolarTensor Matrix Set Metric
 open scoped NNReal Topology
 
 /-- Cross product represented as a continuous bilinear map on Cartesian components. -/
-private def crossL : Cartesian →L[ℝ] Cartesian →L[ℝ] Cartesian :=
+def crossL : Cartesian →L[ℝ] Cartesian →L[ℝ] Cartesian :=
   LinearMap.toContinuousLinearMap
     (LinearMap.toContinuousLinearMap.toLinearMap.comp (crossProduct (R := ℝ)))
 
@@ -208,19 +208,25 @@ lemma spinor_schrodinger (B : ℝ → Cartesian) (hc : Continuous B) (z : Fin 3 
 
 /-! ## B. Periodic fields -/
 
+/-- The transport over a shifted period first traverses one period, then evolves
+with the same generator from its new initial value. -/
+lemma transport_add_period (B : ℝ → Cartesian) (hc : Continuous B) {P : ℝ}
+    (hp : Function.Periodic B P) (v : Cartesian) (t : ℝ) :
+    transport B hc (t + P) v = transport B hc t (transport B hc P v) := by
+  apply congrFun (f := fun s => transport B hc (s + P) v)
+    (g := fun s => transport B hc s (transport B hc P v)) _ t
+  apply precession_unique (B := B) _ (transport_deriv B hc _)
+  · simp
+  · intro s
+    simpa only [hp s] using (transport_deriv B hc v (s + P)).comp_add_const s P
+
 /-- At an integer number of drive periods the monodromy acts by its exact iterate. -/
 lemma stroboscopic (B : ℝ → Cartesian) (hc : Continuous B) {P : ℝ} (hp : Function.Periodic B P)
     (g : Cartesian) (n : ℕ) : transport B hc (n * P) g = (transport B hc P)^[n] g := by
-  have shift (v : Cartesian) : (fun t => transport B hc (t + P) v) =
-      (fun t => transport B hc t (transport B hc P v)) := by
-    apply precession_unique (B := B) _ (transport_deriv B hc _)
-    · simp
-    · intro t
-      simpa only [hp t] using (transport_deriv B hc v (t + P)).comp_add_const t P
   induction n generalizing g with
   | zero => simp
   | succ n ih =>
-    rw [Nat.cast_succ, add_mul, one_mul, congrFun (shift g) (n * P), Function.iterate_succ_apply]
+    rw [Nat.cast_succ, add_mul, one_mul, transport_add_period B hc hp g, Function.iterate_succ_apply]
     exact ih (transport B hc P g)
 
 /-- The real rotation written in the Cartesian basis, with the transported axes as columns. -/
