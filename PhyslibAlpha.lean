@@ -328,8 +328,10 @@ public import PhyslibAlpha.Mathematics.LieAlgebraUnit
 public import PhyslibAlpha.Mathematics.LinearCombination
 public import PhyslibAlpha.Mathematics.MeasureTheory.BoundedMeasurable
 public import PhyslibAlpha.Mathematics.MeasureTheory.EuclideanProd
+public import PhyslibAlpha.Mathematics.MeasureTheory.FiberAction
 public import PhyslibAlpha.Mathematics.MeasureTheory.IntegrationFunctional
 public import PhyslibAlpha.Mathematics.MeasureTheory.LiftingAndConditioning
+public import PhyslibAlpha.Mathematics.MeasureTheory.PhaseEvolution
 public import PhyslibAlpha.Mathematics.MeasureTheory.Pi
 public import PhyslibAlpha.Mathematics.MeasureTheory.PositiveFunctionalIntegral
 public import PhyslibAlpha.Mathematics.MeasureTheory.PositiveKernel
@@ -592,6 +594,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.GeneralId
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.GeneralProduct
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.HilbertSchmidt
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.IdealNorm
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Kraus
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Pairing
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Polar
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.RankOne
@@ -843,6 +846,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeProduct
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeUniqueness
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.OpticalLattice
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumPolarizationCooling
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumRecoilChannel
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RadialVirialCollapse
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingTrapHydrodynamics
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumStatistics

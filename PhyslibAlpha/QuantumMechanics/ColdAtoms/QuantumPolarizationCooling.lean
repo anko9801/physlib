@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.LpSpace
 public import PhyslibAlpha.Mathematics.Analysis.IsometricEvolution
+import PhyslibAlpha.Mathematics.MeasureTheory.PhaseEvolution
 public import PhyslibAlpha.Mathematics.MeasureTheory.PositiveKernel
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import PhyslibAlpha.Mathematics.TauCeti.LinearAlgebra.Matrix.PosSemidef
@@ -146,7 +147,7 @@ private lemma norm_dipole_le (q : Polarization) (g : Fin 2) (e : Fin 4) :
   · simp
 
 /-- Excited-state projection entry on the diagonal. -/
-def excited : Level → ℝ
+@[expose] def excited : Level → ℝ
   | .inl _ => 0
   | .inr _ => 1
 
@@ -155,11 +156,11 @@ The two circular patterns agree and the linear pattern differs. -/
 def recoilDensity (q : Polarization) (z : ℝ) : ℝ :=
   if q = 1 then 3 / 4 * (1 - z ^ 2) else 3 / 8 * (1 + z ^ 2)
 
-private lemma continuous_recoilDensity (q : Polarization) : Continuous (recoilDensity q) := by
+lemma continuous_recoilDensity (q : Polarization) : Continuous (recoilDensity q) := by
   unfold recoilDensity
   split <;> fun_prop
 
-private lemma recoilDensity_nonneg (q : Polarization) {z : ℝ}
+lemma recoilDensity_nonneg (q : Polarization) {z : ℝ}
     (hz : z ∈ Icc (-1 : ℝ) 1) : 0 ≤ recoilDensity q z := by
   have h₁ : 0 ≤ 1 + z := by linarith [hz.1]
   have h₂ : 0 ≤ 1 - z := by linarith [hz.2]
@@ -185,7 +186,7 @@ lemma recoilDensity_mass (q : Polarization) : ∫ z in (-1 : ℝ)..1, recoilDens
 
 /-- Characteristic function of the emitted photon momentum along the beam axis.
 The symmetric angular pattern leaves only the cosine part of the phase. -/
-def recoilProfile (q : Polarization) (u : ℝ) : ℝ :=
+@[expose] def recoilProfile (q : Polarization) (u : ℝ) : ℝ :=
   ∫ z in (-1 : ℝ)..1, recoilDensity q z * Real.cos (u * z)
 
 /-- At equal left and right positions the recoil phase has average one. -/
@@ -415,7 +416,7 @@ lemma sum_emissionGain_diag {I : Type*} (p : Parameters) (x : I → ℝ)
     ite_true]
 
 /-- The amplitude retained by an internal level when no photon is emitted. -/
-def noEmissionAmplitude (r : ℝ) : Level → ℝ
+@[expose] def noEmissionAmplitude (r : ℝ) : Level → ℝ
   | .inl _ => 1
   | .inr _ => r
 
@@ -608,57 +609,20 @@ private lemma kinetic_mul_add (κ s t : ℝ) (a : Entry) :
   push_cast
   ring
 
-private lemma entry_norm_sq (a : Entry) : ‖a‖ ^ 2 = ∫ x, ‖a x‖ ^ 2 := by
-  rw [InnerProductSpace.norm_sq_eq_re_inner (𝕜 := ℂ), MeasureTheory.L2.inner_def]
-  rw [← integral_re (MeasureTheory.L2.integrable_inner (𝕜 := ℂ) a a)]
-  exact integral_congr_ae (ae_of_all _ fun x =>
-    (InnerProductSpace.norm_sq_eq_re_inner (𝕜 := ℂ) (a x)).symm)
-
 private lemma kinetic_mul_strong (κ : ℝ) (a : Entry) :
     Continuous (fun t => (kineticCoefficient κ t).operator a) := by
-  apply continuous_iff_continuousAt.2
+  let ω := fun x : Coordinates => κ * ((x 0) ^ 2 - (x 1) ^ 2)
+  have hω : Measurable ω := by dsimp [ω]; fun_prop
+  apply (L2.continuous_phaseMul hω a).congr
   intro t
-  apply tendsto_iff_dist_tendsto_zero.2
-  let f := fun s x => ‖(kineticCoefficient κ s).fn x * a x -
-    (kineticCoefficient κ t).fn x * a x‖ ^ 2
-  have he (s : ℝ) :
-      (dist ((kineticCoefficient κ s).operator a) ((kineticCoefficient κ t).operator a)) ^ 2 =
-        ∫ x, f s x := by
-    rw [dist_eq_norm, entry_norm_sq]
-    apply integral_congr_ae
-    filter_upwards [Lp.coeFn_sub ((kineticCoefficient κ s).operator a)
-      ((kineticCoefficient κ t).operator a), (kineticCoefficient κ s).coe_operator a,
-      (kineticCoefficient κ t).coe_operator a] with x h₁ h₂ h₃
-    rw [h₁]
-    change ‖(kineticCoefficient κ s).operator a x - (kineticCoefficient κ t).operator a x‖ ^ 2 = _
-    rw [h₂, h₃]
-  have hD : Tendsto (fun s => ∫ x, f s x) (𝓝 t) (𝓝 0) := by
-    rw [show (0 : ℝ) = ∫ _ : Coordinates, (0 : ℝ) by simp]
-    refine tendsto_integral_filter_of_dominated_convergence
-      (μ := (volume : Measure Coordinates)) (F := f) (f := fun _ => 0)
-      (fun x => 4 * ‖a x‖ ^ 2) ?_ ?_ ?_ ?_
-    · exact Eventually.of_forall fun s =>
-        (((kineticCoefficient κ s).memLp_mul a).aestronglyMeasurable.sub
-          ((kineticCoefficient κ t).memLp_mul a).aestronglyMeasurable).norm.pow 2
-    · refine Eventually.of_forall fun s => ae_of_all _ fun x => ?_
-      have h := norm_sub_le ((kineticCoefficient κ s).fn x * a x)
-        ((kineticCoefficient κ t).fn x * a x)
-      simp only [norm_mul, kineticCoefficient, norm_phase, one_mul] at h
-      rw [Real.norm_eq_abs, abs_of_nonneg (show 0 ≤ f s x from sq_nonneg _)]
-      change ‖(kineticCoefficient κ s).fn x * a x - (kineticCoefficient κ t).fn x * a x‖ ^ 2 ≤ _
-      exact (pow_le_pow_left₀ (norm_nonneg _) h 2).trans_eq (by ring)
-    · have h : Integrable (fun x => ‖a x‖ ^ 2) := by
-        exact (show MemLp (a : Coordinates → ℂ) (2 : ℕ) volume by
-          simpa using Lp.memLp a).integrable_norm_pow (by decide)
-      exact h.const_mul 4
-    · apply ae_of_all
-      intro x
-      have hc : Continuous (fun s => f s x) := by
-        dsimp [f, kineticCoefficient, phase]
-        fun_prop
-      simpa [f] using hc.tendsto t
-  have hS := Real.continuous_sqrt.continuousAt.tendsto.comp hD
-  simpa only [Function.comp_def, ← he, Real.sqrt_sq dist_nonneg, Real.sqrt_zero] using hS
+  apply Lp.ext
+  filter_upwards [L2.phaseMul_apply_ae hω t a, (kineticCoefficient κ t).coe_operator a]
+    with x hx hy
+  rw [hx, hy]
+  simp only [kineticCoefficient, phase, smul_eq_mul, ω]
+  congr 2
+  push_cast
+  ring
 
 /-- Kinetic propagation of one kernel entry, by the unitary Fourier transform. -/
 def freeEntry (κ t : ℝ) : Entry →L[ℂ] Entry :=
