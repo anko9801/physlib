@@ -273,6 +273,7 @@ public import PhyslibAlpha.Mathematics.Analysis.LocalOperator
 public import PhyslibAlpha.Mathematics.Analysis.Normed.HolderDual
 public import PhyslibAlpha.Mathematics.Analysis.Normed.SymmetricForm
 public import PhyslibAlpha.Mathematics.Analysis.RealBounds
+public import PhyslibAlpha.Mathematics.Analysis.TangentInvariance
 public import PhyslibAlpha.Mathematics.Calculus.IntervalIntegralEstimates
 public import PhyslibAlpha.Mathematics.Calculus.IteratedFDerivBounds
 public import PhyslibAlpha.Mathematics.Calculus.ParametricIntegral
@@ -595,6 +596,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.GeneralPr
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.HilbertSchmidt
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.IdealNorm
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Kraus
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Lindblad
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Pairing
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Polar
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.RankOne

@@ -324,7 +324,7 @@ lemma tracePairing_instrument {I : Type*} [Fintype I]
 /-! ## E. Evolution and trace conservation -/
 
 /-- A bounded Hamiltonian commutator plus a gain and its anticommutator loss. -/
-def masterPerturbation (H₀ P : H →L[ℂ] H) (J : TraceClass H →L[ℂ] TraceClass H) :
+@[expose] def masterPerturbation (H₀ P : H →L[ℂ] H) (J : TraceClass H →L[ℂ] TraceClass H) :
     TraceClass H →L[ℂ] TraceClass H :=
   (-Complex.I) • (sandwich H₀ 1 - sandwich 1 H₀) + J -
     (2 : ℂ)⁻¹ • (sandwich P 1 + sandwich 1 P)

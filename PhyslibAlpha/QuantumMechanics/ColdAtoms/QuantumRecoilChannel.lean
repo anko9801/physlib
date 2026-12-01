@@ -6,7 +6,7 @@ Authors: OpenAI Codex
 module
 
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumPolarizationCooling
-public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Kraus
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Lindblad
 public import PhyslibAlpha.Mathematics.MeasureTheory.FiberAction
 public import PhyslibAlpha.Mathematics.MeasureTheory.PhaseEvolution
 public import Mathlib.Analysis.CStarAlgebra.Matrix
@@ -26,6 +26,7 @@ gives a conservative mild evolution on trace class.
 
 ## ii. Key results
 
+- `traceChannel_density` preserves positive trace-one states under the full evolution.
 - `spontaneousChannel_density` gives a positive trace-one output after spontaneous emission.
 - `exists_unique_trace_mildSolution` proves global existence, uniqueness and trace conservation
   for the full momentum-space master equation including both coherent beams.
@@ -257,19 +258,26 @@ def absorptionWave (p : Parameters) : AtomicWave →L[ℂ] AtomicWave :=
 def opticalWave (p : Parameters) : AtomicWave →L[ℂ] AtomicWave :=
   absorptionWave p + star (absorptionWave p) - (p.detuning : ℂ) • excitedWave
 
+lemma excitedWave_selfAdjoint : IsSelfAdjoint excitedWave := by
+  change star excitedWave = excitedWave
+  rw [excitedWave, ← map_star, Matrix.star_eq_conjTranspose, Matrix.diagonal_conjTranspose]
+  congr 2
+  ext a
+  simp
+
 lemma opticalWave_selfAdjoint (p : Parameters) : IsSelfAdjoint (opticalWave p) := by
-  have he : star excitedWave = excitedWave := by
-    rw [excitedWave, ← map_star, Matrix.star_eq_conjTranspose, Matrix.diagonal_conjTranspose]
-    congr 2
-    ext a
-    simp
   have hd : IsSelfAdjoint (p.detuning : ℂ) := Complex.conj_ofReal _
   exact (IsSelfAdjoint.add_star_self (absorptionWave p)).sub
-    (hd.smul (show IsSelfAdjoint _ from he))
+    (hd.smul excitedWave_selfAdjoint)
 
 /-- The photon gain including its physical rate. -/
 def photonGain (p : Parameters) : TraceClass AtomicWave →L[ℂ] TraceClass AtomicWave :=
   ((p.decay : ℝ) : ℂ) • ∑ q : Polarization, recoilChannel q p.waveNumber ∘L kraus (lowerWave q)
+
+lemma photonGain_cp (p : Parameters) : IsCompletelyPositive (photonGain p) :=
+  (isCompletelyPositive_sum _ fun q =>
+    (recoilChannel_cp q p.waveNumber).comp (isCompletelyPositive_kraus (lowerWave q))).smul_ofReal
+      p.decay.2
 
 lemma photonGain_trace (p : Parameters) (T : TraceClass AtomicWave) :
     tracePairing 1 (photonGain p T) = tracePairing (((p.decay : ℝ) : ℂ) • excitedWave) T := by
@@ -294,6 +302,14 @@ lemma atomicPerturbation_trace (p : Parameters) (T : TraceClass AtomicWave) :
 /-- Kinetic dispersion in angular wave number. The kernel model uses the Fourier convention
 with spatial phase `2 π ξ x`, so its Fourier coordinate is angular wave number divided by `2 π`. -/
 def kineticDispersion (p : Parameters) (u : ℝ) : ℝ := p.kinetic * (u / (2 * Real.pi)) ^ 2
+
+/-- At the two angular wave numbers of a density kernel, the one-particle energy difference
+is exactly its kinetic symbol. The right wave number changes sign under conjugation. -/
+lemma kineticDispersion_sub (p : Parameters) (ξ : Coordinates) :
+    kineticDispersion p (2 * Real.pi * ξ 0) - kineticDispersion p (-(2 * Real.pi * ξ 1)) =
+      kernelDispersion p.kinetic ξ := by
+  simp [kineticDispersion, kernelDispersion, neg_div, mul_div_cancel_left₀, Real.pi_ne_zero]
+  ring
 
 lemma measurable_dispersion (p : Parameters) : Measurable (kineticDispersion p) := by
   unfold kineticDispersion
@@ -326,5 +342,44 @@ lemma exists_unique_trace_mildSolution (p : Parameters) (T : TraceClass AtomicWa
     fun _ hw => IsometricEvolution.eqOn_orbit hw, fun t ht => ?_⟩
   rw [← tracePairing_one_eq_trace, ← tracePairing_one_eq_trace]
   exact tracePairing_conjugationOrbit _ _ _ _ _ _ (atomicPerturbation_trace p) T ht
+
+/-- The full channel at time `t`, acting on momentum-space trace-class operators. -/
+@[expose] def traceChannel (p : Parameters) (t : ℝ≥0) :
+    TraceClass AtomicWave →L[ℂ] TraceClass AtomicWave :=
+  conjugationPropagator (L2.phaseMul volume (measurable_dispersion p))
+    (L2.norm_phaseMul_apply _) (L2.phaseMul_zero _) (L2.phaseMul_add _)
+    (L2.continuous_phaseMul _) (atomicPerturbation p) t
+
+@[simp] lemma traceChannel_apply (p : Parameters) (t : ℝ≥0) (T : TraceClass AtomicWave) :
+    traceChannel p t T = (traceDynamics p).orbit T t := by
+  exact conjugationPropagator_apply _ _ _ _ _ _ _ _
+
+@[simp] lemma traceChannel_zero (p : Parameters) :
+    traceChannel p 0 = ContinuousLinearMap.id ℂ _ := by ext T : 1; simp
+
+lemma traceChannel_add (p : Parameters) (s t : ℝ≥0) :
+    traceChannel p (s + t) = traceChannel p s ∘L traceChannel p t := by
+  ext T : 1
+  simpa [add_comm s t] using (traceDynamics p).orbit_add T t.2 s.2
+
+lemma continuous_traceChannel_apply (p : Parameters) (T : TraceClass AtomicWave) :
+    Continuous (fun t : ℝ≥0 => traceChannel p t T) :=
+  (traceDynamics p).continuous_propagator_apply T
+
+/-- Complete positivity and trace conservation of the full free-space recoil semigroup. -/
+lemma traceChannel_cp_trace (p : Parameters) (t : ℝ≥0) :
+    IsCompletelyPositive (traceChannel p t) ∧ ∀ T : TraceClass AtomicWave,
+      tracePairing 1 (traceChannel p t T) = tracePairing 1 T := by
+  have hγ : IsSelfAdjoint ((p.decay : ℝ) : ℂ) := Complex.conj_ofReal _
+  exact ⟨isCompletelyPositive_masterPropagator _ _ _ _ _ _ _ (opticalWave_selfAdjoint p)
+    (hγ.smul excitedWave_selfAdjoint) _ (photonGain_cp p) t, fun T =>
+      tracePairing_conjugationOrbit _ _ _ _ _ _ (atomicPerturbation_trace p) T t.2⟩
+
+/-- Every initial density operator remains a density operator under the full master equation. -/
+lemma traceChannel_density (p : Parameters) (t : ℝ≥0) {T : TraceClass AtomicWave}
+    (hT : 0 ≤ T.1) (h₁ : trace T.1 T.2 = 1) :
+    0 ≤ (traceChannel p t T).1 ∧ trace (traceChannel p t T).1 (traceChannel p t T).2 = 1 := by
+  obtain ⟨hc, ht⟩ := traceChannel_cp_trace p t
+  exact ⟨hc.nonneg hT, by rw [← tracePairing_one_eq_trace, ht, tracePairing_one_eq_trace, h₁]⟩
 
 end ColdAtoms.QuantumPolarizationCooling

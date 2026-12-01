@@ -77,43 +77,19 @@ private structure Coefficient where
   /-- The bound holds over all positions. -/
   norm_le : ∀ x, ‖fn x‖ ≤ bound
 
-private lemma Coefficient.memLp_mul (m : Coefficient) (a : Entry) :
-    MemLp (fun x => m.fn x * a x) 2 volume :=
-  (Lp.memLp a).of_le_mul (c := (m.bound : ℝ))
-    (m.measurable.aestronglyMeasurable.mul (Lp.aestronglyMeasurable a))
-    (ae_of_all _ fun x => by rw [norm_mul]; gcongr; exact m.norm_le x)
+private lemma Coefficient.memLp_top (m : Coefficient) : MemLp m.fn ⊤ volume :=
+  memLp_top_of_bound m.measurable.aestronglyMeasurable m.bound (ae_of_all _ m.norm_le)
 
 /-- Multiplication by a bounded coefficient as a continuous linear map. -/
 private def Coefficient.operator (m : Coefficient) : Entry →L[ℂ] Entry :=
-  LinearMap.mkContinuous
-    { toFun := fun a => (m.memLp_mul a).toLp _
-      map_add' := fun a b => by
-        apply Lp.ext
-        filter_upwards [(m.memLp_mul (a + b)).coeFn_toLp, (m.memLp_mul a).coeFn_toLp,
-          (m.memLp_mul b).coeFn_toLp, Lp.coeFn_add a b,
-          Lp.coeFn_add ((m.memLp_mul a).toLp _) ((m.memLp_mul b).toLp _)] with x h₁ h₂ h₃ h₄ h₅
-        rw [h₁, h₄, h₅]
-        change m.fn x * (a x + b x) = _ + _
-        rw [h₂, h₃, mul_add]
-      map_smul' := fun c a => by
-        apply Lp.ext
-        filter_upwards [(m.memLp_mul (c • a)).coeFn_toLp, (m.memLp_mul a).coeFn_toLp,
-          Lp.coeFn_smul c a, Lp.coeFn_smul c ((m.memLp_mul a).toLp _)] with x h₁ h₂ h₃ h₄
-        simp only [RingHom.id_apply]
-        rw [h₁, h₃, h₄]
-        change m.fn x * (c * a x) = c * _
-        rw [h₂, mul_left_comm] }
-    m.bound fun a => by
-      apply Lp.norm_le_mul_norm_of_ae_le_mul
-      filter_upwards [(m.memLp_mul a).coeFn_toLp] with x hx
-      change ‖((m.memLp_mul a).toLp _) x‖ ≤ (m.bound : ℝ) * ‖a x‖
-      rw [hx, norm_mul]
-      gcongr
-      exact m.norm_le x
+  (ContinuousLinearMap.lsmul ℂ ℂ (E := ℂ)).holderL volume ⊤ 2 2 (m.memLp_top.toLp _)
 
 private lemma Coefficient.coe_operator (m : Coefficient) (a : Entry) :
-    ⇑(m.operator a) =ᵐ[volume] fun x => m.fn x * a x :=
-  (m.memLp_mul a).coeFn_toLp
+    ⇑(m.operator a) =ᵐ[volume] fun x => m.fn x * a x := by
+  have h := (ContinuousLinearMap.lsmul ℂ ℂ (E := ℂ)).coeFn_holder (r := 2)
+    (m.memLp_top.toLp _) a
+  filter_upwards [h, m.memLp_top.coeFn_toLp] with x hx hm
+  exact hx.trans (congrArg (· * a x) hm)
 
 /-! ## B. Optical coupling and spontaneous emission -/
 
@@ -568,80 +544,40 @@ lemma generator_apply_ae (p : Parameters) (ρ : State) (a b : Level) :
 
 /-! ## C. Kinetic evolution -/
 
-/-- The kinetic phase in Fourier coordinates for the commutator with the free Hamiltonian. -/
-private def kineticCoefficient (κ t : ℝ) : Coefficient where
-  fn x := phase (-t * κ * ((x 0) ^ 2 - (x 1) ^ 2))
-  measurable := by
-    have h (i : Fin 2) := PiLp.continuous_apply 2 (fun _ : Fin 2 => ℝ) i
-    apply Continuous.measurable
-    unfold phase
-    fun_prop
-  bound := 1
-  norm_le x := (norm_phase _).le
+/-- The kinetic energy difference of a Fourier-transformed density kernel. -/
+@[expose] def kernelDispersion (κ : ℝ) (ξ : Coordinates) : ℝ := κ * ((ξ 0) ^ 2 - (ξ 1) ^ 2)
 
-private lemma kinetic_mul_norm (κ t : ℝ) (a : Entry) :
-    ‖(kineticCoefficient κ t).operator a‖ = ‖a‖ := by
-  have heq : ∀ᵐ x ∂(volume : Measure Coordinates),
-      ‖(kineticCoefficient κ t).operator a x‖ = ‖a x‖ := by
-    filter_upwards [(kineticCoefficient κ t).coe_operator a] with x hx
-    rw [hx, norm_mul]
-    simp only [kineticCoefficient, norm_phase, one_mul]
-  exact le_antisymm (Lp.norm_le_norm_of_ae_le (heq.mono fun _ h => h.le))
-    (Lp.norm_le_norm_of_ae_le (heq.mono fun _ h => h.ge))
-
-private lemma kinetic_mul_zero (κ : ℝ) (a : Entry) :
-    (kineticCoefficient κ 0).operator a = a := by
-  apply Lp.ext
-  filter_upwards [(kineticCoefficient κ 0).coe_operator a] with x hx
-  simpa [kineticCoefficient, phase] using hx
-
-private lemma kinetic_mul_add (κ s t : ℝ) (a : Entry) :
-    (kineticCoefficient κ s).operator ((kineticCoefficient κ t).operator a) =
-      (kineticCoefficient κ (s + t)).operator a := by
-  apply Lp.ext
-  filter_upwards [(kineticCoefficient κ s).coe_operator ((kineticCoefficient κ t).operator a),
-    (kineticCoefficient κ t).coe_operator a, (kineticCoefficient κ (s + t)).coe_operator a]
-    with x h₁ h₂ h₃
-  rw [h₁, h₂, h₃, ← mul_assoc]
-  congr 1
-  simp only [kineticCoefficient, phase, ← Complex.exp_add]
-  congr 1
-  push_cast
-  ring
-
-private lemma kinetic_mul_strong (κ : ℝ) (a : Entry) :
-    Continuous (fun t => (kineticCoefficient κ t).operator a) := by
-  let ω := fun x : Coordinates => κ * ((x 0) ^ 2 - (x 1) ^ 2)
-  have hω : Measurable ω := by dsimp [ω]; fun_prop
-  apply (L2.continuous_phaseMul hω a).congr
-  intro t
-  apply Lp.ext
-  filter_upwards [L2.phaseMul_apply_ae hω t a, (kineticCoefficient κ t).coe_operator a]
-    with x hx hy
-  rw [hx, hy]
-  simp only [kineticCoefficient, phase, smul_eq_mul, ω]
-  congr 2
-  push_cast
-  ring
+private lemma measurable_kernelDispersion (κ : ℝ) : Measurable (kernelDispersion κ) := by
+  unfold kernelDispersion
+  fun_prop
 
 /-- Kinetic propagation of one kernel entry, by the unitary Fourier transform. -/
 def freeEntry (κ t : ℝ) : Entry →L[ℂ] Entry :=
   (Lp.fourierTransformₗᵢ Coordinates ℂ).symm.toContinuousLinearEquiv.toContinuousLinearMap ∘L
-    (kineticCoefficient κ t).operator ∘L
+    L2.phaseMul volume (measurable_kernelDispersion κ) t ∘L
     (Lp.fourierTransformₗᵢ Coordinates ℂ).toContinuousLinearEquiv.toContinuousLinearMap
 
+/-- In the Fourier representation the kinetic action multiplies each density-kernel entry
+by the phase for the difference of the two kinetic energies. -/
+lemma fourier_freeEntry_apply_ae (κ t : ℝ) (a : Entry) :
+    ⇑(Lp.fourierTransformₗᵢ Coordinates ℂ (freeEntry κ t a)) =ᵐ[volume] fun ξ =>
+      Complex.exp (-Complex.I * (t * kernelDispersion κ ξ)) *
+        (Lp.fourierTransformₗᵢ Coordinates ℂ a) ξ := by
+  simpa [freeEntry] using L2.phaseMul_apply_ae (measurable_kernelDispersion κ) t
+    (Lp.fourierTransformₗᵢ Coordinates ℂ a)
+
 private lemma freeEntry_strong (κ : ℝ) (a : Entry) : Continuous (fun t => freeEntry κ t a) :=
-  (Lp.fourierTransformₗᵢ Coordinates ℂ).symm.continuous.comp (kinetic_mul_strong κ _)
+  (Lp.fourierTransformₗᵢ Coordinates ℂ).symm.continuous.comp (L2.continuous_phaseMul _ _)
 
 private lemma freeEntry_norm (κ t : ℝ) (a : Entry) : ‖freeEntry κ t a‖ = ‖a‖ := by
-  simp [freeEntry, kinetic_mul_norm]
+  simp [freeEntry, L2.norm_phaseMul_apply]
 
 private lemma freeEntry_zero (κ : ℝ) (a : Entry) : freeEntry κ 0 a = a := by
-  simp [freeEntry, kinetic_mul_zero]
+  simp [freeEntry]
 
 private lemma freeEntry_add (κ s t : ℝ) (a : Entry) :
     freeEntry κ s (freeEntry κ t a) = freeEntry κ (s + t) a := by
-  simp [freeEntry, kinetic_mul_add]
+  simp [freeEntry, L2.phaseMul_add]
 
 /-- The bounded free propagator on all entries of a quantum state kernel. -/
 def free (κ t : ℝ) : State →L[ℂ] State :=

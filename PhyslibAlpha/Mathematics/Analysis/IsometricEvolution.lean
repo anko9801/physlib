@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.ODE.ExistUnique
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Analysis.ODE.Gronwall
+public import PhyslibAlpha.Mathematics.Analysis.TangentInvariance
 import Mathlib.Tactic.Ring
 
 /-!
@@ -30,6 +30,7 @@ equation with a uniform Lipschitz bound. Its solutions give global forward mild 
 
 - A. Existence and uniqueness
 - B. Time translation and intertwining
+- C. Closed invariant sets
 
 ## iv. References
 
@@ -548,6 +549,97 @@ lemma norm_propagator_le (p : IsometricEvolution E) (t : ℝ≥0) :
     ‖p.propagator t‖ ≤ Real.exp (‖p.generator‖ * t) :=
   ContinuousLinearMap.opNorm_le_bound _ (Real.exp_pos _).le fun a => by
     simpa [mul_comm] using (p.isMildOn_orbit a).norm_le t.2
+
+
+/-! ## C. Closed invariant sets -/
+
+omit [CompleteSpace E] in
+private lemma norm_quadratic_step_le {D Q : E →L[ℝ] E} {M N h : ℝ}
+    (hd : ∀ x, ‖D x‖ ≤ M * ‖x‖) (hq : ∀ x, ‖Q x‖ ≤ N * ‖x‖) (hN : 0 ≤ N)
+    (hh : 0 ≤ h) (h₁ : h ≤ 1) (x : E) :
+    ‖x + h • D x + h ^ 2 • Q x‖ ≤ (1 + h * (M + N)) * ‖x‖ := by
+  have he := norm_add_le (x + h • D x) (h ^ 2 • Q x)
+  have hj := norm_add_le x (h • D x)
+  simp only [norm_smul, Real.norm_eq_abs, abs_of_nonneg hh, abs_of_nonneg (sq_nonneg h)] at he hj
+  have h₃ := mul_le_mul_of_nonneg_right (show h ^ 2 ≤ h by nlinarith)
+    (mul_nonneg hN (norm_nonneg x))
+  linarith only [he, hj, h₃, mul_le_mul_of_nonneg_left (hd x) hh,
+    mul_le_mul_of_nonneg_left (hq x) (sq_nonneg h)]
+
+/-- A quadratic correction to the explicit Euler step suffices to certify invariance under
+a bounded perturbation of a strongly continuous isometric group. -/
+lemma orbit_mem_of_quadratic_step (p : IsometricEvolution E) {K : Set E} (hK : IsClosed K)
+    (hf : ∀ t, MapsTo (p.free t) K K) (Q : E →L[ℝ] E)
+    (hq : ∀ h : ℝ, 0 ≤ h → MapsTo (fun x => x + h • p.generator x + h ^ 2 • Q x) K K)
+    {a : E} (ha : a ∈ K) {T : ℝ} (hT : 0 ≤ T) : p.orbit a T ∈ K := by
+  let v := fun r => p.free (-r) (p.orbit a r)
+  have hu := p.isMildOn_orbit a
+  have hc := picard_of_mild (fun r hr _ hx => (le_min le_rfl hr).trans hx.1) hu
+  have hv : PicardOn p a (Icc 0 T) v :=
+    PicardOn.mono (show PicardOn p a (Ici 0) v from hc) Icc_subset_Ici_self
+  let B := fun r => p.free (-r) ∘L Q ∘L p.free r
+  let step := fun r s => ContinuousLinearMap.id ℝ E + (s - r) • rotating p r + (s - r)^2 • B r
+  have hstep (r s : ℝ) (x : E) : step r s x =
+      x + (s - r) • rotating p r x + (s - r)^2 • B r x := rfl
+  have hvK : v T ∈ K := by
+    apply mem_of_tangent_steps hK (L := ‖p.generator‖ + ‖Q‖) (by positivity) hv.1
+      (by simpa [v, p.free_zero] using ha) (fun r s => step r s)
+      (by intro r _; simp [hstep])
+    · intro r hr
+      have hv' := (rightDeriv_of_Icc hr (picard_deriv ⟨le_rfl, hT⟩ hv.1 hv.2 r
+        (Ico_subset_Icc_self hr))).mono Ioi_subset_Ici_self
+      have hh := (hasDerivAt_id r).sub_const r
+      have hd := ((hasDerivAt_const r (v r)).add (hh.smul_const (rotating p r (v r)))).add
+        ((hh.pow 2).smul_const (B r (v r)))
+      simpa [hstep, Pi.sub_def, Pi.add_def] using hv'.sub hd.hasDerivWithinAt
+    · intro r _
+      have hnear := (eventually_lt_nhds (show r < r + 1 by linarith)).filter_mono
+        (nhdsWithin_le_nhds (s := Ioi r))
+      filter_upwards [self_mem_nhdsWithin, hnear] with s hs hs'
+      have hh : 0 ≤ s - r := sub_nonneg.mpr (le_of_lt hs)
+      have hh' : s - r ≤ 1 := by linarith
+      constructor
+      · intro x hx
+        have hm := hf (-r) (hq (s - r) hh (hf r hx))
+        simpa [hstep, rotating, B, map_add, map_smul, p.free_add, p.free_zero] using hm
+      · intro x y
+        rw [dist_eq_norm, dist_eq_norm, ← map_sub, hstep]
+        exact norm_quadratic_step_le (norm_rotating_le p r)
+          (fun z => by simpa [B, p.free_norm] using Q.le_opNorm (p.free r z)) (norm_nonneg Q)
+          hh hh' (x - y)
+    · exact ⟨hT, le_rfl⟩
+  simpa [v, p.free_add, p.free_zero] using hf T hvK
+
+/-- Independent copies of an evolution indexed by a finite type, with the supremum norm. -/
+@[expose] def pi (p : IsometricEvolution E) (ι : Type*) [Fintype ι] :
+    IsometricEvolution (ι → E) where
+  free t := ContinuousLinearMap.pi fun i => p.free t ∘L ContinuousLinearMap.proj i
+  generator := ContinuousLinearMap.pi fun i => p.generator ∘L ContinuousLinearMap.proj i
+  free_norm t x := by
+    apply le_antisymm
+    · exact (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i => by
+        simpa [p.free_norm] using norm_le_pi_norm x i
+    · apply (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2
+      intro i
+      simpa [p.free_norm] using
+        norm_le_pi_norm (fun j => p.free t (x j)) i
+  free_zero x := funext fun i => p.free_zero (x i)
+  free_add s t x := funext fun i => p.free_add s t (x i)
+  free_joint := continuous_pi fun i => p.free_joint.comp
+    (continuous_fst.prodMk ((continuous_apply i).comp continuous_snd))
+
+omit [CompleteSpace E] in
+@[simp] lemma pi_free_apply (p : IsometricEvolution E) {ι : Type*} [Fintype ι]
+    (t : ℝ) (x : ι → E) (i : ι) : (p.pi ι).free t x i = p.free t (x i) := rfl
+
+omit [CompleteSpace E] in
+@[simp] lemma pi_generator_apply (p : IsometricEvolution E) {ι : Type*} [Fintype ι]
+    (x : ι → E) (i : ι) : (p.pi ι).generator x i = p.generator (x i) := rfl
+
+lemma pi_orbit_apply (p : IsometricEvolution E) {ι : Type*} [Fintype ι] (x : ι → E)
+    {t : ℝ} (ht : 0 ≤ t) (i : ι) : (p.pi ι).orbit x t i = p.orbit (x i) t :=
+  map_orbit (p := p.pi ι) (q := p) (ContinuousLinearMap.proj i)
+    (fun _ _ => rfl) (fun _ => rfl) ht
 
 
 end IsometricEvolution
