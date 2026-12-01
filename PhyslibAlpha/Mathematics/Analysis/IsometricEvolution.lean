@@ -6,6 +6,7 @@ Authors: OpenAI Codex
 module
 
 public import Mathlib.Analysis.ODE.ExistUnique
+public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import PhyslibAlpha.Mathematics.Analysis.TangentInvariance
 import Mathlib.Tactic.Ring
@@ -457,6 +458,34 @@ lemma IsMildOn.norm_le (hu : p.IsMildOn a (Ici 0) u) {t : ℝ} (ht : 0 ≤ t) :
     (le_of_eq (congrArg norm hinit))
     (fun r _ => (norm_rotating_le p r (v r)).trans_eq (add_zero _).symm) t hend
   simpa [v, p.free_norm, gronwallBound_ε0] using hb
+
+/-- A skew perturbation preserves the Hilbert norm of every mild trajectory, including
+initial data outside the operator domain of the free generator. -/
+lemma IsMildOn.norm_eq_of_skew {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
+    [CompleteSpace G] {q : IsometricEvolution G} {b : G} {w : ℝ → G}
+    (hw : q.IsMildOn b (Ici 0) w) (hskew : ∀ x, inner ℝ x (q.generator x) = 0)
+    {t : ℝ} (ht : 0 ≤ t) : ‖w t‖ = ‖b‖ := by
+  let v := fun r => q.free (-r) (w r)
+  have hz : (0 : ℝ) ∈ Icc 0 t := ⟨le_rfl, ht⟩
+  have hv : PicardOn q b (Icc 0 t) v := PicardOn.mono
+    (picard_of_mild (fun r hr _ hx => (le_min le_rfl hr).trans hx.1) hw) Icc_subset_Ici_self
+  have hinit : v 0 = b := by simpa using hv.2 0 hz
+  have hinner (s : ℝ) (x y : G) : inner ℝ (q.free s x) (q.free s y) = inner ℝ x y :=
+    (show G →ₗᵢ[ℝ] G from ⟨(q.free s).toLinearMap, q.free_norm s⟩).inner_map_map x y
+  have hd (r : ℝ) (hr : r ∈ Ioo 0 t) :
+      HasDerivWithinAt (fun s => ‖v s‖ ^ 2) 0 (Ioi r) r := by
+    have h := (picard_deriv hz hv.1 hv.2 r (Ioo_subset_Icc_self hr)).hasDerivAt
+      (Icc_mem_nhds hr.1 hr.2)
+    apply h.norm_sq.hasDerivWithinAt.congr_deriv
+    change 2 * inner ℝ (q.free (-r) (w r))
+      (q.free (-r) (q.generator (q.free r (q.free (-r) (w r))))) = 0
+    rw [hinner, q.free_add, add_neg_cancel, q.free_zero, hskew, mul_zero]
+  have he := intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le ht
+    (hv.1.norm.pow 2) hd intervalIntegrable_const
+  simp only [Pi.pow_apply, intervalIntegral.integral_zero] at he
+  rw [hinit] at he
+  simp only [v, q.free_norm] at he
+  nlinarith [norm_nonneg (w t), norm_nonneg b]
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 

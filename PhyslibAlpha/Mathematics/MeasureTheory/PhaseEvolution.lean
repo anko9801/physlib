@@ -59,16 +59,23 @@ private lemma memLp_wavePhase (hω : Measurable ω) (t : ℝ) :
     fun_prop
   · exact ae_of_all _ fun x => (norm_wavePhase t x).le
 
+/-- Pointwise multiplication on L² by an essentially bounded complex coefficient. -/
+def scalarMultiplier {a : X → ℂ} (ha : MemLp a ⊤ μ) : Lp E 2 μ →L[ℂ] Lp E 2 μ :=
+  (ContinuousLinearMap.lsmul ℂ ℂ (E := E)).holderL μ ⊤ 2 2 (ha.toLp a)
+
+lemma scalarMultiplier_apply_ae {a : X → ℂ} (ha : MemLp a ⊤ μ) (f : Lp E 2 μ) :
+    ⇑(scalarMultiplier ha f) =ᵐ[μ] fun x => a x • f x := by
+  have h := (ContinuousLinearMap.lsmul ℂ ℂ (E := E)).coeFn_holder (r := 2) (ha.toLp a) f
+  filter_upwards [h, ha.coeFn_toLp] with x hx ha'
+  exact hx.trans (congrArg (· • f x) ha')
+
 /-- The free propagator for an arbitrary measurable real dispersion. -/
 def phaseMul (μ : Measure X) (hω : Measurable ω) (t : ℝ) : Lp E 2 μ →L[ℂ] Lp E 2 μ :=
-  (ContinuousLinearMap.lsmul ℂ ℂ (E := E)).holderL μ ⊤ 2 2 ((memLp_wavePhase hω t).toLp _)
+  scalarMultiplier (memLp_wavePhase hω t)
 
 lemma phaseMul_apply_ae (hω : Measurable ω) (t : ℝ) (v : Lp E 2 μ) :
     ⇑(phaseMul μ hω t v) =ᵐ[μ] fun x => Complex.exp (-Complex.I * (t * ω x)) • v x := by
-  have h := (ContinuousLinearMap.lsmul ℂ ℂ (E := E)).coeFn_holder (r := 2)
-    ((memLp_wavePhase hω t (μ := μ)).toLp _) v
-  filter_upwards [h, (memLp_wavePhase hω t (μ := μ)).coeFn_toLp] with x hx hphase
-  exact hx.trans (congrArg (· • v x) hphase)
+  exact scalarMultiplier_apply_ae _ _
 
 lemma norm_phaseMul_apply (hω : Measurable ω) (t : ℝ) (v : Lp E 2 μ) :
     ‖phaseMul μ hω t v‖ = ‖v‖ := by
@@ -97,7 +104,7 @@ lemma phaseMul_add (hω : Measurable ω) (s t : ℝ) :
   push_cast
   ring
 
-private lemma norm_sq_eq_integral (v : Lp E 2 μ) : ‖v‖ ^ 2 = ∫ x, ‖v x‖ ^ 2 ∂μ := by
+lemma norm_sq_eq_integral (v : Lp E 2 μ) : ‖v‖ ^ 2 = ∫ x, ‖v x‖ ^ 2 ∂μ := by
   rw [InnerProductSpace.norm_sq_eq_re_inner (𝕜 := ℂ), inner_def]
   rw [← integral_re (integrable_inner (𝕜 := ℂ) v v)]
   exact integral_congr_ae (ae_of_all _ fun x =>

@@ -887,6 +887,8 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskii
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskiiScaling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeProduct
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeUniqueness
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MicroscopicCollision
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MicroscopicHamiltonian
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.OpticalLattice
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumKernelRepresentation
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumOpticalKernel
