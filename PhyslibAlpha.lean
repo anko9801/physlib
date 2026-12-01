@@ -271,6 +271,7 @@ public import PhyslibAlpha.Mathematics.AlgebraRepresentation
 public import PhyslibAlpha.Mathematics.Analysis.AnalyticEvolution
 public import PhyslibAlpha.Mathematics.Analysis.AnalyticKernel
 public import PhyslibAlpha.Mathematics.Analysis.AnalyticRotationAxis
+public import PhyslibAlpha.Mathematics.Analysis.BirmanSchwinger
 public import PhyslibAlpha.Mathematics.Analysis.CompactPhaseRecurrence
 public import PhyslibAlpha.Mathematics.Analysis.DiagonalSpectrum
 public import PhyslibAlpha.Mathematics.Analysis.FredholmSequence
@@ -879,7 +880,9 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarZeemanFlow
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DopplerCooling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.Efimov
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.EfimovContact
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.EfimovPairKernel
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.EfimovRadial
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.EfimovThreeBody
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.EfimovWall
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.Evaporation
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.FeshbachResonance
