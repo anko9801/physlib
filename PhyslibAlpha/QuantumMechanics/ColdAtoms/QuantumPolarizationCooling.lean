@@ -6,8 +6,10 @@ Authors: OpenAI Codex
 module
 
 public import Mathlib.Analysis.Fourier.LpSpace
-public import Mathlib.Analysis.ODE.ExistUnique
+public import PhyslibAlpha.Mathematics.Analysis.IsometricEvolution
+public import PhyslibAlpha.Mathematics.MeasureTheory.PositiveKernel
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import PhyslibAlpha.Mathematics.TauCeti.LinearAlgebra.Matrix.PosSemidef
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
@@ -27,7 +29,9 @@ equal to one. Density kernels are treated in the Hilbert–Schmidt class.
 
 ## ii. Key results
 
-- `recoilDensity_mass` normalizes the projected dipole emission patterns.
+- `emissionGain_posSemidef` proves positivity of the continuum gain on kernels.
+- `sum_emissionStep_diag` proves local population balance for a normalized emission update.
+- `propagator_add` gives the semigroup law on square-integrable kernels.
 - `exists_unique_mildSolution` proves global forward existence and uniqueness in the
   Hilbert–Schmidt class for the continuous-recoil master equation.
 
@@ -188,6 +192,43 @@ def recoilProfile (q : Polarization) (u : ℝ) : ℝ :=
 @[simp] lemma recoilProfile_zero (q : Polarization) : recoilProfile q 0 = 1 := by
   simpa [recoilProfile] using recoilDensity_mass q
 
+open scoped ComplexOrder in
+/-- The recoil characteristic function is a positive semidefinite kernel for every family
+of real position labels, including families with coincident positions. -/
+lemma recoilProfile_posSemidef {I : Type*} (q : Polarization) (x : I → ℝ) :
+    Matrix.PosSemidef (fun i j => (recoilProfile q (x i - x j) : ℂ)) := by
+  let K : ℝ → Matrix I I ℂ := fun z i j =>
+    ((recoilDensity q z * Real.cos ((x i - x j) * z) : ℝ) : ℂ)
+  let μ := (volume : Measure ℝ).restrict (Ioc (-1 : ℝ) 1)
+  have hi (i j : I) : Integrable (fun z => K z i j) μ := by
+    apply ContinuousOn.integrableOn_Icc _ |>.mono_set Ioc_subset_Icc_self
+    exact (Complex.continuous_ofReal.comp ((continuous_recoilDensity q).mul
+      (Real.continuous_cos.comp (continuous_const.mul continuous_id)))).continuousOn
+  have hp : ∀ᵐ z ∂μ, (K z).PosSemidef := by
+    filter_upwards [ae_restrict_mem (μ := volume) (s := Ioc (-1 : ℝ) 1) measurableSet_Ioc]
+      with z hz
+    let c := fun i => (Real.cos (x i * z) : ℂ)
+    let s := fun i => (Real.sin (x i * z) : ℂ)
+    have h := ((TauCeti.posSemidef_rankOne c).add
+      (TauCeti.posSemidef_rankOne s)).smul (recoilDensity_nonneg q ⟨hz.1.le, hz.2⟩)
+    convert h using 1
+    ext i j
+    change ((recoilDensity q z * Real.cos ((x i - x j) * z) : ℝ) : ℂ) =
+      (recoilDensity q z) • (star (c i) * c j + star (s i) * s j)
+    simp only [sub_mul, Real.cos_sub, Complex.ofReal_mul, Complex.ofReal_add,
+      Complex.real_smul, c, s, Complex.star_def, Complex.conj_ofReal]
+  have heq (i j : I) : (recoilProfile q (x i - x j) : ℂ) = ∫ z, K z i j ∂μ := by
+    simp only [K, μ, recoilProfile, intervalIntegral.integral_of_le (by norm_num : (-1 : ℝ) ≤ 1),
+      integral_complex_ofReal]
+  simpa only [heq] using Matrix.PosSemidef.integral_kernel hi hp
+
+open scoped ComplexOrder in
+/-- Recoil preserves positive kernels after adjoining arbitrary spectator indices. -/
+lemma recoilProfile_schur_posSemidef {I : Type*} (q : Polarization) (x : I → ℝ)
+    {K : Matrix I I ℂ} (hK : K.PosSemidef) :
+    Matrix.PosSemidef (fun i j => (recoilProfile q (x i - x j) : ℂ) * K i j) :=
+  (recoilProfile_posSemidef q x).hadamard hK
+
 private lemma abs_recoilProfile_le (q : Polarization) (u : ℝ) : |recoilProfile q u| ≤ 1 := by
   have hle : (-1 : ℝ) ≤ 1 := by norm_num
   have hc : Continuous (fun z : ℝ => recoilDensity q z * Real.cos (u * z)) :=
@@ -306,14 +347,136 @@ lemma lowering_complete (c d : Level) :
         norm_num [Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_three, excited, lowering,
           dipole, ← sq, Real.sq_sqrt] <;> norm_num [div_pow, Real.sq_sqrt]
 
+/-- The gain from spontaneous emission on a position kernel, including internal transitions.
+The labels may include arbitrary spectator degrees of freedom through the position map. -/
+def emissionGain {I : Type*} (p : Parameters) (x : I → ℝ)
+    (K : Matrix (I × Level) (I × Level) ℂ) : Matrix (I × Level) (I × Level) ℂ := fun i j =>
+  (p.decay : ℝ) • ∑ q : Polarization,
+    (recoilProfile q (p.waveNumber * (x j.1 - x i.1)) : ℂ) *
+      ∑ c : Level, ∑ d : Level, (lowering q i.2 c : ℂ) * (lowering q j.2 d : ℂ) *
+        K (i.1, c) (j.1, d)
+
+open scoped ComplexOrder in
+/-- The full continuous-recoil gain preserves positive kernels for any spectator system. -/
+lemma emissionGain_posSemidef {I : Type*} (p : Parameters) (x : I → ℝ)
+    {K : Matrix (I × Level) (I × Level) ℂ} (hK : K.PosSemidef) :
+    (emissionGain p x K).PosSemidef := by
+  let A (q : Polarization) : Matrix (I × Level) (I × Level) ℂ := fun i j =>
+    (recoilProfile q (p.waveNumber * (x j.1 - x i.1)) : ℂ) *
+      ∑ c : Level, ∑ d : Level, (lowering q i.2 c : ℂ) * (lowering q j.2 d : ℂ) *
+        K (i.1, c) (j.1, d)
+  have hA (q : Polarization) : (A q).PosSemidef := by
+    have h := recoilProfile_schur_posSemidef q (fun i : I × Level => -(p.waveNumber * x i.1))
+      (hK.kernel_congruence (fun (i : I × Level) c => (i.1, c))
+        (fun (i : I × Level) c => (lowering q i.2 c : ℂ)))
+    simpa only [A, mul_sub, neg_sub_neg, Complex.star_def, Complex.conj_ofReal] using h
+  have he : emissionGain p x K = (p.decay : ℝ) • ∑ q, A q := by
+    ext i j
+    change (p.decay : ℝ) • (∑ q, A q i j) = (p.decay : ℝ) • ((∑ q, A q) i j)
+    rw [Matrix.sum_apply]
+  rw [he]
+  exact (Matrix.posSemidef_sum _ (fun q _ => hA q)).smul p.decay.2
+
+
+/-- The matrix-unit coefficient of spontaneous emission between two positions. -/
+def emissionCoefficient (p : Parameters) (z w : ℝ) (a b c d : Level) : ℂ :=
+  Complex.ofReal ((p.decay : ℝ) * ∑ q : Polarization,
+    lowering q a c * lowering q b d * recoilProfile q (p.waveNumber * (w - z)))
+
+/-- The positive gain acts through precisely the spontaneous-emission matrix units
+of the free-space master equation. -/
+lemma emissionGain_apply {I : Type*} (p : Parameters) (x : I → ℝ)
+    (K : Matrix (I × Level) (I × Level) ℂ) (i j : I × Level) :
+    emissionGain p x K i j = ∑ c : Level, ∑ d : Level,
+      emissionCoefficient p (x i.1) (x j.1) i.2 j.2 c d * K (i.1, c) (j.1, d) := by
+  simp only [emissionGain, emissionCoefficient, Complex.real_smul, Complex.ofReal_mul,
+    Complex.ofReal_sum, Finset.mul_sum, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  rw [Finset.sum_comm]
+  exact Finset.sum_congr rfl fun d _ => Finset.sum_congr rfl fun q _ => by ring
+
+
+/-- Summing the diagonal of the gain counts exactly the incoming excited population. -/
+lemma sum_emissionGain_diag {I : Type*} (p : Parameters) (x : I → ℝ)
+    (K : Matrix (I × Level) (I × Level) ℂ) (i : I) :
+    ∑ a : Level, emissionGain p x K (i, a) (i, a) =
+      ∑ c : Level, ((p.decay : ℝ) * excited c : ℝ) * K (i, c) (i, c) := by
+  have he (c d : Level) : ∑ a : Level, emissionCoefficient p (x i) (x i) a a c d =
+      if c = d then Complex.ofReal ((p.decay : ℝ) * excited c) else 0 := by
+    simp only [emissionCoefficient, sub_self, mul_zero, recoilProfile_zero, mul_one,
+      ← Complex.ofReal_sum, ← Finset.mul_sum, lowering_complete]
+    split <;> simp_all
+  simp only [emissionGain_apply]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  rw [Finset.sum_comm]
+  simp only [← Finset.sum_mul, he, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
+    ite_true]
+
+/-- The amplitude retained by an internal level when no photon is emitted. -/
+def noEmissionAmplitude (r : ℝ) : Level → ℝ
+  | .inl _ => 1
+  | .inr _ => r
+
+/-- The no-emission branch plus the continuum of emitted-photon branches. -/
+def emissionStep {I : Type*} (p : Parameters) (x : I → ℝ) (r w : ℝ)
+    (K : Matrix (I × Level) (I × Level) ℂ) : Matrix (I × Level) (I × Level) ℂ := fun i j =>
+  (noEmissionAmplitude r i.2 : ℂ) * (noEmissionAmplitude r j.2 : ℂ) * K i j +
+    w • emissionGain p x K i j
+
+open scoped ComplexOrder in
+/-- With a nonnegative jump weight the emission update preserves positive kernels
+on arbitrary position and spectator labels. -/
+lemma emissionStep_posSemidef {I : Type*} (p : Parameters) (x : I → ℝ) (r : ℝ) {w : ℝ}
+    (hw : 0 ≤ w) {K : Matrix (I × Level) (I × Level) ℂ} (hK : K.PosSemidef) :
+    (emissionStep p x r w K).PosSemidef := by
+  have h := ((TauCeti.posSemidef_rankOne (fun i : I × Level =>
+    (noEmissionAmplitude r i.2 : ℂ))).hadamard hK).add ((emissionGain_posSemidef p x hK).smul hw)
+  simp only [Complex.star_def, Complex.conj_ofReal] at h
+  exact h
+
+/-- Balancing the two branches preserves the total population at every position. -/
+lemma sum_emissionStep_diag {I : Type*} (p : Parameters) (x : I → ℝ) (r w : ℝ)
+    (hn : r ^ 2 + w * p.decay = 1) (K : Matrix (I × Level) (I × Level) ℂ) (i : I) :
+    ∑ a : Level, emissionStep p x r w K (i, a) (i, a) = ∑ a : Level, K (i, a) (i, a) := by
+  simp only [emissionStep, Finset.sum_add_distrib]
+  rw [← Finset.smul_sum, sum_emissionGain_diag, Finset.smul_sum, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro a _
+  cases a with
+  | inl g => simp [noEmissionAmplitude, excited]
+  | inr e =>
+    have h : (r : ℂ) ^ 2 + (w : ℂ) * (p.decay : ℝ) = 1 := by exact_mod_cast hn
+    simp only [noEmissionAmplitude, excited, mul_one, Complex.real_smul]
+    linear_combination (K (i, Sum.inr e) (i, Sum.inr e)) * h
+
+
 /-- The coefficient mapping entry `(c,d)` to entry `(a,b)` in the bounded part
 of the master equation, including the recoil average and anticommutator loss. -/
 def generatorEntry (p : Parameters) (a b c d : Level) (x : Coordinates) : ℂ :=
   -Complex.I * ((if b = d then optical p (x 0) a c else 0) -
     (if a = c then optical p (x 1) d b else 0)) +
-  Complex.ofReal ((p.decay : ℝ) * ∑ q : Polarization,
-    lowering q a c * lowering q b d * recoilProfile q (p.waveNumber * (x 1 - x 0))) -
+  emissionCoefficient p (x 0) (x 1) a b c d -
   (if a = c ∧ b = d then Complex.ofReal ((p.decay : ℝ) / 2 * (excited a + excited b)) else 0)
+
+/-- At equal positions the bounded generator has zero internal trace on each matrix unit. -/
+lemma sum_generatorEntry_diag (p : Parameters) (c d : Level) (x : Coordinates)
+    (hx : x 1 = x 0) : ∑ a, generatorEntry p a a c d x = 0 := by
+  classical
+  simp only [generatorEntry, emissionCoefficient, hx, sub_self, mul_zero, recoilProfile_zero,
+    mul_one, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
+  have hgain : (∑ a : Level, ((p.decay : ℝ) * ∑ q : Polarization,
+      lowering q a c * lowering q a d : ℝ)) = (p.decay : ℝ) *
+        (if c = d then excited c else 0) := by
+    rw [← Finset.mul_sum, lowering_complete]
+  rw [← Complex.ofReal_sum, hgain]
+  by_cases h : c = d
+  · subst d
+    simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true, sub_self, mul_zero, ofReal_mul,
+      zero_add, and_self, ofReal_div, ofReal_ofNat, ofReal_add]
+    ring
+  · simp [h, show ∀ a, ¬ (a = c ∧ a = d) from fun a ha => h (ha.1.symm.trans ha.2)]
 
 private lemma generatorEntry_continuous (p : Parameters) (a b c d : Level) :
     Continuous (generatorEntry p a b c d) := by
@@ -326,7 +489,7 @@ private lemma generatorEntry_continuous (p : Parameters) (a b c d : Level) :
       recoilProfile q (p.waveNumber * (x 1 - x 0))) :=
     continuous_const.mul ((continuous_recoilProfile q).comp
       (continuous_const.mul ((hx 1).sub (hx 0))))
-  unfold generatorEntry
+  unfold generatorEntry emissionCoefficient
   exact ((continuous_const.mul (hl.sub hr)).add
     (Complex.continuous_ofReal.comp (continuous_const.mul
       (continuous_finsetSum _ fun q _ => hw q)))).sub continuous_const
@@ -362,7 +525,7 @@ private lemma generatorEntry_bound (p : Parameters) (a b c d : Level) (x : Coord
         abs_of_nonneg (mul_nonneg (by positivity) (add_nonneg (he a).1 (he b).1))]
       nlinarith [mul_le_mul_of_nonneg_left (add_le_add (he a).2 (he b).2) hΓ]
     · simp
-  unfold generatorEntry
+  unfold generatorEntry emissionCoefficient
   apply (norm_sub_le _ _).trans
   refine (add_le_add (norm_add_le _ _) hLoss).trans ?_
   rw [norm_mul, norm_neg, Complex.norm_I, one_mul, Complex.norm_real, norm_mul,
@@ -521,7 +684,7 @@ def free (κ t : ℝ) : State →L[ℂ] State :=
   ContinuousLinearMap.pi fun a => ContinuousLinearMap.pi fun b =>
     freeEntry κ t ∘L ((ContinuousLinearMap.proj b) ∘L (ContinuousLinearMap.proj a))
 
-private lemma free_norm (κ t : ℝ) (a : State) : ‖free κ t a‖ = ‖a‖ := by
+lemma free_norm (κ t : ℝ) (a : State) : ‖free κ t a‖ = ‖a‖ := by
   apply le_antisymm
   · apply (pi_norm_le_iff_of_nonneg (norm_nonneg a)).2
     intro i
@@ -540,16 +703,16 @@ private lemma free_norm (κ t : ℝ) (a : State) : ‖free κ t a‖ = ‖a‖ :
 private lemma free_isometry (κ t : ℝ) : Isometry (free κ t) :=
   AddMonoidHomClass.isometry_of_norm _ (free_norm κ t)
 
-private lemma free_zero (κ : ℝ) (a : State) : free κ 0 a = a := by
+lemma free_zero (κ : ℝ) (a : State) : free κ 0 a = a := by
   funext i j
   exact freeEntry_zero κ (a i j)
 
-private lemma free_add (κ s t : ℝ) (a : State) :
+lemma free_add (κ s t : ℝ) (a : State) :
     free κ s (free κ t a) = free κ (s + t) a := by
   funext i j
   exact freeEntry_add κ s t (a i j)
 
-private lemma free_joint (κ : ℝ) : Continuous (fun p : ℝ × State => free κ p.1 p.2) :=
+lemma free_joint (κ : ℝ) : Continuous (fun p : ℝ × State => free κ p.1 p.2) :=
   continuous_prod_of_continuous_lipschitzWith' _ 1
     (fun _ => (free_isometry κ _).lipschitzWith)
     (fun a => continuous_pi fun i => continuous_pi fun j => freeEntry_strong κ (a i j))
@@ -557,381 +720,14 @@ private lemma free_joint (κ : ℝ) : Continuous (fun p : ℝ × State => free �
 
 /-! ## D. The quantum master equation -/
 
-section Evolution
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [NormedSpace ℝ E]
-  [CompleteSpace E]
-
-/-- An isometric free group and a bounded perturbation on a Banach space. -/
-private structure BoundedEvolution (E : Type*) [NormedAddCommGroup E] [NormedSpace ℂ E] where
-  /-- The free group. -/
-  free : ℝ → E →L[ℂ] E
-  /-- The bounded perturbation. -/
-  generator : E →L[ℂ] E
-  /-- Each free map preserves the norm. -/
-  free_norm : ∀ t a, ‖free t a‖ = ‖a‖
-  /-- The time-zero map is the identity. -/
-  free_zero : ∀ a, free 0 a = a
-  /-- Time-addition law. -/
-  free_add : ∀ s t a, free s (free t a) = free (s + t) a
-  /-- Joint strong continuity. -/
-  free_joint : Continuous (fun z : ℝ × E => free z.1 z.2)
-
-/-- The interaction-picture dissipative generator after removing kinetic propagation. -/
-private def rotating (p : BoundedEvolution E) (t : ℝ) : E →L[ℂ] E :=
-  p.free (-t) ∘L p.generator ∘L p.free t
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-private lemma rotating_joint (p : BoundedEvolution E) :
-    Continuous (fun z : ℝ × E => rotating p z.1 z.2) := by
-  have h : Continuous (fun z : ℝ × E => p.generator (p.free z.1 z.2)) :=
-    (p.generator).continuous.comp (p.free_joint)
-  have hpair : Continuous (fun z : ℝ × E => (-z.1, p.generator (p.free z.1 z.2))) :=
-    continuous_fst.neg.prodMk h
-  exact (p.free_joint).comp hpair
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-private lemma norm_rotating_le (p : BoundedEvolution E) (t : ℝ) (a : E) :
-    ‖rotating p t a‖ ≤ ‖p.generator‖ * ‖a‖ := by
-  change ‖p.free (-t) (p.generator (p.free t a))‖ ≤ _
-  rw [p.free_norm, ← p.free_norm t a]
-  exact (p.generator).le_opNorm _
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-private lemma rotating_lipschitz (p : BoundedEvolution E) (t : ℝ) :
-    LipschitzWith ‖p.generator‖₊ (rotating p t) := by
-  apply LipschitzWith.of_dist_le_mul
-  intro a b
-  rw [dist_eq_norm, ← map_sub, dist_eq_norm]
-  exact norm_rotating_le p t (a - b)
-
-/-- The laboratory-frame master equation, with the kinetic commutator as a free propagator
-and the optical and spontaneous-emission terms integrated in Duhamel form. -/
-private def ModelMild (p : BoundedEvolution E) (a : E) (S : Set ℝ) (u : ℝ → E) : Prop :=
-  ContinuousOn u S ∧ ∀ t ∈ S,
-    u t = p.free t a + ∫ s in 0..t, p.free (t - s) (p.generator (u s))
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-private lemma rotating_integrand_continuous (p : BoundedEvolution E) {S : Set ℝ} {v : ℝ → E}
-    (h : ContinuousOn v S) : ContinuousOn (fun s => rotating p s (v s)) S := by
-  have hpair : ContinuousOn (fun s : ℝ => (s, v s)) S := continuousOn_id.prodMk h
-  exact (rotating_joint p).comp_continuousOn' hpair
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-private lemma free_along_continuous (p : BoundedEvolution E) (t : ℝ) {S : Set ℝ} {u : ℝ → E}
-    (h : ContinuousOn u S) :
-    ContinuousOn (fun s => p.free (t - s) (p.generator (u s))) S := by
-  have htime : Continuous (fun s : ℝ => t - s) := continuous_const.sub continuous_id
-  have hu : ContinuousOn (fun s : ℝ => p.generator (u s)) S :=
-    (p.generator).continuous.comp_continuousOn' h
-  have hpair : ContinuousOn (fun s : ℝ => (t - s, p.generator (u s))) S :=
-    htime.continuousOn.prodMk hu
-  exact (p.free_joint).comp_continuousOn' hpair
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-private lemma free_continuousOn (p : BoundedEvolution E) {f : ℝ → ℝ} {S : Set ℝ} {v : ℝ → E}
-    (hf : ContinuousOn f S) (hv : ContinuousOn v S) :
-    ContinuousOn (fun t => p.free (f t) (v t)) S := by
-  have hpair : ContinuousOn (fun t => (f t, v t)) S := hf.prodMk hv
-  exact p.free_joint.comp_continuousOn' hpair
-
-private lemma mild_of_picard {p : BoundedEvolution E} {a : E} {S : Set ℝ} {v : ℝ → E}
-    (hS : ∀ t ∈ S, uIcc 0 t ⊆ S) (hv : ContinuousOn v S)
-    (he : ∀ t ∈ S, v t = a + ∫ s in 0..t, rotating p s (v s)) :
-    ModelMild p a S (fun t => p.free t (v t)) := by
-  refine ⟨free_continuousOn p continuousOn_id hv, ?_⟩
-  intro t ht
-  have hi : IntervalIntegrable (fun s => rotating p s (v s)) volume 0 t :=
-    ((rotating_integrand_continuous p hv).mono (hS t ht)).intervalIntegrable
-  calc
-    p.free t (v t) = p.free t (a + ∫ s in 0..t, rotating p s (v s)) :=
-      congrArg (p.free t) (he t ht)
-    _ = _ := by
-      rw [map_add, ← (p.free t).intervalIntegral_comp_comm hi]
-      refine congrArg (p.free t a + ·) ?_
-      exact intervalIntegral.integral_congr fun s _ => by
-        change p.free t (p.free (-s) (p.generator (p.free s (v s)))) = _
-        rw [p.free_add, sub_eq_add_neg]
-
-private lemma picard_of_mild {p : BoundedEvolution E} {a : E} {S : Set ℝ} {u : ℝ → E}
-    (hS : ∀ t ∈ S, uIcc 0 t ⊆ S) (hu : ModelMild p a S u) :
-    let v := fun s => p.free (-s) (u s)
-    ContinuousOn v S ∧ ∀ t ∈ S, v t = a + ∫ s in 0..t, rotating p s (v s) := by
-  refine ⟨free_continuousOn p continuous_id.neg.continuousOn hu.1, fun t ht => ?_⟩
-  have hi : IntervalIntegrable (fun s => p.free (t - s) (p.generator (u s))) volume 0 t :=
-    ((free_along_continuous p t hu.1).mono (hS t ht)).intervalIntegrable
-  calc
-    p.free (-t) (u t) = p.free (-t)
-        (p.free t a + ∫ s in 0..t, p.free (t - s) (p.generator (u s))) :=
-      congrArg (p.free (-t)) (hu.2 t ht)
-    _ = _ := by
-      rw [map_add, p.free_add, neg_add_cancel, p.free_zero,
-        ← (p.free (-t)).intervalIntegral_comp_comm hi]
-      refine congrArg (a + ·) ?_
-      refine intervalIntegral.integral_congr fun s _ => ?_
-      change p.free (-t) (p.free (t - s) (p.generator (u s))) =
-        p.free (-s) (p.generator (p.free s (p.free (-s) (u s))))
-      rw [p.free_add, p.free_add, add_neg_cancel, p.free_zero, show -t + (t - s) = -s by ring]
-
-private lemma picard_deriv {p : BoundedEvolution E} {a : E} {l T : ℝ} {v : ℝ → E}
-    (h₀ : (0 : ℝ) ∈ Icc l T) (hv : ContinuousOn v (Icc l T))
-    (he : ∀ t ∈ Icc l T, v t = a + ∫ s in 0..t, rotating p s (v s)) :
-    ∀ t ∈ Icc l T, HasDerivWithinAt v (rotating p t (v t)) (Icc l T) t := by
-  intro t ht
-  have h := ODE.hasDerivWithinAt_picard_Icc h₀
-    (f := fun t a => rotating p t a) (u := univ) (rotating_joint p).continuousOn hv
-    (fun _ _ => mem_univ _) a ht
-  exact h.congr_of_mem (fun x hx => he x hx) ht
-
-/-- A common local existence time independent of the initial kernel and starting time. -/
-private def localStep (p : BoundedEvolution E) : ℝ :=
-  1 / (2 * (‖p.generator‖ + 1))
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-private lemma localStep_pos (p : BoundedEvolution E) : 0 < localStep p := by
-  unfold localStep
-  positivity
-
-private lemma shifted_exists (p : BoundedEvolution E) (a : E) (τ : ℝ) :
-    ∃ v : ℝ → E, ContinuousOn v (Icc (-localStep p) (localStep p)) ∧
-      (∀ t ∈ Icc (-localStep p) (localStep p),
-        v t = a + ∫ s in 0..t, rotating p (τ + s) (v s)) := by
-  let K := ‖p.generator‖₊
-  let r := ‖a‖₊
-  let A : ℝ≥0 := 2 * (r + 1)
-  let T := localStep p
-  have hT : 0 < T := localStep_pos p
-  let t₀ : Icc (-T) T := ⟨0, ⟨by linarith, hT.le⟩⟩
-  have h : IsPicardLindelof (fun t : ℝ => (rotating p (τ + t) : E → E))
-      t₀ (0 : E) A r (K * A) K := by
-    constructor
-    · exact fun t _ => (rotating_lipschitz p (τ + t)).lipschitzOnWith
-    · exact fun x _ => ((rotating_joint p).comp
-        ((continuous_const.add continuous_id).prodMk continuous_const)).continuousOn
-    · intro t _ x hx
-      change ‖rotating p (τ + t) x‖ ≤ (K : ℝ) * (A : ℝ)
-      exact (norm_rotating_le p (τ + t) x).trans
-        (mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.mp hx) K.2)
-    · change (K : ℝ) * (A : ℝ) * max (T - 0) (0 - -T) ≤ (A : ℝ) - r
-      simp only [sub_zero, sub_neg_eq_add, zero_add, max_self]
-      have hb : (K : ℝ) * T ≤ 1 / 2 := by
-        change (K : ℝ) * (1 / (2 * ((K : ℝ) + 1))) ≤ 1 / 2
-        rw [← mul_div_assoc, mul_one, div_le_iff₀ (by positivity)]
-        linarith
-      calc
-        (K : ℝ) * (A : ℝ) * T = (A : ℝ) * ((K : ℝ) * T) := by ring
-        _ ≤ (A : ℝ) * (1 / 2) := mul_le_mul_of_nonneg_left hb A.2
-        _ ≤ (A : ℝ) - r := by
-          simp only [A, NNReal.coe_mul, NNReal.coe_add, NNReal.coe_ofNat, NNReal.coe_one]
-          linarith
-  have ha : a ∈ closedBall (0 : E) r := by simp [r]
-  obtain ⟨v, hv⟩ := ODE.FunSpace.exists_isFixedPt_next h ha
-  refine ⟨v.compProj, v.continuous_compProj.continuousOn, fun t ht => ?_⟩
-  exact (v.compProj_of_mem ht).trans ((ODE.FunSpace.isFixedPt_next_iff h ha).mp hv ⟨t, ht⟩)
-
-/-- For every Hilbert–Schmidt input kernel, the axial `σ⁺–σ⁻` master equation with
-the normalized continuum recoil law has a unique local mild solution. -/
-private lemma exists_unique_local (p : BoundedEvolution E) (a : E) :
-    ∃ T > 0, ∃ u : ℝ → E, ModelMild p a (Icc (-T) T) u ∧
-      ∀ w, ModelMild p a (Icc (-T) T) w → EqOn u w (Icc (-T) T) := by
-  let T := localStep p
-  have hT : 0 < T := localStep_pos p
-  obtain ⟨v, hv, he₀⟩ := shifted_exists p a 0
-  have he : ∀ t ∈ Icc (-T) T, v t = a + ∫ s in 0..t, rotating p s (v s) := by
-    simpa only [zero_add] using he₀
-  have h₀ : (0 : ℝ) ∈ Icc (-T) T := ⟨by linarith, hT.le⟩
-  have hS (t : ℝ) (ht : t ∈ Icc (-T) T) : uIcc 0 t ⊆ Icc (-T) T := uIcc_subset_Icc h₀ ht
-  refine ⟨T, hT, _, mild_of_picard hS hv he, fun w hw => ?_⟩
-  obtain ⟨hwc, hwe⟩ := picard_of_mild hS hw
-  let z := fun s => p.free (-s) (w s)
-  have hinit : v 0 = z 0 := by
-    have h₁ : v 0 = a := by simpa only [intervalIntegral.integral_same, add_zero] using he 0 h₀
-    have h₂ : z 0 = a := by simpa only [intervalIntegral.integral_same, add_zero] using hwe 0 h₀
-    exact h₁.trans h₂.symm
-  have hv' := picard_deriv h₀ hv he
-  have hz' := picard_deriv h₀ hwc hwe
-  have ho : EqOn v z (Ioo (-T) T) :=
-    ODE_solution_unique_of_mem_Ioo (s := fun _ => univ)
-      (fun t _ => (rotating_lipschitz p t).lipschitzOnWith)
-      (show (0 : ℝ) ∈ Ioo (-T) T from ⟨by linarith, hT⟩)
-      (fun t ht => ⟨(hv' t (Ioo_subset_Icc_self ht)).hasDerivAt (Icc_mem_nhds ht.1 ht.2), trivial⟩)
-      (fun t ht => ⟨(hz' t (Ioo_subset_Icc_self ht)).hasDerivAt (Icc_mem_nhds ht.1 ht.2), trivial⟩)
-      hinit
-  have hc : EqOn v z (Icc (-T) T) :=
-    ho.of_subset_closure hv hwc Ioo_subset_Icc_self
-      (by rw [closure_Ioo (show -T ≠ T by linarith)])
-  intro t ht
-  change p.free t (v t) = w t
-  rw [hc ht]
-  change p.free t (p.free (-t) (w t)) = w t
-  rw [p.free_add, add_neg_cancel, p.free_zero]
-
-
-/-- An integral solution in the interaction picture. -/
-private def PicardOn (p : BoundedEvolution E) (a : E) (S : Set ℝ) (v : ℝ → E) : Prop :=
-  ContinuousOn v S ∧ ∀ t ∈ S, v t = a + ∫ s in 0..t, rotating p s (v s)
-
-omit [CompleteSpace E] in
-private lemma PicardOn.mono {p : BoundedEvolution E} {a : E} {S S' : Set ℝ}
-    {v : ℝ → E} (hv : PicardOn p a S v) (hS : S' ⊆ S) : PicardOn p a S' v :=
-  ⟨hv.1.mono hS, fun t ht => hv.2 t (hS ht)⟩
-
-private lemma nhdsWithin_Icc_mem {t T : ℝ} (ht : t < T) :
-    Icc 0 T ∈ 𝓝[Ici (0 : ℝ)] t := by
-  filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds ht)] with r h₁ h₂
-  exact ⟨h₁, h₂.le⟩
-
-omit [NormedSpace ℂ E] [CompleteSpace E] in
-private lemma rightDeriv_of_Icc {T t : ℝ} {v : ℝ → E} {d : E}
-    (ht : t ∈ Ico 0 T) (hd : HasDerivWithinAt v d (Icc 0 T) t) :
-    HasDerivWithinAt v d (Ici t) t :=
-  hd.mono_of_mem_nhdsWithin
-    (nhdsWithin_mono t (Ici_subset_Ici.mpr ht.1) (nhdsWithin_Icc_mem ht.2))
-
-private lemma PicardOn.eqOn {p : BoundedEvolution E} {a : E} {T : ℝ} {v w : ℝ → E}
-    (hT : 0 ≤ T) (hv : PicardOn p a (Icc 0 T) v) (hw : PicardOn p a (Icc 0 T) w) :
-    EqOn v w (Icc 0 T) := by
-  have h₀ : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT⟩
-  have hinit : v 0 = w 0 := by
-    simp only [hv.2 0 h₀, hw.2 0 h₀, intervalIntegral.integral_same, add_zero]
-  exact ODE_solution_unique (rotating_lipschitz p) hv.1
-    (fun t ht => rightDeriv_of_Icc ht (picard_deriv h₀ hv.1 hv.2 t (Ico_subset_Icc_self ht)))
-    hw.1
-    (fun t ht => rightDeriv_of_Icc ht (picard_deriv h₀ hw.1 hw.2 t (Ico_subset_Icc_self ht)))
-    hinit
-
-private lemma extend_picard (p : BoundedEvolution E) (a : E) {τ : ℝ} {v : ℝ → E}
-    (hτ : 0 ≤ τ) (hv : PicardOn p a (Icc 0 τ) v) :
-    ∃ u, PicardOn p a (Icc 0 (τ + localStep p)) u := by
-  classical
-  let T := localStep p
-  have hT : 0 < T := localStep_pos p
-  obtain ⟨w, hwc, hwe⟩ := shifted_exists p (v τ) τ
-  have hz : (0 : ℝ) ∈ Icc (-T) T := ⟨by linarith, hT.le⟩
-  have hw₀ : w 0 = v τ := by
-    simpa only [intervalIntegral.integral_same, add_zero] using hwe 0 hz
-  let u := (Iic τ).piecewise v (fun t => w (t - τ))
-  have hleft : EqOn u v (Icc 0 τ) := fun t ht => piecewise_eq_of_mem _ _ _ ht.2
-  have hright : EqOn u (fun t => w (t - τ)) (Icc τ (τ + T)) := by
-    intro t ht
-    rcases ht.1.eq_or_lt with h | h
-    · subst t
-      simpa only [sub_self, hw₀] using hleft (show τ ∈ Icc 0 τ from ⟨hτ, le_rfl⟩)
-    · exact piecewise_eq_of_notMem _ _ _ (not_le_of_gt h)
-  have htshift (t : ℝ) (ht : t ∈ Icc τ (τ + T)) : t - τ ∈ Icc (-T) T :=
-    ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  have hunion : Icc 0 (τ + T) = Icc 0 τ ∪ Icc τ (τ + T) :=
-    (Icc_union_Icc_eq_Icc hτ (le_add_of_nonneg_right hT.le)).symm
-  have huc : ContinuousOn u (Icc 0 (τ + T)) := by
-    rw [hunion, continuousOn_union_iff_of_isClosed isClosed_Icc isClosed_Icc]
-    refine ⟨hv.1.congr hleft, ?_⟩
-    have hw' : ContinuousOn (fun t => w (t - τ)) (Icc τ (τ + T)) :=
-      hwc.comp ((continuous_id.sub continuous_const).continuousOn) htshift
-    exact hw'.congr hright
-  refine ⟨u, huc, ?_⟩
-  intro t ht
-  change t ∈ Icc 0 (τ + T) at ht
-  have h₀ : (0 : ℝ) ∈ Icc 0 (τ + T) := ⟨le_rfl, by linarith⟩
-  have hτ' : τ ∈ Icc 0 (τ + T) := ⟨hτ, by linarith⟩
-  have hleft_int (r : ℝ) (hr : r ∈ Icc 0 τ) :
-      (∫ s in 0..r, rotating p s (v s)) = ∫ s in 0..r, rotating p s (u s) := by
-    apply intervalIntegral.integral_congr
-    intro s hs
-    exact congrArg (rotating p s) (hleft (uIcc_subset_Icc ⟨le_rfl, hτ⟩ hr hs)).symm
-  have ht_cases : t ∈ Icc 0 τ ∨ t ∈ Icc τ (τ + T) := by
-    simpa only [hunion, mem_union] using ht
-  rcases ht_cases with ht' | ht'
-  · rw [hleft ht', hv.2 t ht', hleft_int t ht']
-  · have hseg : uIcc τ t ⊆ Icc τ (τ + T) := uIcc_subset_Icc ⟨le_rfl, hτ'.2⟩ ht'
-    have hright_int : (∫ s in τ..t, rotating p s (w (s - τ))) =
-        ∫ s in τ..t, rotating p s (u s) := by
-      apply intervalIntegral.integral_congr
-      intro s hs
-      exact congrArg (rotating p s) (hright (hseg hs)).symm
-    have hshift : (∫ s in 0..t - τ, rotating p (τ + s) (w s)) =
-        ∫ s in τ..t, rotating p s (w (s - τ)) := by
-      simpa only [add_zero, add_sub_cancel_left, add_sub_cancel] using
-        (intervalIntegral.integral_comp_add_left
-          (f := fun s => rotating p s (w (s - τ))) (a := 0) (b := t - τ) τ)
-    let f := fun s => rotating p s (u s)
-    have hf := rotating_integrand_continuous p huc
-    have hi₁ : IntervalIntegrable f volume 0 τ :=
-      (hf.mono (uIcc_subset_Icc h₀ hτ')).intervalIntegrable
-    have hi₂ : IntervalIntegrable f volume τ t :=
-      (hf.mono (uIcc_subset_Icc hτ' ht)).intervalIntegrable
-    calc
-      u t = w (t - τ) := hright ht'
-      _ = (a + ∫ s in 0..τ, f s) + ∫ s in τ..t, f s := by
-        rw [hwe (t - τ) (htshift t ht'), hshift, hright_int, hv.2 τ ⟨hτ, le_rfl⟩,
-          hleft_int τ ⟨hτ, le_rfl⟩]
-      _ = a + ∫ s in 0..t, f s := by
-        rw [add_assoc, intervalIntegral.integral_add_adjacent_intervals hi₁ hi₂]
-
-private lemma exists_picard_bounded (p : BoundedEvolution E) (a : E) (T : ℝ) :
-    ∃ u, PicardOn p a (Icc 0 T) u := by
-  have hstep := localStep_pos p
-  have hn (n : ℕ) : ∃ u, PicardOn p a (Icc 0 ((n : ℝ) * localStep p)) u := by
-    induction n with
-    | zero =>
-      refine ⟨fun _ => a, continuousOn_const, fun t ht => ?_⟩
-      have ht₀ : t = 0 := le_antisymm (by simpa using ht.2) ht.1
-      simp [ht₀]
-    | succ n ih =>
-      obtain ⟨u, hu⟩ := ih
-      obtain ⟨v, hv⟩ := extend_picard p a (by positivity : 0 ≤ (n : ℝ) * localStep p) hu
-      exact ⟨v, by simpa only [Nat.cast_succ, add_mul, one_mul] using hv⟩
-  obtain ⟨n, hnT⟩ := exists_nat_gt (T / localStep p)
-  obtain ⟨v, hv⟩ := hn n
-  have hTN := (div_lt_iff₀ hstep).1 hnT
-  exact ⟨v, hv.mono (Icc_subset_Icc_right hTN.le)⟩
-
-private lemma exists_picard_forward (p : BoundedEvolution E) (a : E) :
-    ∃ u, PicardOn p a (Ici 0) u := by
-  choose v hv using exists_picard_bounded p a
-  let u := fun t : ℝ => v (t + 1) t
-  have hu (T : ℝ) : EqOn u (v T) (Icc 0 T) := by
-    intro t ht
-    exact ((hv (t + 1)).mono (Icc_subset_Icc_right (by linarith : t ≤ t + 1))).eqOn
-      ht.1 ((hv T).mono (Icc_subset_Icc_right ht.2)) ⟨ht.1, le_rfl⟩
-  refine ⟨u, ⟨?_, fun t ht => ?_⟩⟩
-  · intro t ht
-    have htl : t < t + 1 := by linarith
-    have htt : t ∈ Icc 0 (t + 1) := ⟨ht, htl.le⟩
-    have hmem := nhdsWithin_Icc_mem (t := t) htl
-    have hcont := (hv (t + 1)).1 t htt
-    exact (hcont.mono_of_mem_nhdsWithin hmem).congr_of_eventuallyEq
-      ((hu (t + 1)).eventuallyEq_of_mem hmem) ((hu (t + 1)) htt)
-  · have htt : t ∈ Icc 0 t := ⟨ht, le_rfl⟩
-    rw [hu t htt, (hv t).2 t htt]
-    refine congrArg (a + ·) (intervalIntegral.integral_congr fun s hs => ?_)
-    rw [uIcc_of_le ht] at hs
-    exact congrArg (rotating p s) (hu t hs).symm
-
-private lemma exists_unique_forward (p : BoundedEvolution E) (a : E) :
-    ∃ u, ModelMild p a (Ici 0) u ∧ ∀ w, ModelMild p a (Ici 0) w → EqOn u w (Ici 0) := by
-  obtain ⟨v, hv⟩ := exists_picard_forward p a
-  have hS (t : ℝ) (ht : t ∈ Ici 0) : uIcc 0 t ⊆ Ici 0 := by
-    rw [uIcc_of_le ht]
-    exact Icc_subset_Ici_self
-  refine ⟨_, mild_of_picard hS hv.1 hv.2, fun w hw t ht => ?_⟩
-  have hz : PicardOn p a (Ici 0) (fun s => p.free (-s) (w s)) := picard_of_mild hS hw
-  have he := (hv.mono (Icc_subset_Ici_self : Icc 0 t ⊆ Ici 0)).eqOn ht
-    (hz.mono Icc_subset_Ici_self) (show t ∈ Icc 0 t from ⟨ht, le_rfl⟩)
-  change p.free t (v t) = w t
-  calc
-    _ = p.free t (p.free (-t) (w t)) := congrArg (p.free t) he
-    _ = w t := by rw [p.free_add, add_neg_cancel, p.free_zero]
-
-end Evolution
-
 /-- The axial recoil master equation as a free group with a bounded perturbation. -/
-private def dynamics (p : Parameters) : BoundedEvolution State :=
-  ⟨free p.kinetic, generator p, free_norm p.kinetic, free_zero p.kinetic,
-    free_add p.kinetic, free_joint p.kinetic⟩
+@[expose] def dynamics (p : Parameters) : IsometricEvolution State :=
+  ⟨fun t => (free p.kinetic t).restrictScalars ℝ, (generator p).restrictScalars ℝ,
+    free_norm p.kinetic, free_zero p.kinetic, free_add p.kinetic, free_joint p.kinetic⟩
 
 /-- The density-kernel master equation in the laboratory frame. -/
 def IsMildSolutionOn (p : Parameters) (a : State) (S : Set ℝ) (u : ℝ → State) : Prop :=
-  ModelMild (dynamics p) a S u
+  (dynamics p).IsMildOn a S u
 
 /-- The master equation written as a continuous trajectory and its Duhamel identity. -/
 lemma isMildSolutionOn_iff (p : Parameters) (a : State) (S : Set ℝ) (u : ℝ → State) :
@@ -944,13 +740,42 @@ local mild solution for every square-integrable density kernel. -/
 lemma exists_unique_local_mildSolution (p : Parameters) (a : State) :
     ∃ T > 0, ∃ u : ℝ → State, IsMildSolutionOn p a (Icc (-T) T) u ∧
       ∀ w, IsMildSolutionOn p a (Icc (-T) T) w → EqOn u w (Icc (-T) T) :=
-  exists_unique_local (dynamics p) a
+  (dynamics p).exists_unique_local a
 
 /-- The axial master equation with both coherent beam kicks and spontaneous-emission
 recoil has one forward mild evolution on the whole nonnegative time axis. -/
 lemma exists_unique_mildSolution (p : Parameters) (a : State) :
     ∃ u : ℝ → State, IsMildSolutionOn p a (Ici 0) u ∧
       ∀ w, IsMildSolutionOn p a (Ici 0) w → EqOn u w (Ici 0) :=
-  exists_unique_forward (dynamics p) a
+  (dynamics p).exists_unique_forward a
+
+/-- Complex-linear propagation of an arbitrary square-integrable kernel under both
+kinetic transport and the optical and emission generator. -/
+@[expose] def propagator (p : Parameters) (t : ℝ≥0) : State →L[ℂ] State :=
+  { toFun := (dynamics p).propagator t
+    map_add' := map_add _
+    map_smul' := fun c a =>
+      (IsometricEvolution.map_orbit (p := dynamics p) (q := dynamics p)
+        (ContinuousLinearMap.lsmul ℝ ℂ c)
+        (fun s v => ((free p.kinetic s).map_smul c v).symm)
+        (fun v => ((generator p).map_smul c v).symm) t.2 (a := a)).symm
+    cont := ((dynamics p).propagator t).continuous }
+
+@[simp] lemma propagator_apply (p : Parameters) (t : ℝ≥0) (a : State) :
+    propagator p t a = (dynamics p).orbit a t := by rfl
+
+@[simp] lemma propagator_zero (p : Parameters) :
+    propagator p 0 = ContinuousLinearMap.id ℂ State := by
+  ext a : 1
+  simp
+
+lemma propagator_add (p : Parameters) (s t : ℝ≥0) :
+    propagator p (s + t) = propagator p s ∘L propagator p t := by
+  ext a : 1
+  simpa [add_comm s t] using (dynamics p).orbit_add a t.2 s.2
+
+lemma continuous_propagator_apply (p : Parameters) (a : State) :
+    Continuous (fun t : ℝ≥0 => propagator p t a) :=
+  (dynamics p).continuous_propagator_apply a
 
 end ColdAtoms.QuantumPolarizationCooling

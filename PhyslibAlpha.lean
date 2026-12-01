@@ -268,6 +268,7 @@ public import PhyslibAlpha.Electromagnetism.BoxChargeConservation
 public import PhyslibAlpha.Electromagnetism.TemperedDistributional.WireJunction
 public import PhyslibAlpha.Mathematics.AlgebraGeneration
 public import PhyslibAlpha.Mathematics.AlgebraRepresentation
+public import PhyslibAlpha.Mathematics.Analysis.IsometricEvolution
 public import PhyslibAlpha.Mathematics.Analysis.LocalOperator
 public import PhyslibAlpha.Mathematics.Analysis.Normed.HolderDual
 public import PhyslibAlpha.Mathematics.Analysis.Normed.SymmetricForm
@@ -331,6 +332,7 @@ public import PhyslibAlpha.Mathematics.MeasureTheory.IntegrationFunctional
 public import PhyslibAlpha.Mathematics.MeasureTheory.LiftingAndConditioning
 public import PhyslibAlpha.Mathematics.MeasureTheory.Pi
 public import PhyslibAlpha.Mathematics.MeasureTheory.PositiveFunctionalIntegral
+public import PhyslibAlpha.Mathematics.MeasureTheory.PositiveKernel
 public import PhyslibAlpha.Mathematics.MeasureTheory.RadialPlane
 public import PhyslibAlpha.Mathematics.MeasureTheory.RegularMeasure
 public import PhyslibAlpha.Mathematics.MeasureTheory.ShearConcentration
