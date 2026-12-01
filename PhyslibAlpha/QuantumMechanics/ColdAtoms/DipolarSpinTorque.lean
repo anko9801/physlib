@@ -33,7 +33,6 @@ to the orbital motion and the energy supplied to the spatial degrees of freedom.
 
 ## iv. References
 
-- `ColdAtoms.DipolarCircularHeating.magnetization_rate_eq` gives the spin evolution law.
 - Y. Kawaguchi, H. Saito and M. Ueda, *Einstein–de Haas Effect in Dipolar Bose–Einstein
   Condensates*, https://arxiv.org/abs/cond-mat/0511052.
 -/
@@ -43,10 +42,96 @@ to the orbital motion and the energy supplied to the spatial degrees of freedom.
 namespace ColdAtoms.DipolarSpinTorque
 
 open DipolarEuclidean DipolarKineticHeating ContactKineticHeating DipolarMixedHeating
-open DipolarCircularHeating MeasureTheory Filter
+open DipolarCircularHeating MeasureTheory Filter Matrix
 open scoped FourierTransform SchwartzMap Topology InnerProductSpace
 
 /-! ## A. Energy and angular momentum transfer -/
+
+/-- Infinitesimal rotation about a Cartesian basis axis on triples of additive quantities. -/
+def axisAction {E : Type*} [AddCommGroup E] (a : Spin) (z : Spin → E) : Spin → E :=
+  ![![0, -z 2, z 1], ![z 2, 0, -z 0], ![-z 1, z 0, 0]] a
+
+/-- An infinitesimal rotation is orthogonal to the rotated vector in the real inner product. -/
+lemma axisAction_orthogonal {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (a : Spin) (z : Spin → E) : (∑ b, inner ℝ (axisAction a z b) (z b)) = 0 := by
+  fin_cases a <;> simp [axisAction, Fin.sum_univ_three, real_inner_comm (z 1) (z 0),
+    real_inner_comm (z 2) (z 0), real_inner_comm (z 2) (z 1)]
+
+/-- Torque transferred from spin to orbital motion, evaluated from the instantaneous spatial
+spin density and the self-consistent dipolar field. -/
+def dipolarTorque (c : ℝ) (s : Spin → DipolarBogoliubovGenerator.Amp) (a : Spin) : ℝ :=
+  ∑ b, inner ℝ (residual c s b) (axisAction a s b)
+
+private lemma generator_apply (a : Spin) (z : Spin → ℂ) (i : Spin) :
+    (DipolarSpinor.spinOne a *ᵥ z) i = Complex.I * axisAction a z i := by
+  fin_cases a <;> fin_cases i <;> simp [axisAction, DipolarSpinor.spinOne, mulVec, dotProduct,
+    Fin.sum_univ_three]
+
+private lemma action_eval (a : Spin) (f : Spin → 𝓢(Wave, ℂ)) (x : Wave) (b : Spin) :
+    axisAction a f b x = axisAction a (fun i => f i x) b := by
+  fin_cases a <;> fin_cases b <;> simp [axisAction]
+
+/-- Infinitesimal Cartesian spin rotation commutes with passage to the square-integrable class. -/
+lemma action_lp (a : Spin) (f : Spin → 𝓢(Wave, ℂ)) (b : Spin) :
+    (axisAction a f b).toLp 2 volume = axisAction a (fun j => (f j).toLp 2 volume) b := by
+  have hneg (u : 𝓢(Wave, ℂ)) : (-u).toLp 2 volume = -u.toLp 2 volume :=
+    (SchwartzMap.toLpCLM ℂ ℂ 2 volume).map_neg u
+  have hz : (0 : 𝓢(Wave, ℂ)).toLp 2 volume = 0 := (SchwartzMap.toLpCLM ℂ ℂ 2 volume).map_zero
+  fin_cases a <;> fin_cases b <;> simp [axisAction, hneg, hz]
+
+private lemma spin_action_slope {d : Drive} (p : Trajectory d) (t : ℝ) (a b : Spin) (x : Wave) :
+    axisAction a (p.s t) b x =
+      (spinSlope (p.wave t x) (fun i => axisAction a (p.orbital t) i x) b : ℂ) := by
+  simp only [action_eval, p.wave_eq, p.density_eq]
+  fin_cases a <;> fin_cases b <;> simp [axisAction, spinSlope, spin, DipolarSpinor.spinDensity,
+    DipolarSpinor.spinOne, mulVec, dotProduct, Fin.sum_univ_three, real_inner_eq_re_inner ℂ,
+    RCLike.inner_apply, Complex.mul_re, Complex.mul_im, ← Complex.ofReal_neg] <;>
+    push_cast <;> ring
+
+private lemma contact_spin_pair {d : Drive} (p : Trajectory d) (t : ℝ) (a : Spin) :
+    pair (p.q t) (axisAction a (p.orbital t)) = 0 := by
+  rw [pair_integral]
+  have hx x : (∑ i, inner ℝ (p.q t i x) (axisAction a (p.orbital t) i x)) = 0 := by
+    simp only [fun i => congrFun (p.regular.orbital t i) x, action_eval, p.wave_eq, contactForce]
+    fin_cases a <;> simp [axisAction, Fin.sum_univ_three, real_inner_eq_re_inner ℂ,
+      RCLike.inner_apply, Complex.mul_re, Complex.mul_im] <;> ring
+  simp only [hx, integral_zero]
+
+private lemma free_spin_pair (f : Spin → 𝓢(Wave, ℂ)) (a : Spin) :
+    pair (fun i => free (f i)) (axisAction a f) = 0 := by
+  have h (u v : 𝓢(Wave, ℂ)) : inner ℝ ((free u).toLp 2 volume) (v.toLp 2 volume) =
+      inner ℝ ((free v).toLp 2 volume) (u.toLp 2 volume) :=
+    (free_symmetric u v).trans (real_inner_comm ..)
+  simp only [pair, action_lp]
+  fin_cases a <;> simp [axisAction, Fin.sum_univ_three, h (f 0) (f 1), h (f 0) (f 2),
+    h (f 1) (f 2)]
+
+private lemma mag_slope_pair {d : Drive} (p : Trajectory d) (t : ℝ) (a : Spin) :
+    (∫ x, p.ds t a x).re =
+      2 * pair (fun i => Complex.I • axisAction a (p.orbital t) i) (p.w t) := by
+  have hr : (∫ x, (p.ds t a x).re) = (∫ x, p.ds t a x).re := integral_re (p.ds t a).integrable
+  rw [← hr, pair_integral, ← integral_const_mul]
+  apply integral_congr_ae
+  exact .of_forall fun x => by
+    simp [p.slope_eq, spinSlope, generator_apply, action_eval, p.wave_eq]
+
+private lemma action_integral {d : Drive} (p : Trajectory d) (t : ℝ) (a b : Spin) :
+    (∫ x, axisAction a (p.s t) b x).re = axisAction a (magnetization p t) b := by
+  fin_cases a <;> fin_cases b <;> simp [axisAction, magnetization, integral_neg]
+
+/-- Total spin precesses in the uniform applied field and exchanges angular momentum with
+the spatial dipolar field. This identity holds in anisotropic traps and at any coupling. -/
+lemma magnetization_rate_eq {d : Drive} (p : Trajectory d) {t : ℝ} (ht : 0 ≤ t) (a : Spin) :
+    HasDerivAt (fun z => magnetization p z a)
+      (-(∑ b, d.zeeman t b * axisAction a (magnetization p t) b) -
+        dipolarTorque d.dipole (fun j => (p.s t j).toLp 2 volume) a) t := by
+  let v := axisAction a (p.orbital t)
+  have h := force_pairing p t v (axisAction a (p.s t)) (spin_action_slope p t a)
+  rw [← pair_integral, ← pair_integral, contact_spin_pair p t a] at h
+  simp only [action_integral, action_lp] at h
+  apply (mag_rate p t a).congr_deriv
+  rw [mag_slope_pair, velocity_pair p ht v, free_spin_pair, dipolarTorque]
+  linarith
 
 /-- The axial orbital torque in an axisymmetric trap is entirely due to dipolar interactions. -/
 lemma orbitalZ_rate {d : Drive} (p : Trajectory d) (hax : d.trap 1 = d.trap 0)

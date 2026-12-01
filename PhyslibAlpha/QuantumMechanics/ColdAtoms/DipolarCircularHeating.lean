@@ -23,7 +23,6 @@ All estimates use the original global Schwartz trajectories and oscillator units
 
 ## ii. Key results
 
-- `magnetization_rate_eq` gives the three-component spin torque for any uniform field.
 - `jacobi_conserved` proves the rotating energy identity from the laboratory GP equation.
 - `kinetic_bounded` gives an initial-data bound at all forward times.
 - `zero_heating` gives the limit at continuous laboratory times.
@@ -39,7 +38,6 @@ All estimates use the original global Schwartz trajectories and oscillator units
 - D. Angular and temporal regularity
 - E. Conservation and subcritical heating
 - F. Transverse confinement at critical rotation
-- G. Spin and orbital torque
 
 ## iv. References
 
@@ -368,10 +366,12 @@ private lemma pair_lp (f g : 𝓢(Wave, ℂ)) :
   filter_upwards [f.coeFn_toLp 2 volume, g.coeFn_toLp 2 volume] with x hf hg
   rw [hf, hg]
 
-private def pair (f g : Spin → 𝓢(Wave, ℂ)) :=
+/-- Real spatial pairing of two Schwartz spinors, summed over their spin components. -/
+def pair (f g : Spin → 𝓢(Wave, ℂ)) :=
   ∑ i, inner ℝ ((f i).toLp 2 volume) ((g i).toLp 2 volume)
 
-private lemma pair_integral (f g : Spin → 𝓢(Wave, ℂ)) :
+/-- The Hilbert-space pairing of Schwartz spinors agrees with integration in position space. -/
+lemma pair_integral (f g : Spin → 𝓢(Wave, ℂ)) :
     pair f g = ∫ x, ∑ i, inner ℝ (f i x) (g i x) := by
   simp only [pair, pair_lp, integral_finsetSum _ (fun i _ => integrable_pair (f i) (g i))]
 
@@ -456,7 +456,8 @@ private lemma free_hat (f : 𝓢(Wave, ℂ)) (k : Wave) :
   simp [free, position_apply, Fin.sum_univ_three, Complex.real_smul]
   ring
 
-private lemma free_symmetric (f g : 𝓢(Wave, ℂ)) :
+/-- The free kinetic generator is symmetric on spatial Schwartz profiles. -/
+lemma free_symmetric (f g : 𝓢(Wave, ℂ)) :
     inner ℝ ((free f).toLp 2 volume) (g.toLp 2 volume) =
       inner ℝ (f.toLp 2 volume) ((free g).toLp 2 volume) := by
   simp only [pair_lp, ← parseval_pair (free f) g, ← parseval_pair f (free g), free_hat,
@@ -511,7 +512,8 @@ private lemma gp_velocity {d : Drive} (p : Trajectory d) {t : ℝ} (ht : 0 ≤ t
   exact congrFun ((Continuous.ae_eq_iff_eq volume (SchwartzMap.continuous _)
     (SchwartzMap.continuous _)).mp he) k
 
-private lemma velocity_pair {d : Drive} (p : Trajectory d) {t : ℝ} (ht : 0 ≤ t)
+/-- Weak form of the full laboratory equation tested against any spatial Schwartz spinor. -/
+lemma velocity_pair {d : Drive} (p : Trajectory d) {t : ℝ} (ht : 0 ≤ t)
     (v : Spin → 𝓢(Wave, ℂ)) :
     pair (fun i => Complex.I • v i) (p.w t) =
       -(pair (fun i => free (p.orbital t i)) v + pair (p.f t) v) := by
@@ -1431,93 +1433,5 @@ lemma exists_critical_unbounded_iff_sampled_work {d : Drive}
   · intro h R
     obtain ⟨n, hn⟩ := h R
     exact ⟨n * P, by positivity, hn⟩
-
-/-! ## G. Spin and orbital torque -/
-
-/-- Infinitesimal rotation about a Cartesian basis axis on triples of additive quantities. -/
-def axisAction {E : Type*} [AddCommGroup E] (a : Spin) (z : Spin → E) : Spin → E :=
-  ![![0, -z 2, z 1], ![z 2, 0, -z 0], ![-z 1, z 0, 0]] a
-
-/-- An infinitesimal rotation is orthogonal to the rotated vector in the real inner product. -/
-lemma axisAction_orthogonal {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    (a : Spin) (z : Spin → E) : (∑ b, inner ℝ (axisAction a z b) (z b)) = 0 := by
-  fin_cases a <;> simp [axisAction, Fin.sum_univ_three, real_inner_comm (z 1) (z 0),
-    real_inner_comm (z 2) (z 0), real_inner_comm (z 2) (z 1)]
-
-/-- Torque transferred from spin to orbital motion, evaluated from the instantaneous spatial
-spin density and the self-consistent dipolar field. -/
-def dipolarTorque (c : ℝ) (s : Spin → DipolarBogoliubovGenerator.Amp) (a : Spin) : ℝ :=
-  ∑ b, inner ℝ (residual c s b) (axisAction a s b)
-
-private lemma generator_apply (a : Spin) (z : Spin → ℂ) (i : Spin) :
-    (DipolarSpinor.spinOne a *ᵥ z) i = Complex.I * axisAction a z i := by
-  fin_cases a <;> fin_cases i <;> simp [axisAction, DipolarSpinor.spinOne, mulVec, dotProduct,
-    Fin.sum_univ_three]
-
-private lemma action_eval (a : Spin) (f : Spin → 𝓢(Wave, ℂ)) (x : Wave) (b : Spin) :
-    axisAction a f b x = axisAction a (fun i => f i x) b := by
-  fin_cases a <;> fin_cases b <;> simp [axisAction]
-
-/-- Infinitesimal Cartesian spin rotation commutes with passage to the square-integrable class. -/
-lemma action_lp (a : Spin) (f : Spin → 𝓢(Wave, ℂ)) (b : Spin) :
-    (axisAction a f b).toLp 2 volume = axisAction a (fun j => (f j).toLp 2 volume) b := by
-  have hneg (u : 𝓢(Wave, ℂ)) : (-u).toLp 2 volume = -u.toLp 2 volume :=
-    (SchwartzMap.toLpCLM ℂ ℂ 2 volume).map_neg u
-  have hz : (0 : 𝓢(Wave, ℂ)).toLp 2 volume = 0 := (SchwartzMap.toLpCLM ℂ ℂ 2 volume).map_zero
-  fin_cases a <;> fin_cases b <;> simp [axisAction, hneg, hz]
-
-private lemma spin_action_slope {d : Drive} (p : Trajectory d) (t : ℝ) (a b : Spin) (x : Wave) :
-    axisAction a (p.s t) b x =
-      (spinSlope (p.wave t x) (fun i => axisAction a (p.orbital t) i x) b : ℂ) := by
-  simp only [action_eval, p.wave_eq, p.density_eq]
-  fin_cases a <;> fin_cases b <;> simp [axisAction, spinSlope, spin, DipolarSpinor.spinDensity,
-    DipolarSpinor.spinOne, mulVec, dotProduct, Fin.sum_univ_three, real_inner_eq_re_inner ℂ,
-    RCLike.inner_apply, Complex.mul_re, Complex.mul_im, ← Complex.ofReal_neg] <;>
-    push_cast <;> ring
-
-private lemma contact_spin_pair {d : Drive} (p : Trajectory d) (t : ℝ) (a : Spin) :
-    pair (p.q t) (axisAction a (p.orbital t)) = 0 := by
-  rw [pair_integral]
-  have hx x : (∑ i, inner ℝ (p.q t i x) (axisAction a (p.orbital t) i x)) = 0 := by
-    simp only [fun i => congrFun (p.regular.orbital t i) x, action_eval, p.wave_eq, contactForce]
-    fin_cases a <;> simp [axisAction, Fin.sum_univ_three, real_inner_eq_re_inner ℂ,
-      RCLike.inner_apply, Complex.mul_re, Complex.mul_im] <;> ring
-  simp only [hx, integral_zero]
-
-private lemma free_spin_pair (f : Spin → 𝓢(Wave, ℂ)) (a : Spin) :
-    pair (fun i => free (f i)) (axisAction a f) = 0 := by
-  have h (u v : 𝓢(Wave, ℂ)) : inner ℝ ((free u).toLp 2 volume) (v.toLp 2 volume) =
-      inner ℝ ((free v).toLp 2 volume) (u.toLp 2 volume) :=
-    (free_symmetric u v).trans (real_inner_comm ..)
-  simp only [pair, action_lp]
-  fin_cases a <;> simp [axisAction, Fin.sum_univ_three, h (f 0) (f 1), h (f 0) (f 2),
-    h (f 1) (f 2)]
-
-private lemma mag_slope_pair {d : Drive} (p : Trajectory d) (t : ℝ) (a : Spin) :
-    (∫ x, p.ds t a x).re =
-      2 * pair (fun i => Complex.I • axisAction a (p.orbital t) i) (p.w t) := by
-  have hr : (∫ x, (p.ds t a x).re) = (∫ x, p.ds t a x).re := integral_re (p.ds t a).integrable
-  rw [← hr, pair_integral, ← integral_const_mul]
-  apply integral_congr_ae
-  exact .of_forall fun x => by
-    simp [p.slope_eq, spinSlope, generator_apply, action_eval, p.wave_eq]
-
-private lemma action_integral {d : Drive} (p : Trajectory d) (t : ℝ) (a b : Spin) :
-    (∫ x, axisAction a (p.s t) b x).re = axisAction a (magnetization p t) b := by
-  fin_cases a <;> fin_cases b <;> simp [axisAction, magnetization, integral_neg]
-
-/-- Total spin precesses in the uniform applied field and exchanges angular momentum with
-the spatial dipolar field. This identity holds in anisotropic traps and at any coupling. -/
-lemma magnetization_rate_eq {d : Drive} (p : Trajectory d) {t : ℝ} (ht : 0 ≤ t) (a : Spin) :
-    HasDerivAt (fun z => magnetization p z a)
-      (-(∑ b, d.zeeman t b * axisAction a (magnetization p t) b) -
-        dipolarTorque d.dipole (fun j => (p.s t j).toLp 2 volume) a) t := by
-  let v := axisAction a (p.orbital t)
-  have h := force_pairing p t v (axisAction a (p.s t)) (spin_action_slope p t a)
-  rw [← pair_integral, ← pair_integral, contact_spin_pair p t a] at h
-  simp only [action_integral, action_lp] at h
-  apply (mag_rate p t a).congr_deriv
-  rw [mag_slope_pair, velocity_pair p ht v, free_spin_pair, dipolarTorque]
-  linarith
 
 end ColdAtoms.DipolarCircularHeating
