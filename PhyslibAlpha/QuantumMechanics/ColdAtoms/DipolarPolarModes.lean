@@ -57,12 +57,6 @@ lemma longitudinal_variation {d : Drive} (h₀ : d.densityContact = 0)
     IsBdGAt d (fun s x i => a s x * v s i) (fun s x i => b s x * v s i) u t := by
   have hpol (f : Wave → ℂ) : spin (fun x i => f x * v t i) = 0 :=
     funext fun x => DipolarHarmonicTrap.polar_density f (v t) x
-  have hreg : RegularSource 0 := by
-    constructor
-    · simp
-    · intro j
-      change Integrable (fun k => dipoleSource 0 j k)
-      simp [dipoleSource, Real.fourier_eq]
   have he i : variation d t (fun x j => a t x * v t j) (fun x j => b t x * v t j) i =
       force d t (fun x j => b t x * v t j) i := by
     funext x
@@ -71,8 +65,8 @@ lemma longitudinal_variation {d : Drive} (h₀ : d.densityContact = 0)
     simp only [variation, frozen, force, hs, hpol, response_zero, h₀]
     simp [DipolarHarmonicTrap.interactionField, Real.fourier_eq, Real.fourierInv_eq]
   exact ⟨h.represents, by simpa only [he] using h.equation,
-    hpol _ ▸ hreg, response_zero .. ▸ hreg, hpol _ ▸ hreg, h.integrable_wave,
-    by simpa only [he] using h.integrable_force⟩
+    hpol _ ▸ regular_zero, response_zero .. ▸ regular_zero, hpol _ ▸ regular_zero,
+    h.integrable_wave, by simpa only [he] using h.integrable_force⟩
 
 /-! ## B. Relative Floquet phases -/
 

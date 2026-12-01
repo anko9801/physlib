@@ -200,7 +200,7 @@ structure IsBdGAt (d : Drive) (ψ η : ℝ → Field) (v : ℝ → Spin → Prof
   profile_integrable : ∀ i, Integrable (fun x => η t x i)
   force_integrable : ∀ i, Integrable (variation d t (ψ t) (η t) i)
 
-private lemma regular_zero : RegularSource 0 := by
+lemma regular_zero : RegularSource 0 := by
   constructor
   · simp
   · intro b

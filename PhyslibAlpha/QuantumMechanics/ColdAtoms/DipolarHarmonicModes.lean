@@ -275,6 +275,19 @@ private lemma frequency_atTop (d : Drive) (h : ∀ j, 0 < d.trap j) :
   exact ((div_lt_iff₀ (h 0)).mp hN).le.trans
     (mul_le_mul_of_nonneg_right (by linarith) (h 0).le)
 
+/-- Relative phase in turns between any two levels, including levels below the reference. -/
+lemma relative_turns_sub (d : Drive) (h : ∀ j, 0 < d.trap j) (P : ℝ) (n m : Spin → ℕ) :
+    let a (j : Spin) : AddCircle (1 : ℝ) := turns (d.trap j) P
+    let f := CompactPhaseRecurrence.sumHom a
+    ((turns (frequency d h m - frequency d h n) P : ℝ) : AddCircle (1 : ℝ)) = f m - f n := by
+  intro a f
+  have base (k : Spin → ℕ) : ((turns (frequency d h k - frequency d h 0) P : ℝ) :
+      AddCircle (1 : ℝ)) = f k := by simpa [f, a] using relative_turns d h P 0 k
+  rw [← base, ← base, ← AddCircle.coe_sub]
+  congr 1
+  unfold turns
+  ring
+
 /-- Exact cluster set of all relative Hermite phases when only the energy tends to infinity.
 The reference state is arbitrary and individual quantum numbers can stay bounded. -/
 lemma hermite_energy_cluster_iff (d : Drive) (h : ∀ j, 0 < d.trap j)
@@ -286,17 +299,9 @@ lemma hermite_energy_cluster_iff (d : Drive) (h : ∀ j, 0 < d.trap j)
   let a (j : Spin) : AddCircle (1 : ℝ) := turns (d.trap j) P
   let f := CompactPhaseRecurrence.sumHom a
   let H := (AddSubgroup.closure (range a)).topologicalClosure
-  have he (m : Spin → ℕ) :
-      ((turns (frequency d h m - frequency d h n) P : ℝ) : AddCircle (1 : ℝ)) = f m - f n := by
-    have base (k : Spin → ℕ) : ((turns (frequency d h k - frequency d h 0) P : ℝ) :
-        AddCircle (1 : ℝ)) = f k := by simpa [f, a] using relative_turns d h P 0 k
-    rw [← base, ← base, ← AddCircle.coe_sub]
-    congr 1
-    unfold turns
-    ring
   have hn : f n ∈ H := (AddSubgroup.closure _).le_topologicalClosure
     (CompactPhaseRecurrence.sumHom_mem a n)
-  simp_rw [he]
+  simp_rw [relative_turns_sub]
   rw [CompactPhaseRecurrence.mapClusterPt_sub_iff a
     (Filter.map_le_iff_le_comap.mp (frequency_atTop d h))]
   exact H.add_mem_cancel_right hn

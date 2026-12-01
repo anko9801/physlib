@@ -107,7 +107,8 @@ private lemma phase_add (μ s t : ℝ) : phase μ (s + t) = phase μ s * phase �
 def coeff (d : Drive) (hc : Continuous d.zeeman) (v : Cartesian) (μ t : ℝ) (i : Spin) :=
   phase μ t * (transport d.zeeman hc t v i : ℂ)
 
-private def fieldCoeff (d : Drive) (hc : Continuous d.zeeman) (v : Cartesian)
+/-- Zeeman force on the transported spin coefficient of a scalar orbital. -/
+def fieldCoeff (d : Drive) (hc : Continuous d.zeeman) (v : Cartesian)
     (μ t : ℝ) (i : Spin) := phase μ t * (DipolarSpinor.fieldCoupling DipolarSpinor.spinOne
       (d.zeeman t) *ᵥ (fun j => (transport d.zeeman hc t v j : ℂ))) i
 
@@ -162,6 +163,33 @@ private lemma fourier_sum (a b : ℂ) {f g : Wave → ℂ} (hf : Integrable f) (
   exact integral_add ((Real.fourierIntegral_convergent_iff k).mpr (hf.const_mul a))
     ((Real.fourierIntegral_convergent_iff k).mpr (hg.const_mul b))
 
+lemma IsStationary.coeff_represents {d : Drive} {μ : ℝ} {φ : Wave → ℂ} {f : Profile}
+    (h : IsStationary d μ φ f) (hc : Continuous d.zeeman) (v : Cartesian) (t : ℝ) (i : Spin) :
+    ⇑(coeff d hc v μ t i • f) =ᵐ[kineticMeasure] 𝓕 (fun x => coeff d hc v μ t i * φ x) := by
+  filter_upwards [Lp.coeFn_smul (coeff d hc v μ t i) f, h.represents] with k hk hk'
+  exact (hk.trans (congrArg (coeff d hc v μ t i * ·) hk')).trans
+    (congrFun (VectorFourier.fourierIntegral_const_smul _ _ _ φ _) k).symm
+
+/-- Fourier evolution of a stationary orbital with any real director amplitude. -/
+lemma IsStationary.coeff_equation {d : Drive} {μ : ℝ} {φ : Wave → ℂ} {f : Profile}
+    (h : IsStationary d μ φ f) (hc : Continuous d.zeeman) (v : Cartesian) (t : ℝ) (i : Spin) :
+    ∃ y : Profile, HasDerivAt (fun s => coeff d hc v μ s i • f) y t ∧
+      ⇑y =ᵐ[kineticMeasure] fun k => -Complex.I *
+        ((dispersion k : ℝ) * (coeff d hc v μ t i • f) k +
+          𝓕 (fun x => coeff d hc v μ t i * scalarForce d φ x +
+            fieldCoeff d hc v μ t i * φ x) k) := by
+  let a := coeff d hc v μ t i
+  let b := fieldCoeff d hc v μ t i
+  refine ⟨(-Complex.I * (μ * a + b)) • f, (coeff_deriv d hc v μ t i).smul_const f, ?_⟩
+  filter_upwards [Lp.coeFn_smul (-Complex.I * (μ * a + b)) f, Lp.coeFn_smul a f,
+    h.represents, h.equation] with k hk hk' hf he
+  change _ = -Complex.I * ((dispersion k : ℝ) * (a • f) k + _)
+  rw [hk, hk', fourier_sum _ _ h.force_integrable h.integrable]
+  change (-Complex.I * (μ * a + b)) * f k =
+    -Complex.I * ((dispersion k : ℝ) * (a * f k) + (a * _ + b * _))
+  rw [← hf]
+  linear_combination -Complex.I * a * he
+
 /-- Lift a nonlinear stationary orbital to a global strong solution for any transported
 unit director. The three-dimensional Fourier dipolar force is evaluated on the whole field. -/
 lemma IsStationary.strong {d : Drive} {μ : ℝ} {φ : Wave → ℂ} {f : Profile}
@@ -178,23 +206,10 @@ lemma IsStationary.strong {d : Drive} {μ : ℝ} {φ : Wave → ℂ} {f : Profil
     simp [spin_zero]
   · intro b
     simp [spin_zero, Real.fourier_eq]
+  · exact h.coeff_represents hc v t
   · intro i
-    filter_upwards [Lp.coeFn_smul (coeff d hc v μ t i) f, h.represents] with k hk hk'
-    exact (hk.trans (congrArg (coeff d hc v μ t i * ·) hk')).trans
-      (congrFun (VectorFourier.fourierIntegral_const_smul _ _ _ φ _) k).symm
-  · intro i
-    let a := coeff d hc v μ t i
-    let b := fieldCoeff d hc v μ t i
-    refine ⟨(-Complex.I * (μ * a + b)) • f, (coeff_deriv d hc v μ t i).smul_const f, ?_⟩
     rw [force_coeff d hc hv]
-    filter_upwards [Lp.coeFn_smul (-Complex.I * (μ * a + b)) f, Lp.coeFn_smul a f,
-      h.represents, h.equation] with k hk hk' hf he
-    change _ = -Complex.I * ((dispersion k : ℝ) * (a • f) k + _)
-    rw [hk, hk', fourier_sum _ _ h.force_integrable h.integrable]
-    change (-Complex.I * (μ * a + b)) * f k =
-      -Complex.I * ((dispersion k : ℝ) * (a * f k) + (a * _ + b * _))
-    rw [← hf]
-    linear_combination -Complex.I * a * he
+    exact h.coeff_equation hc v t i
 
 /-- The lifting formulas preserve the pointwise density and the scalar relative period
 whenever the chosen unit director returns after one period. -/
