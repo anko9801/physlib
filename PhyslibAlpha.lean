@@ -271,6 +271,7 @@ public import PhyslibAlpha.Mathematics.AlgebraRepresentation
 public import PhyslibAlpha.Mathematics.Analysis.AnalyticEvolution
 public import PhyslibAlpha.Mathematics.Analysis.AnalyticKernel
 public import PhyslibAlpha.Mathematics.Analysis.AnalyticRotationAxis
+public import PhyslibAlpha.Mathematics.Analysis.CompactPhaseRecurrence
 public import PhyslibAlpha.Mathematics.Analysis.FunctionalHyperplane
 public import PhyslibAlpha.Mathematics.Analysis.IsometricEvolution
 public import PhyslibAlpha.Mathematics.Analysis.LocalOperator
@@ -832,6 +833,8 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFloquetResolvent
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarGeometricWork
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarHamiltonianHessian
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarHarmonicLens
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarHarmonicModes
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarHarmonicPhases
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarHarmonicTrap
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarKineticHeating
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarLatticeConfinement
@@ -843,6 +846,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarMagneticTranslation
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarMixedHeating
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarPolarBranch
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarPolarFloquet
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarPolarModes
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarPrincipalValue
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarReciprocalSpectrum
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarRelativeWork
