@@ -33,11 +33,9 @@ If `φ` solves the Hartree equation `i φ' = hφ + (Σᵤ V(·,u)|φ(u)|²) φ`,
 term is the commutator with the self-consistent potential. For the on-site kernel `g δ` the
 Hartree equation is the discrete Gross–Pitaevskii equation.
 
-This file does not connect the product family to the uniqueness of
-`ColdAtoms.BoundedHierarchy`. That needs the interaction picture
-`U_k(t)* γ⁽ᵏ⁾(t) U_k(t)` with the free propagator, its Duhamel integral form, and norms on
-the kernel spaces in which the conjugated collision maps are bounded by `C (k + 1)`. With
-these, any bounded hierarchy solution with factorized initial data would be the product.
+`ColdAtoms.HartreeUniqueness` shows the converse: through the interaction picture and the
+uniqueness of `ColdAtoms.BoundedHierarchy`, any bounded hierarchy solution with factorized
+initial data is the product.
 
 ## ii. Key results
 

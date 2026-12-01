@@ -25,8 +25,8 @@
 | Gross–Pitaevskii 方程式 | 一次元の解で、実外場と接触相互作用のもと局所連続の式を導出。有限区間の両端の流束が等しく、必要な微分・積分の正則性があれば、区間の粒子数は時間によらず一定。 | [GrossPitaevskii.lean](GrossPitaevskii.lean) |
 | Gross–Pitaevskii スケーリング | 三次元のゼロエネルギー動径散乱方程式を積分し、相関で重み付けした相互作用核の積分が $8\pi a$ になることを証明。その核を縮めると、畳み込みが密度との局所積に収束し、結合定数 $8\pi a$ の三次非線形項を得る。 | [GrossPitaevskiiScaling.lean](GrossPitaevskiiScaling.lean) |
 | BBGKY・有界階層 | 有限モードの微視的 Schrödinger 発展から BBGKY の縮約と積状態の局所三次項を導出。有界衝突作用素の階層では有限時間上の一意性を証明し、平均場型の有限粒子階層が明示された短時間区間で時間一様に収束することを示す。 | [BBGKY.lean](BBGKY.lean) · [BoundedHierarchy.lean](BoundedHierarchy.lean) · [BoundedHierarchyLimit.lean](BoundedHierarchyLimit.lean) |
-| Hartree 積状態 | 有限モードの Hartree 方程式の解 φ について、$|arphi
-angle\langlearphi|^{\otimes k}$ が無限 Hartree 階層の全段を解くことを証明。積状態上で衝突項は自己無撞着ポテンシャルとの交換子になり、接触相互作用では離散 GP 方程式を与える。 | [HartreeProduct.lean](HartreeProduct.lean) |
+| Hartree 積状態 | 有限モードの Hartree 方程式の解 φ について、$|\varphi\rangle\langle\varphi|^{\otimes k}$ が無限 Hartree 階層の全段を解くことを証明。積状態上で衝突項は自己無撞着ポテンシャルとの交換子になり、接触相互作用では離散 GP 方程式を与える。 | [HartreeProduct.lean](HartreeProduct.lean) |
+| Hartree 階層の一意性 | 積の初期値から出発し、Hilbert–Schmidt ノルムが $k$ について高々指数的に増える階層解は Hartree 積に限ることを証明。自由伝播子をスペクトル分解で構成して相互作用描像に移し、衝突写像を $2v\sqrt{|\iota|}(k+1)$ で抑えて `unique_on` に載せる。Hartree 流の粒子数保存も示す。 | [HartreeUniqueness.lean](HartreeUniqueness.lean) |
 | Bogoliubov 励起 | 一様凝縮体の線形化した 2 × 2 行列の実スペクトルを決定。反発相互作用では低運動量で位相速度が音速に近づき、その音速が位相速度の下限になる。高エネルギーでの自由粒子極限と引力側で実根を失う領域も証明。 | [Bogoliubov.lean](Bogoliubov.lean) |
 | スピン交換 | スピン1、単一空間モードの非線形振幅方程式から、3成分の占有数の変化率 (J, −2J, J) を導出。総占有数と縦磁化は任意の2時刻で一致する。 | [SpinorDynamics.lean](SpinorDynamics.lean) |
 | 双極子スピノル凝縮体 | 双極子テンソルの固有値、有限格子での粒子数保存、三次元連続系の局所連続の式を証明。球面平均がゼロになることから、局所 Hölder 条件と遠方の可積分性を満たす密度で双極子核のカットオフを除去。 | [DipolarTensor.lean](DipolarTensor.lean) · [DipolarSpinor.lean](DipolarSpinor.lean) · [DipolarContinuity.lean](DipolarContinuity.lean) · [DipolarPrincipalValue.lean](DipolarPrincipalValue.lean) |
@@ -90,7 +90,7 @@ lake env lean scripts/check_cold_atoms.lean
 
 - Bose–Hubbard の厳密な熱力学的境界は真空相について成立。通常の双方向最近接ホッピングで整数充填の Mott 相が消える厳密な臨界点は未形式化。臨界点の先行研究には有限サイズスケーリングによる推定がある。 [Danshita–Polkovnikov](https://arxiv.org/abs/1110.4308)
 - Efimov の接触条件はゼロレンジの Faddeev 形を入力とする。有限レンジの微視的三体 Hamiltonian からのスペクトル定理と、指定された位相での最初の束縛モードの存在は未形式化。壁から位相を導く段階では、Bessel 関数 $K_{is}$ の小引数漸近で定まる位相 γ を入力としている。
-- GP の階層一意性は有界衝突作用素を仮定する。三次元 GP スケーリング $N^2 V(Nx)$ に対し、時間発展する多体状態から相関を導き、特異な極限階層を同定する定理は未形式化。Hartree 積状態を有界階層の Duhamel 形に載せて `unique_on` で同定する段階も未形式化。
+- GP の階層一意性は有界衝突作用素を仮定する。三次元 GP スケーリング $N^2 V(Nx)$ に対し、時間発展する多体状態から相関を導き、特異な極限階層を同定する定理は未形式化。有限モードでは Hartree 積状態が有界階層の一意な解であることを `HartreeUniqueness` で示した。連続空間の Hartree 階層には未接続。
 - 非線形調和トラップの収束は、剛体回転するスピン軸、三軸の正振動数、最初の焦点より前の局所レンズ座標で証明した。一般のエネルギー空間の実験室系 GP 方程式との解の同値性や焦点を越える接続は未証明。
 - 三次元の Floquet スペクトルを物理的な乗数として読むには周期駆動と相対周期背景が必要になる。級数による構成は自由伝播を入力とし、背景と、そこから生じる平均場に空間 $L^\infty$ での時間連続性を要求する。強い GP 変分方程式との同定には稠密な初期記録と自由座標への変換の整合性が要る。一般の調和トラップでこの定義域と正則性を導く問題、具体的な背景のスペクトルの位置を評価する問題は残る。
 - 任意の初期値に大域発展と長時間加熱率を要求すると、引力系に有限時間の反例がある。三次元の等方調和トラップ、密度結合 −1 で、滑らかでコンパクトな台をもつ実の初期波形を選ぶと、負の初期エネルギーとビリアル不等式により、球対称な極性状態の正則発展は有限時刻までに破綻する。同じ初期波形が任意の連続な空間一様 Zeeman 磁場に通用する。[RadialVirialCollapse.lean](RadialVirialCollapse.lean)

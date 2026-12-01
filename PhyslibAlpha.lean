@@ -835,6 +835,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.FeshbachResonance
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskii
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskiiScaling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeProduct
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeUniqueness
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.OpticalLattice
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumPolarizationCooling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RadialVirialCollapse
