@@ -345,6 +345,7 @@ public import PhyslibAlpha.Mathematics.MeasureTheory.RadialPlane
 public import PhyslibAlpha.Mathematics.MeasureTheory.RegularMeasure
 public import PhyslibAlpha.Mathematics.MeasureTheory.ShearConcentration
 public import PhyslibAlpha.Mathematics.Modules.ConjModule
+public import PhyslibAlpha.Mathematics.Modules.FixedLineQuotient
 public import PhyslibAlpha.Mathematics.MultisetAntidiagonal
 public import PhyslibAlpha.Mathematics.MvPolynomialTranslation
 public import PhyslibAlpha.Mathematics.Order.CausalRelation
@@ -816,6 +817,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarContinuity
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarContinuumFloquet
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarEuclidean
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFastRotation
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFloquetBranch
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFloquetExpansion
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarFloquetResolvent
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarGeometricWork

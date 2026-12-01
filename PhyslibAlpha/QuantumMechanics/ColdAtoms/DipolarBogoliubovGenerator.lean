@@ -126,11 +126,71 @@ private lemma bar_match {b : Bdd} {v : Amp} (hb : ⇑b =ᵐ[volume] ⇑v) :
     Complex.conjCLE.toContinuousLinearMap.coeFn_compLpL v, hb] with k h₁ h₂ he
   exact h₁.trans ((congrArg _ he).trans h₂.symm)
 
+private lemma mult_smul_right (z : ℂ) (b : Bdd) (u : Amp) : mult b (z • u) = z • mult b u := by
+  apply Lp.ext
+  filter_upwards [mult_ae b (z • u), Lp.coeFn_smul z u, Lp.coeFn_smul z (mult b u),
+    mult_ae b u] with k h₁ h₂ h₃ h₄
+  simp [h₁, h₂, h₃, h₄, smul_eq_mul, mul_left_comm]
+
+private lemma barA_smul (z : ℂ) (u : Amp) : barA (z • u) = (star z) • barA u := by
+  apply Lp.ext
+  filter_upwards [Complex.conjCLE.toContinuousLinearMap.coeFn_compLpL (z • u),
+    Lp.coeFn_smul z u, Lp.coeFn_smul (star z) (barA u),
+    Complex.conjCLE.toContinuousLinearMap.coeFn_compLpL u] with k h₁ h₂ h₃ h₄
+  rw [h₃]
+  simpa [barA, h₂, h₄, smul_eq_mul] using h₁
+
+/-- Acting on the gauge direction differentiates only the overall phase of the cubic.
+The two variations of the density pair cancel, including for nonlocal multipliers. -/
+lemma hessian_phase (m : Coupling) (b : Spin → Bdd) (u : X) (f : Spin → Inputs → Bdd)
+    (hs : ∀ j, ⇑(b j) =ᵐ[volume] ⇑(u j))
+    (hf : ∀ i q, ⇑(f i q) =ᵐ[volume] ⇑(pairField (m i q) (b q.1) (u q.2.1))) :
+    hessian m b f (Complex.I • u) = Complex.I • cubic m b u := by
+  funext i
+  change (∑ q : Inputs, vertexDerivative (m i q) b (f i q) q) (Complex.I • u) =
+    Complex.I • ∑ q : Inputs, _
+  rw [sum_apply, Finset.smul_sum]
+  apply Finset.sum_congr rfl
+  intro q _
+  simp only [vertexDerivative, add_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.proj_apply, Pi.smul_apply, barA_smul, mult_smul_right]
+  rw [mult_swap (hs q.2.1) (bar_match (hs q.1)), mult_swap (hf i q) (hs q.2.2)]
+  simp
+
 private lemma line_deriv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (x y : E) :
     HasDerivAt (fun r : ℝ => x + r • y) y 0 := by
   simpa using ((hasDerivAt_id (0 : ℝ)).smul_const y).const_add x
 
 set_option maxHeartbeats 800000 in
+/-- Differentiate the cubic along a curved family of bounded square-integrable amplitudes.
+The bounded representatives and their derivatives agree with their L² counterparts a.e. -/
+lemma cubic_path_derivative (m : Coupling) {b : ℝ → Spin → Bdd} {u : ℝ → X}
+    {n : ℝ} {e : Spin → Bdd} {v : X}
+    (hb : ∀ j, HasDerivAt (fun s => b s j) (e j) n)
+    (hu : ∀ j, HasDerivAt (fun s => u s j) (v j) n)
+    (hs : ∀ j, ⇑(b n j) =ᵐ[volume] ⇑(u n j)) (he : ∀ j, ⇑(e j) =ᵐ[volume] ⇑(v j))
+    (f : Spin → Inputs → Bdd)
+    (hf : ∀ i q, ⇑(f i q) =ᵐ[volume] ⇑(pairField (m i q) (b n q.1) (u n q.2.1))) :
+    HasDerivAt (fun r => cubic m (b r) (u r)) (hessian m (b n) f v) n := by
+  apply hasDerivAt_pi.mpr
+  intro i
+  change HasDerivAt (fun r : ℝ => ∑ q : Inputs, _) ((∑ q : Inputs,
+    vertexDerivative (m i q) (b n) (f i q) q) v) n
+  rw [sum_apply]
+  apply HasDerivAt.fun_sum
+  intro q _
+  have bra := barB.hasFDerivAt.comp_hasDerivAt n (hb q.1)
+  have pair := mult.hasDerivAt_of_bilinear (fun _ => bra)
+    (fun _ => hu q.2.1)
+  have field := (transfer (m i q)).hasFDerivAt.comp_hasDerivAt n pair
+  apply (mult.hasDerivAt_of_bilinear (fun _ => hb q.2.2)
+    (fun _ => field)).congr_deriv
+  simp only [Function.comp_apply, vertexDerivative,
+    add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
+  have hlast := mult_swap (he q.2.2) (hf i q)
+  unfold pairField at hlast
+  rw [mult_swap (bar_match (he q.1)) (hs q.2.1), hlast, add_comm]
+
 /-- Differentiate the nonlinear continuum Hamiltonian force in L² while allowing arbitrary
 bounded square-integrable directions. Agreement of bounded and L² representatives holds
 almost everywhere, including for the frozen fields obtained with the physical multiplier. -/
@@ -140,24 +200,9 @@ lemma cubic_derivative (m : Coupling) (b e : Spin → Bdd) (u v : X)
     (hf : ∀ i q, ⇑(f i q) =ᵐ[volume] ⇑(pairField (m i q) (b q.1) (u q.2.1))) :
     HasDerivAt (fun r : ℝ => cubic m (fun j => b j + r • e j) (fun j => u j + r • v j))
       (hessian m b f v) 0 := by
-  apply hasDerivAt_pi.mpr
-  intro i
-  change HasDerivAt (fun r : ℝ => ∑ q : Inputs, _) ((∑ q : Inputs,
-    vertexDerivative (m i q) b (f i q) q) v) 0
-  rw [sum_apply]
-  apply HasDerivAt.fun_sum
-  intro q _
-  have bra := barB.hasFDerivAt.comp_hasDerivAt 0 (line_deriv (b q.1) (e q.1))
-  have pair := mult.hasDerivAt_of_bilinear (fun _ => bra)
-    (fun _ => line_deriv (u q.2.1) (v q.2.1))
-  have field := (transfer (m i q)).hasFDerivAt.comp_hasDerivAt 0 pair
-  apply (mult.hasDerivAt_of_bilinear (fun _ => line_deriv (b q.2.2) (e q.2.2))
-    (fun _ => field)).congr_deriv
-  simp only [Function.comp_apply, zero_smul, add_zero, vertexDerivative,
-    add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
-  have hlast := mult_swap (he q.2.2) (hf i q)
-  unfold pairField at hlast
-  rw [mult_swap (bar_match (he q.1)) (hs q.2.1), hlast, add_comm]
+  simpa using cubic_path_derivative m (b := fun r j => b j + r • e j)
+    (u := fun r j => u j + r • v j) (fun j => line_deriv (b j) (e j))
+    (fun j => line_deriv (u j) (v j)) (by simpa using hs) he f (by simpa using hf)
 
 /-- The derivative includes both contact interactions and the complete dipolar tensor. -/
 lemma spinOne_derivative (g₀ g₁ c : ℝ) (b e : Spin → Bdd) (u v : X)
@@ -262,6 +307,35 @@ lemma transport_derivative (a : Background) {u : ℝ → X} {t : ℝ} {y w : X}
   exact (((a.frame s).symm.toContinuousLinearMap.restrictScalars ℝ).map_smul _ _).trans
     (by simp)
 
+private lemma path_of_deriv (a : Background) {P : ℝ} (hP : 0 < P) {v : ℝ → X}
+    (hv : ∀ t ∈ Set.Icc 0 P, HasDerivAt v (inFrame a t (v t)) t) :
+    ∃ w : Path P, w = ContinuousMap.const _ (v 0) + volterra (a.generator hP) w ∧
+      w ⟨P, hP.le, le_rfl⟩ = v P := by
+  let w : Path P := ⟨fun t => v t, continuousOn_iff_continuous_domRestrict.mp
+    (fun t ht => (hv t ht).continuousAt.continuousWithinAt)⟩
+  refine ⟨w, ?_, rfl⟩
+  apply ContinuousMap.ext
+  intro t
+  change v t = v 0 + ∫ s in 0..(t : ℝ), inFrame a s (liftPath (a.generator hP) w s)
+  have hI {s} (hs : s ∈ Set.uIcc 0 (t : ℝ)) : s ∈ Set.Icc 0 P := by
+    rw [Set.uIcc_of_le t.2.1] at hs
+    exact ⟨hs.1, hs.2.trans t.2.2⟩
+  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (f := v) (a := 0) (b := (t : ℝ))
+    (f' := fun s => inFrame a s (liftPath (a.generator hP) w s)) (fun s hs => by
+      rw [liftPath, Set.IccExtend_of_mem _ _ (hI hs)]
+      change HasDerivAt v (inFrame a s (v s)) s
+      exact hv s (hI hs))
+    ((integrand_cont (a.generator hP) w).intervalIntegrable _ _)
+  rw [h, add_sub_cancel]
+
+/-- The continuum period map propagates any single strong variational path. -/
+lemma Background.periodMap_of_deriv (a : Background) {P : ℝ} (hP : 0 < P) (ζ : ℂ) {v : ℝ → X}
+    (hv : ∀ t ∈ Set.Icc 0 P, HasDerivAt v (inFrame a t (v t)) t) :
+    a.periodMap hP ζ (v 0) = a.restore P ζ (v P) := by
+  obtain ⟨w, he, hw⟩ := path_of_deriv a hP hv
+  rw [(path_eq_series ..).mp he] at hw
+  exact congrArg (a.restore P ζ) hw
+
 /-- The series reconstructs the strong differential return provided the initial records
 are dense and differentiating each transported strong path yields the continuum Hessian.
 The differential path is required only on the observed period. -/
@@ -274,22 +348,8 @@ lemma periodMap_of_strong {d ψ ζ P} (a : Background) (hP : 0 < P)
   apply return_of_picture _ _ hd
   intro p hm
   obtain ⟨v, h₀, h₁, hv⟩ := hp p hm
-  let w : Path P := ⟨fun t => v t, continuousOn_iff_continuous_domRestrict.mp
-    (fun t ht => (hv t ht).continuousAt.continuousWithinAt)⟩
-  refine ⟨w, ?_, h₁.symm⟩
-  apply ContinuousMap.ext
-  intro t
-  change v t = p.1 + ∫ s in 0..(t : ℝ), inFrame a s (liftPath (a.generator hP) w s)
-  have hI {s} (hs : s ∈ Set.uIcc 0 (t : ℝ)) : s ∈ Set.Icc 0 P := by
-    rw [Set.uIcc_of_le t.2.1] at hs
-    exact ⟨hs.1, hs.2.trans t.2.2⟩
-  have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (f := v) (a := 0) (b := (t : ℝ))
-    (f' := fun s => inFrame a s (liftPath (a.generator hP) w s)) (fun s hs => by
-      rw [liftPath, Set.IccExtend_of_mem _ _ (hI hs)]
-      change HasDerivAt v (inFrame a s (v s)) s
-      exact hv s (hI hs))
-    ((integrand_cont (a.generator hP) w).intervalIntegrable _ _)
-  rw [h, h₀, add_sub_cancel]
+  obtain ⟨w, he, hw⟩ := path_of_deriv a hP hv
+  exact ⟨w, h₀ ▸ he, by rw [hw, h₁]⟩
 
 /-- A laboratory-frame criterion for the physical return. On each strong test trajectory
 the free orbit contributes the same unbounded one-body term `w` as the laboratory

@@ -220,6 +220,42 @@ def endpoint (g : Generator P) (W : X →L[ℝ] X) : X →L[ℝ] X :=
   W.comp ((ContinuousMap.evalCLM ℝ (⟨P, g.positive.le, le_rfl⟩ : Icc 0 P)).comp
     ((series g).comp constantPath))
 
+/-- The Dyson endpoint comes from a differentiable orbit for every initial amplitude.
+Extending the primitive gives ordinary derivatives also at the ends of the period. -/
+lemma exists_endpoint_path (g : Generator P) (x : X) :
+    ∃ v : ℝ → X, v 0 = x ∧ v P = endpoint g (ContinuousLinearMap.id ℝ X) x ∧
+      ∀ t ∈ Icc 0 P, HasDerivAt v (g.A t (v t)) t := by
+  let w := series g (ContinuousMap.const _ x)
+  let F := fun s => g.A s (liftPath g w s)
+  let v := fun t => x + ∫ s in 0..t, F s
+  have hF : Continuous F := integrand_cont g w
+  have he := (path_eq_series g x w).mpr rfl
+  have hw (t : Icc 0 P) : w t = v t := DFunLike.congr_fun he t
+  refine ⟨v, by simp [v], (hw ⟨P, g.positive.le, le_rfl⟩).symm, fun t ht => ?_⟩
+  have hd := (intervalIntegral.integral_hasDerivAt_right (hF.intervalIntegrable 0 t)
+    hF.stronglyMeasurable.stronglyMeasurableAtFilter hF.continuousAt).const_add x
+  change HasDerivAt v (F t) t at hd
+  exact hd.congr_deriv (congrArg (g.A t) ((lift_mem g w ht).trans (hw ⟨t, ht⟩)))
+
+/-- An infinitesimal bilinear conservation law propagates through the time-ordered
+series. The final frame change must also preserve the form. -/
+lemma endpoint_preserves_bilinear (g : Generator P) (W : X →L[ℝ] X)
+    (Q : X →L[ℝ] X →L[ℝ] ℝ)
+    (hA : ∀ t ∈ Icc 0 P, ∀ x y, Q (g.A t x) y + Q x (g.A t y) = 0)
+    (hW : ∀ x y, Q (W x) (W y) = Q x y) (x y : X) :
+    Q (endpoint g W x) (endpoint g W y) = Q x y := by
+  obtain ⟨u, hu₀, huP, hu⟩ := exists_endpoint_path g x
+  obtain ⟨v, hv₀, hvP, hv⟩ := exists_endpoint_path g y
+  change Q (W (endpoint g (ContinuousLinearMap.id ℝ X) x))
+    (W (endpoint g (ContinuousLinearMap.id ℝ X) y)) = _
+  rw [hW, ← huP, ← hvP, ← hu₀, ← hv₀]
+  have hd (t) (ht : t ∈ Set.uIcc 0 P) : HasDerivAt (fun s => Q (u s) (v s)) 0 t := by
+    rw [Set.uIcc_of_le g.positive.le] at ht
+    exact (Q.hasDerivAt_of_bilinear (fun _ => hu t ht) (fun _ => hv t ht)).congr_deriv
+      (by simpa only [add_comm] using hA t ht (u t) (v t))
+  have he := intervalIntegral.integral_eq_sub_of_hasDerivAt hd (intervalIntegrable_const)
+  exact sub_eq_zero.mp (by simpa using he.symm)
+
 /-! ## C. Backward evolution -/
 
 /-- Interaction-picture generator for backwards traversal of the period. -/
