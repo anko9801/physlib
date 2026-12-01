@@ -25,7 +25,7 @@
 | Gross–Pitaevskii 方程式 | 一次元の解で、実外場と接触相互作用のもと局所連続の式を導出。有限区間の両端の流束が等しく、必要な微分・積分の正則性があれば、区間の粒子数は時間によらず一定。 | [GrossPitaevskii.lean](GrossPitaevskii.lean) |
 | Gross–Pitaevskii スケーリング | 連続な反発ポテンシャルから正則な零エネルギー散乱波を構成し、散乱長の一意性と GP スケーリングでの $a/N$ 則を証明。動径方程式を積分し、相関で重み付けした相互作用核の積分が $8\pi a$ になることを証明。その核を縮めると、畳み込みが密度との局所積に収束し、結合定数 $8\pi a$ の三次非線形項を得る。 | [GrossPitaevskiiScaling.lean](GrossPitaevskiiScaling.lean) |
 | BBGKY・有界階層 | 有限モードの微視的 Schrödinger 発展から BBGKY の縮約と積状態の局所三次項を導出。有界衝突作用素の階層では有限時間上の一意性を証明し、平均場型の有限粒子階層が明示された短時間区間で時間一様に収束することを示す。 | [BBGKY.lean](BBGKY.lean) · [BoundedHierarchy.lean](BoundedHierarchy.lean) · [BoundedHierarchyLimit.lean](BoundedHierarchyLimit.lean) |
-| 三次元の微視的 GP 動力学 | 全粒子の自由 Laplacian と $N^2 V(Nx)$ の対相互作用による大域前進発展、ノルム保存、一体縮約の相互作用交換子、反発芯での対確率の上界を証明した。 | [多体発展](MicroscopicHamiltonian.lean) · [微視的衝突項](MicroscopicCollision.lean) |
+| 三次元の微視的 GP 動力学 | 全粒子の自由 Laplacian と $N^2 V(Nx)$ の対相互作用による大域前進発展、ノルム保存、一体縮約の相互作用交換子、反発芯での対確率の上界を証明した。さらに、二粒子それぞれの一次微分を制御する混合 Sobolev ノルムが一様有界な状態列について、散乱核による接触項が係数 $8\pi a$ の対角トレースに収束する。残りの粒子は Banach 空間値で保持できる。 | [多体発展](MicroscopicHamiltonian.lean) · [微視的衝突項](MicroscopicCollision.lean) · [接触極限](MicroscopicContact.lean) |
 | Hartree 積状態 | 有限モードの Hartree 方程式の解 φ について、$|\varphi\rangle\langle\varphi|^{\otimes k}$ が無限 Hartree 階層の全段を解くことを証明。積状態上で衝突項は自己無撞着ポテンシャルとの交換子になり、接触相互作用では離散 GP 方程式を与える。 | [HartreeProduct.lean](HartreeProduct.lean) |
 | Hartree 階層の一意性 | 積の初期値から出発し、Hilbert–Schmidt ノルムが $k$ について高々指数的に増える階層解は Hartree 積に限ることを証明。自由伝播子をスペクトル分解で構成して相互作用描像に移し、衝突写像を $2v\sqrt{|\iota|}(k+1)$ で抑えて `unique_on` に載せる。Hartree 流の粒子数保存も示す。 | [HartreeUniqueness.lean](HartreeUniqueness.lean) |
 | Bogoliubov 励起 | 一様凝縮体の線形化した 2 × 2 行列の実スペクトルを決定。反発相互作用では低運動量で位相速度が音速に近づき、その音速が位相速度の下限になる。高エネルギーでの自由粒子極限と引力側で実根を失う領域も証明。 | [Bogoliubov.lean](Bogoliubov.lean) |
@@ -70,7 +70,7 @@
 | 全空間の双極子スピン1 GP 方程式 | 連続運動量 $\mathbb R^3$ 上の $L^1$ フーリエ振幅を初期値とし、密度接触項・スピン接触項・双極子テンソルを含む Duhamel 方程式の局所解の存在、共通時間区間での一意性、初期値への Lipschitz 連続依存性を証明。双極子項の運動量移行に対するカットオフを外すと、解は共通の局所時間区間上で $L^1$ ノルムに関して一様に収束する。 | [DipolarEuclidean.lean](DipolarEuclidean.lean) |
 | BCS–BEC クロスオーバー | 一様・零温度・スピン平衡の三次元接触平均場で、Nambu スペクトルとコヒーレンス因子を導出。両積分の絶対収束を示し、任意の正の密度と実数の規格化逆散乱長で連立方程式に正のギャップを持つ解がただ一つ存在し、結合に対して連続に変化することを証明。 | [BCSBEC.lean](BCSBEC.lean) · [BCSBECEquation.lean](BCSBECEquation.lean) |
 | 三体 Efimov 効果 | 三つの同質量ボース粒子の Jacobi 座標から他の二チャネルの超角を求め、三チャネルの Faddeev 波から共鳴接触条件を導出。超角指数の存在・一意性、逆二乗の超動径方程式の零エネルギー解、一つの束縛モードから比 $e^{-2\pi/s}$ の準位列が生成されることを証明。 | [Efimov.lean](Efimov.lean) · [EfimovContact.lean](EfimovContact.lean) · [EfimovRadial.lean](EfimovRadial.lean) |
-| 有限レンジ三体問題 | 重心を除いた三体二次形式の負の試行部分空間と Birman–Schwinger 作用素の変分判定の同値を証明した。二体では閾値核が二乗可積分で、一次補正後の核の $L^2$ 誤差は $O(\kappa^2)$。零エネルギー Newton ポテンシャルが三次元全空間で二乗可積分となることと、源の積分がゼロであることの同値を示した。同じ係数が閾値での行列要素の右微分を決める。 | [三体二次形式](EfimovThreeBody.lean) · [二体閾値展開](EfimovPairKernel.lean) |
+| 有限レンジ三体問題 | 重心を除いた三体二次形式の負の試行部分空間と Birman–Schwinger 作用素の変分判定の同値を証明した。各対が安定なら、負エネルギーの弱束縛状態を対間の Faddeev 方程式に移し、対角ブロックを除いた変分判定を得る。二体では閾値核が二乗可積分で、一次補正後の核の $L^2$ 誤差は $O(\kappa^2)$。零エネルギー Newton ポテンシャルが三次元全空間で二乗可積分となることと、源の積分がゼロであることの同値を示した。同じ係数が閾値での行列要素の右微分を決める。 | [三体二次形式](EfimovThreeBody.lean) · [二体閾値展開](EfimovPairKernel.lean) |
 | Efimov の短距離壁 | 超動径 R₀ に置いたスケール不変な Robin 型の壁から短距離位相を導出。壁の条件は既存の位相条件 sin(phase)=0 と同値で、三体パラメータは $\kappa_0=e^{(artheta-\gamma)/s}/R_0$。壁を $e^{\pi/s}$ 倍に動かすと準位列が一段ずれる。 | [EfimovWall.lean](EfimovWall.lean) |
 | 飛行時間による温度測定 | 有限な二次モーメントを持つ位置・速度分布について、自由膨張時の空間分散を共分散込みで計算。等間隔の3時刻で二階差分を取ると初期相関が消え、速度分散を復元できる。温度への換算には等分配則を仮定する。 | [TimeOfFlight.lean](TimeOfFlight.lean) |
 
@@ -103,7 +103,7 @@ lake env lean scripts/check_cold_atoms.lean
 ## 形式化の境界
 
 - Bose–Hubbard の厳密な熱力学的境界は真空相について成立。通常の双方向最近接ホッピングで整数充填の Mott 相が消える厳密な臨界点は未形式化。臨界点の先行研究には有限サイズスケーリングによる推定がある。 [Danshita–Polkovnikov](https://arxiv.org/abs/1110.4308)
-- Efimov の接触条件はゼロレンジの Faddeev 形を入力とする。有限レンジの微視的三体 Hamiltonian からのスペクトル定理と、指定された位相での最初の束縛モードの存在は未形式化。壁から位相を導く段階では、Bessel 関数 $K_{is}$ の小引数漸近で定まる位相 γ を入力としている。
+- Efimov の接触条件はゼロレンジの Faddeev 形を入力とする。有限レンジの三体 Hamiltonian では、共鳴対の結合から負固有値数の対数漸近とその係数を得る段階が残る。ゼロレンジでは、指定された位相での最初の束縛モードの存在が未形式化。壁から位相を導く段階では、Bessel 関数 $K_{is}$ の小引数漸近で定まる位相 γ を入力としている。
 - GP の階層一意性は有界衝突作用素を仮定する。三次元 GP スケーリング $N^2 V(Nx)$ に対し、時間発展する多体状態から相関を導き、特異な極限階層を同定する定理は未形式化。有限モードでは Hartree 積状態が有界階層の一意な解であることを `HartreeUniqueness` で示した。連続空間の Hartree 階層には未接続。
 - 非線形調和トラップの収束は、剛体回転するスピン軸、三軸の正振動数、最初の焦点より前の局所レンズ座標で証明した。一般のエネルギー空間の実験室系 GP 方程式との解の同値性や焦点を越える接続は未証明。
 - 三次元の Floquet スペクトルを物理的な乗数として読むには周期駆動と相対周期背景が必要になる。級数による構成は自由伝播を入力とし、背景と、そこから生じる平均場に空間 $L^\infty$ での時間連続性を要求する。強い GP 変分方程式との同定には稠密な初期記録と自由座標への変換の整合性が要る。一般の調和トラップでこの定義域と正則性を導く問題、具体的な背景のスペクトルの位置を評価する問題は残る。
