@@ -68,6 +68,7 @@ adiabatic_relation_log
 adiabatic_relation_UaUbVaVb
 UnitSystem.ext
 LinearPMap.IsSelfAdjoint.exists_unitaryGroup
+LinearPMap.IsSelfAdjoint.existsUnique_unitaryGroup
 
 [QuantumInfo]
 CPTPMap.emulates_self
