@@ -14,7 +14,44 @@ public import PhyslibAlpha.Mathematics.Variational.WeakGradient
 /-!
 # Local Rellich compactness
 
-## A. Plancherel for integrable square-integrable functions
+A sequence in `H¹(E)` of functions supported in a fixed ball, with uniformly bounded `L²`
+norms and gradient `L²` norms, has a subsequence converging in `L²`.
+
+## i. Overview
+
+The proof goes through the Fourier transform. For `u` supported in the ball of radius `R`,
+the Fourier integral `û` is bounded by `‖u‖₁` and Lipschitz with constant `2πR ‖u‖₁`, and
+`‖u‖₁` is controlled by `‖u‖₂` because the ball has finite volume. A diagonal argument over a
+dense sequence of frequencies then gives a subsequence along which `û` converges uniformly on
+compact sets. Testing the weak gradient against plane waves gives `ĝ_v = 2πi ⟪v, ξ⟫ û`, so
+the weighted Plancherel identity `∫ ‖ξ‖² |û|² = (2π)⁻² ‖∇u‖₂²` bounds the high frequencies
+uniformly. Plancherel's theorem turns the two estimates into the Cauchy property in `L²`.
+
+Mathlib's Plancherel theorem concerns the `L²` Fourier transform, defined by extension from
+Schwartz functions. Section A identifies it with the Fourier integral on `L¹ ∩ L²` by testing
+against smooth compactly supported functions through tempered distributions.
+
+## ii. Key results
+
+- `coeFn_fourier_toLp` : the `L²` Fourier transform of an `L¹ ∩ L²` function is its Fourier
+  integral.
+- `integral_norm_sq_fourier` : Plancherel's theorem on `L¹ ∩ L²`.
+- `HasWeakGrad.fourier_inner` : `ĝ_v = 2πi ⟪v, ξ⟫ û` for compactly supported `u`.
+- `HasWeakGrad.integral_norm_sq_mul_fourier` : the weighted Plancherel identity.
+- `exists_subseq_tendsto_of_hasWeakGrad` : local Rellich compactness.
+
+## iii. Table of contents
+
+- A. Plancherel for integrable square-integrable functions
+- B. Fourier transform of weak gradients
+- C. Bounds for Fourier transforms of compactly supported functions
+- D. Diagonal subsequences of equi-Lipschitz families
+- E. Local Rellich compactness
+
+## iv. References
+
+- E. H. Lieb and M. Loss, *Analysis*, 2nd ed., AMS (2001), Theorem 8.6.
+- L. C. Evans, *Partial Differential Equations*, 2nd ed., AMS (2010), §5.7.
 -/
 
 @[expose] public noncomputable section
@@ -23,6 +60,8 @@ namespace ConcentrationCompactness
 
 open MeasureTheory FourierTransform SchwartzMap
 open scoped ContDiff RealInnerProductSpace
+
+/-! ## A. Plancherel for integrable square-integrable functions -/
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -417,5 +456,101 @@ lemma integral_norm_sq_sub_le {Fa Fb : E → ℂ} {ρ δ W : ℝ} (hρ : 0 < ρ)
         have : 2 / ρ ^ 2 * ((∫ ξ, ‖ξ‖ ^ 2 * ‖Fa ξ‖ ^ 2) + ∫ ξ, ‖ξ‖ ^ 2 * ‖Fb ξ‖ ^ 2) ≤
             2 / ρ ^ 2 * (W + W) := by gcongr
         linarith [show 2 / ρ ^ 2 * (W + W) = 4 * W / ρ ^ 2 by ring]
+
+open Filter Topology in
+/-- **Local Rellich compactness.** A sequence in `H¹` of functions that vanish, together
+with their weak gradients, outside a fixed ball and whose `L²` norms and gradient `L²` norms
+are uniformly bounded has a subsequence that converges in `L²`. -/
+theorem exists_subseq_tendsto_of_hasWeakGrad {u : ℕ → E → ℝ} {g : ℕ → E → E}
+    (h : ∀ k, HasWeakGrad (u k) (g k)) {R C : ℝ}
+    (hu : ∀ k x, R < ‖x‖ → u k x = 0) (hg : ∀ k x, R < ‖x‖ → g k x = 0)
+    (hbu : ∀ k, ∫ x, u k x ^ 2 ≤ C) (hbg : ∀ k, ∫ x, ‖g k x‖ ^ 2 ≤ C) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ v : Lp ℝ 2 (volume : Measure E),
+      Tendsto (fun k => (h (φ k)).memLp.toLp (u (φ k))) atTop (𝓝 v) := by
+  set U : ℕ → E → ℂ := fun k x => (u k x : ℂ)
+  set F : ℕ → E → ℂ := fun k => 𝓕 (U k)
+  have hU2 : ∀ k, MemLp (U k) 2 := fun k => (h k).memLp.ofReal
+  have hU1 : ∀ k, Integrable (U k) := fun k =>
+    integrable_of_memLp_two_of_vanishing (R := R) (hU2 k) fun x hx => by simp [U, hu k x hx]
+  have hnU : ∀ k x, ‖U k x‖ ^ 2 = u k x ^ 2 := fun k x => by simp [U, sq_abs]
+  set A := C + volume.real (Metric.closedBall (0 : E) R)
+  have hL1 : ∀ k, ∫ x, ‖U k x‖ ≤ A := fun k => by
+    refine (integral_norm_le_of_vanishing (R := R) (hU2 k) fun x hx => by simp [U, hu k x hx]).trans ?_
+    simp_rw [hnU]; linarith [hbu k]
+  have hA : ∀ k ξ, ‖F k ξ‖ ≤ A := fun k ξ =>
+    (Real.norm_fourier_le_integral_norm _ _).trans (hL1 k)
+  have hC : 0 ≤ C := (integral_nonneg fun x => sq_nonneg (u 0 x)).trans (hbu 0)
+  have hA0 : 0 ≤ A := add_nonneg hC measureReal_nonneg
+  set Λ := 2 * Real.pi * |R| * A
+  have hΛ0 : 0 ≤ Λ := by positivity
+  have hΛ : ∀ k ξ η, ‖F k ξ - F k η‖ ≤ Λ * dist ξ η := fun k ξ η => by
+    refine (norm_fourier_sub_le (R := R) (hU1 k) (fun x hx => by simp [U, hu k x hx]) ξ η).trans ?_
+    rw [dist_eq_norm]
+    have h1 : 2 * Real.pi * R * ‖ξ - η‖ ≤ 2 * Real.pi * |R| * ‖ξ - η‖ := by
+      gcongr; exact le_abs_self R
+    have h2 : 0 ≤ ∫ x, ‖U k x‖ := integral_nonneg fun _ => norm_nonneg _
+    calc 2 * Real.pi * R * ‖ξ - η‖ * ∫ x, ‖U k x‖
+        ≤ 2 * Real.pi * |R| * ‖ξ - η‖ * ∫ x, ‖U k x‖ := by gcongr
+      _ ≤ 2 * Real.pi * |R| * ‖ξ - η‖ * A := by gcongr; exact hL1 k
+      _ = Λ * ‖ξ - η‖ := by ring
+  set W := C / (2 * Real.pi) ^ 2
+  have hW : ∀ k, Integrable (fun ξ => ‖ξ‖ ^ 2 * ‖F k ξ‖ ^ 2) ∧
+      ∫ ξ, ‖ξ‖ ^ 2 * ‖F k ξ‖ ^ 2 ≤ W := fun k => by
+    obtain ⟨hi, he⟩ := (h k).integral_norm_sq_mul_fourier (hu k) (hg k)
+    exact ⟨hi, he.le.trans (div_le_div_of_nonneg_right (hbg k) (by positivity))⟩
+  obtain ⟨φ, hφ, hcauchy⟩ := exists_subseq_cauchySeq_comp hA (TopologicalSpace.denseSeq E)
+  refine ⟨φ, hφ, cauchySeq_tendsto_of_complete (Metric.cauchySeq_iff.2 fun ε hε => ?_)⟩
+  -- choose the radius and the closeness on the ball
+  set M := 4 * W + 1
+  have hM : 0 < M := by positivity
+  set ρ := 4 * M / ε ^ 2 + 1
+  have hρ : 1 ≤ ρ := by simp only [ρ]; linarith [show 0 ≤ 4 * M / ε ^ 2 by positivity]
+  have hρ0 : 0 < ρ := by linarith
+  set V := volume.real (Metric.closedBall (0 : E) ρ)
+  set δ := ε / (2 * Real.sqrt (V + 1))
+  have hV : 0 ≤ V := measureReal_nonneg
+  have hsq : 0 < Real.sqrt (V + 1) := Real.sqrt_pos.2 (by linarith)
+  have hδ : 0 < δ := by positivity
+  obtain ⟨N, hN⟩ := exists_forall_norm_sub_lt (F := fun k => F (φ k)) hΛ0
+    (fun k => hΛ (φ k)) (TopologicalSpace.denseRange_denseSeq E) hcauchy
+    (isCompact_closedBall (0 : E) ρ) hδ
+  refine ⟨N, fun m hm n hn => ?_⟩
+  -- the `L²` distance through Plancherel
+  have hD : dist ((h (φ m)).memLp.toLp (u (φ m))) ((h (φ n)).memLp.toLp (u (φ n))) ^ 2 =
+      ∫ ξ, ‖F (φ m) ξ - F (φ n) ξ‖ ^ 2 := by
+    rw [dist_eq_norm, ← MemLp.toLp_sub, Lp.norm_sq_eq_integral_real]
+    have e1 : ∫ x, (((h (φ m)).memLp.sub (h (φ n)).memLp).toLp (u (φ m) - u (φ n)) : E → ℝ) x ^ 2
+        = ∫ x, ‖U (φ m) x - U (φ n) x‖ ^ 2 := by
+      refine integral_congr_ae ((((h (φ m)).memLp.sub (h (φ n)).memLp).coeFn_toLp).mono
+        fun x hx => ?_)
+      simp only [hx, Pi.sub_apply, U, ← Complex.ofReal_sub, Complex.norm_real,
+        Real.norm_eq_abs, sq_abs]
+    rw [e1, ← integral_norm_sq_fourier (f := fun x => U (φ m) x - U (φ n) x)
+      ((hU1 _).sub (hU1 _)) ((hU2 _).sub (hU2 _))]
+    simp_rw [fourier_sub_apply (hU1 (φ m)) (hU1 (φ n))]
+    rfl
+  have hbound := integral_norm_sq_sub_le hρ0
+    (fun ξ hξ => (hN m hm n hn ξ (by simpa using hξ)).le)
+    (hW (φ m)).1 (hW (φ n)).1 (hW (φ m)).2 (hW (φ n)).2
+  have hδ2 : V * δ ^ 2 < ε ^ 2 / 2 := by
+    have : δ ^ 2 = ε ^ 2 / (4 * (V + 1)) := by
+      simp only [δ]; rw [div_pow, mul_pow, Real.sq_sqrt (by linarith)]; ring
+    rw [this, mul_div_assoc', div_lt_div_iff₀ (by positivity) (by norm_num)]
+    nlinarith [sq_pos_of_pos hε]
+  have hW2 : 4 * W / ρ ^ 2 < ε ^ 2 / 2 := by
+    have hρ2 : ρ ≤ ρ ^ 2 := by nlinarith
+    have h1 : 4 * W / ρ ^ 2 ≤ M / ρ := by
+      rw [div_le_div_iff₀ (by positivity) hρ0]
+      have : 0 ≤ W := by positivity
+      nlinarith
+    have h2 : M / ρ < ε ^ 2 / 2 := by
+      rw [div_lt_div_iff₀ hρ0 (by norm_num)]
+      have : ε ^ 2 * ρ = 4 * M + ε ^ 2 := by
+        simp only [ρ]; field_simp
+      nlinarith [sq_pos_of_pos hε]
+    linarith
+  have hd2 : dist ((h (φ m)).memLp.toLp (u (φ m))) ((h (φ n)).memLp.toLp (u (φ n))) ^ 2
+      < ε ^ 2 := by rw [hD]; linarith
+  exact (pow_lt_pow_iff_left₀ dist_nonneg hε.le two_ne_zero).1 hd2
 
 end ConcentrationCompactness
