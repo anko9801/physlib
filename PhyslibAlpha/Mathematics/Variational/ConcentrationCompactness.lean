@@ -29,9 +29,11 @@ criterion derives strict subadditivity from `I (θ μ) < θ I μ`, and this hold
 energy is a nonnegative quadratic part plus a quartic part, as for attractive
 Gross–Pitaevskii or dipolar functionals at negative energy.
 
-The analytic trichotomy itself, for bounded sequences in `H¹(ℝ^d)`, is taken as the
-hypothesis `LionsAlternative`; the results here are the parts of the method that do not
-depend on the function space.
+The trichotomy for the mass densities is Lions' concentration lemma, proved for sequences of
+measures in `ConcentrationFunction`. Turning it into the energy bounds of
+`LionsAlternative` for a given functional on `H¹(ℝ^d)` needs localization estimates that are
+specific to the functional, so `LionsAlternative` is taken as a hypothesis here; the results
+are the parts of the method that do not depend on the function space.
 
 ## ii. Key results
 

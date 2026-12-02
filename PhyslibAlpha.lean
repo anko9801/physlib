@@ -436,6 +436,7 @@ public import PhyslibAlpha.Mathematics.TauCeti.Topology.Algebra.ContinuousMonoid
 public import PhyslibAlpha.Mathematics.TauCeti.Topology.Algebra.PontryaginDual
 public import PhyslibAlpha.Mathematics.TensorProductComm
 public import PhyslibAlpha.Mathematics.Variational.ConcentrationCompactness
+public import PhyslibAlpha.Mathematics.Variational.ConcentrationFunction
 public import PhyslibAlpha.Mathematics.Variational.GammaConvergence
 public import PhyslibAlpha.Mathematics.Variational.Rearrangement
 public import PhyslibAlpha.Particles.BeyondTheStandardModel.GeorgiGlashow.StandardModelHom
