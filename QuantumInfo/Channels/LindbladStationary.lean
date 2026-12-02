@@ -31,6 +31,8 @@ form a compact set, so a subsequence of the averages converges to a density matr
 - `MatrixMap.tendsto_average_of_unique` : time averages converge to a unique stationary state.
 - `MatrixMap.tendsto_evolution_of_spectralGap` : under a spectral gap the state itself
   converges.
+- `MatrixMap.apply_eq_zero_of_apply_apply_eq_zero` : the eigenvalue `0` is semisimple.
+- `MatrixMap.tendsto_evolution_stationary` : convergence with only the gap and uniqueness.
 
 ## iii. Table of contents
 
@@ -39,6 +41,7 @@ form a compact set, so a subsequence of the averages converges to a density matr
 - C. Stationarity from the kernel
 - D. Existence of a stationary state and ergodic averages
 - E. Convergence under a spectral gap
+- F. Semisimplicity of the zero eigenvalue
 
 ## iv. References
 
@@ -355,5 +358,122 @@ lemma tendsto_evolution_of_spectralGap {L : MatrixMap d d ℂ}
   rwa [← hu _ hmem hLw]
 
 end Gap
+
+/-! ## F. Semisimplicity of the zero eigenvalue -/
+
+section Semisimple
+
+attribute [local instance] Matrix.linftyOpNormedAddCommGroup Matrix.linftyOpNormedSpace
+  Matrix.linftyOpNormedRing Matrix.linftyOpNormedAlgebra
+
+omit [DecidableEq d] in
+/-- Every rank-one projector `w w*` is a multiple of a density matrix. -/
+lemma vecMulVec_self_mem_span (w : d → ℂ) :
+    vecMulVec w (star w) ∈ Submodule.span ℂ (densityMatrices d) := by
+  set τ : ℂ := w ⬝ᵥ star w
+  have hτ : 0 ≤ τ := by
+    simp [τ]
+  rcases eq_or_ne τ 0 with h0 | h0
+  · rw [dotProduct_self_star_eq_zero.mp h0]
+    simp
+  have hσ : τ⁻¹ • vecMulVec w (star w) ∈ densityMatrices d :=
+    ⟨(posSemidef_vecMulVec_self_star w).smul (inv_nonneg.mpr hτ),
+      by rw [trace_smul, trace_vecMulVec, smul_eq_mul, inv_mul_cancel₀ h0]⟩
+  have := Submodule.smul_mem _ τ (Submodule.subset_span hσ)
+  rwa [smul_smul, mul_inv_cancel₀ h0, one_smul] at this
+
+omit [DecidableEq d] in
+/-- Polarization: `4 u v* = Σ_c conj(c) (v + c u)(v + c u)*` over `c ∈ {1, -1, i, -i}`. -/
+lemma vecMulVec_mem_span (u v : d → ℂ) :
+    vecMulVec u (star v) ∈ Submodule.span ℂ (densityMatrices d) := by
+  have hP (c : ℂ) := vecMulVec_self_mem_span (v + c • u)
+  have hsum := Submodule.add_mem _ (Submodule.add_mem _ (Submodule.smul_mem _ (1 : ℂ) (hP 1))
+    (Submodule.smul_mem _ (-1 : ℂ) (hP (-1))))
+    (Submodule.add_mem _ (Submodule.smul_mem _ (-Complex.I) (hP Complex.I))
+      (Submodule.smul_mem _ Complex.I (hP (-Complex.I))))
+  have h4 := Submodule.smul_mem _ (4 : ℂ)⁻¹ hsum
+  convert h4 using 1
+  ext i j
+  simp only [vecMulVec_apply, Pi.add_apply, Pi.smul_apply, Pi.star_apply, smul_eq_mul,
+    star_add, star_mul', Matrix.add_apply, Matrix.smul_apply, Complex.star_def, map_neg,
+    Complex.conj_I, map_one]
+  ring_nf
+  simp only [Complex.I_sq]
+  ring
+
+/-- Density matrices span all matrices. -/
+lemma span_densityMatrices : Submodule.span ℂ (densityMatrices d) = ⊤ := by
+  refine eq_top_iff.mpr fun X _ => ?_
+  rw [matrix_eq_sum_single X]
+  refine Submodule.sum_mem _ fun i _ => Submodule.sum_mem _ fun j _ => ?_
+  have h : Matrix.single i j (X i j) =
+      X i j • vecMulVec (Pi.single i 1) (star (Pi.single j (1 : ℂ))) := by
+    ext a b
+    simp only [Matrix.single_apply, Matrix.smul_apply, vecMulVec_apply, Pi.star_apply,
+      Pi.single_apply, smul_eq_mul]
+    by_cases ha : a = i <;> by_cases hb : b = j <;> simp_all [eq_comm]
+  rw [h]
+  exact Submodule.smul_mem _ _ (vecMulVec_mem_span _ _)
+
+/-- A quantum Markov semigroup has bounded orbits. -/
+lemma exists_bound_evolution {L : MatrixMap d d ℂ}
+    (h : ∀ t : ℝ, 0 ≤ t → (evolution L t).IsCompletelyPositive ∧
+      (evolution L t).IsTracePreserving) (X : Matrix d d ℂ) :
+    ∃ C, ∀ t : ℝ, 0 ≤ t → ‖evolution L t X‖ ≤ C := by
+  obtain ⟨B, hB⟩ := isCompact_densityMatrices.isBounded.exists_norm_le (E := Matrix d d ℂ)
+  have hX : X ∈ Submodule.span ℂ (densityMatrices d) := by
+    rw [span_densityMatrices]
+    trivial
+  induction hX using Submodule.span_induction with
+  | mem σ hσ => exact ⟨B, fun t ht => hB _ (mapsTo_densityMatrices (h t ht).1 (h t ht).2 hσ)⟩
+  | zero => exact ⟨0, fun t _ => by simp⟩
+  | add Y Z _ _ hY hZ =>
+    obtain ⟨C₁, h₁⟩ := hY
+    obtain ⟨C₂, h₂⟩ := hZ
+    exact ⟨C₁ + C₂, fun t ht => by
+      rw [map_add]
+      exact (norm_add_le _ _).trans (add_le_add (h₁ t ht) (h₂ t ht))⟩
+  | smul a Y _ hY =>
+    obtain ⟨C, hC⟩ := hY
+    exact ⟨‖a‖ * C, fun t ht => by
+      rw [map_smul, norm_smul]
+      exact mul_le_mul_of_nonneg_left (hC t ht) (norm_nonneg a)⟩
+
+/-- **The zero eigenvalue is semisimple.** For a quantum Markov semigroup, `L (L ρ) = 0`
+forces `L ρ = 0`: otherwise `e^{tL} ρ = ρ + t L ρ` would be unbounded. -/
+lemma apply_eq_zero_of_apply_apply_eq_zero {L : MatrixMap d d ℂ}
+    (h : ∀ t : ℝ, 0 ≤ t → (evolution L t).IsCompletelyPositive ∧
+      (evolution L t).IsTracePreserving) {ρ : Matrix d d ℂ} (hρ : L (L ρ) = 0) :
+    L ρ = 0 := by
+  have hlin (T : ℝ) : evolution L T ρ - ρ = T • L ρ := by
+    rw [← integral_evolution_apply]
+    simp [evolution_apply_eq_self hρ]
+  obtain ⟨C, hC⟩ := exists_bound_evolution h ρ
+  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 le_rfl)
+  by_contra hne
+  have hpos : 0 < ‖L ρ‖ := norm_pos_iff.mpr hne
+  set T := (C + ‖ρ‖ + 1) / ‖L ρ‖
+  have hT : 0 ≤ T := by positivity
+  have h1 : ‖T • L ρ‖ = C + ‖ρ‖ + 1 := by
+    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hT, div_mul_cancel₀ _ hpos.ne']
+  have h2 : ‖T • L ρ‖ ≤ C + ‖ρ‖ := by
+    rw [← hlin]
+    exact (norm_sub_le _ _).trans (add_le_add (hC T hT) le_rfl)
+  linarith
+
+/-- **Convergence to the stationary state.** If every nonzero eigenvalue of `L` has negative
+real part and the stationary density matrix `ρₛ` is unique, then `e^{tL} ρ → ρₛ` for every
+initial density matrix `ρ`. -/
+theorem tendsto_evolution_stationary {L : MatrixMap d d ℂ}
+    (h : ∀ t : ℝ, 0 ≤ t → (evolution L t).IsCompletelyPositive ∧
+      (evolution L t).IsTracePreserving)
+    (hgap : ∀ μ : ℂ, μ ≠ 0 → Module.End.HasEigenvalue L μ → μ.re < 0)
+    {ρₛ : Matrix d d ℂ} (hu : ∀ σ ∈ densityMatrices d, L σ = 0 → σ = ρₛ)
+    {ρ : Matrix d d ℂ} (hρ : ρ ∈ densityMatrices d) :
+    Tendsto (fun t : ℝ => evolution L t ρ) atTop (𝓝 ρₛ) :=
+  tendsto_evolution_of_spectralGap h hgap (fun _ hσ => apply_eq_zero_of_apply_apply_eq_zero h hσ)
+    hu hρ
+
+end Semisimple
 
 end MatrixMap

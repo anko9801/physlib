@@ -132,6 +132,7 @@ MatrixMap.choi_matrix_inj
 MatrixMap.toMatrix_comp
 MatrixMap.gkls
 MatrixMap.exists_stationary
+MatrixMap.tendsto_evolution_stationary
 MatrixMap.kron_def
 MatrixMap.kron_comp_distrib
 MatrixMap.kron_map_of_kron_state
