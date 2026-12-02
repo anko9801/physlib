@@ -31,6 +31,7 @@ public import QuantumInfo.ForMathlib.ContinuousLinearMap
 public import QuantumInfo.ForMathlib.ContinuousSup
 public import QuantumInfo.ForMathlib.ExchangeRelations
 public import QuantumInfo.ForMathlib.ExpApprox
+public import QuantumInfo.ForMathlib.ExpDecay
 public import QuantumInfo.ForMathlib.Filter
 public import QuantumInfo.ForMathlib.HayataGroup.TraceInequality.BlockDiagonal
 public import QuantumInfo.ForMathlib.HayataGroup.TraceInequality.GeneralizedPerspectiveFunction

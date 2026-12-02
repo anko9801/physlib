@@ -9,6 +9,7 @@ public import QuantumInfo.Channels.Lindblad
 public import Mathlib.Analysis.Convex.Integral
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.Topology.Sequences
+public import QuantumInfo.ForMathlib.ExpDecay
 
 /-!
 # Stationary states of finite-dimensional quantum Markov semigroups
@@ -28,6 +29,8 @@ form a compact set, so a subsequence of the averages converges to a density matr
 - `MatrixMap.evolution_apply_eq_self` : a state annihilated by `L` is stationary.
 - `MatrixMap.exists_stationary` : existence of a stationary density matrix.
 - `MatrixMap.tendsto_average_of_unique` : time averages converge to a unique stationary state.
+- `MatrixMap.tendsto_evolution_of_spectralGap` : under a spectral gap the state itself
+  converges.
 
 ## iii. Table of contents
 
@@ -35,6 +38,7 @@ form a compact set, so a subsequence of the averages converges to a density matr
 - B. Differentiating the semigroup
 - C. Stationarity from the kernel
 - D. Existence of a stationary state and ergodic averages
+- E. Convergence under a spectral gap
 
 ## iv. References
 
@@ -241,5 +245,115 @@ lemma tendsto_average_of_unique {L : MatrixMap d d ℂ}
   exact eq_of_nhds_neBot hcl
 
 end Existence
+
+/-! ## E. Convergence under a spectral gap -/
+
+section Gap
+
+/-- Entries of a matrix as a vector indexed by `d × d`. -/
+noncomputable def vecEquiv (d : Type*) [Fintype d] [DecidableEq d] :
+    Matrix d d ℂ ≃ₗ[ℂ] (d × d → ℂ) :=
+  (Matrix.stdBasis ℂ d d).equivFun
+
+/-- A transfer matrix acts on the vector of entries by `mulVec`. -/
+lemma vecEquiv_toMatrix_symm_apply (X : Matrix (d × d) (d × d) ℂ) (ρ : Matrix d d ℂ) :
+    vecEquiv d ((toMatrix.symm X : MatrixMap d d ℂ) ρ) = X *ᵥ vecEquiv d ρ := by
+  rw [toMatrix, LinearMap.toMatrix_symm, Matrix.toLin_apply, ← Module.Basis.equivFun_symm_apply,
+    vecEquiv, LinearEquiv.apply_symm_apply, Module.Basis.equivFun_apply]
+
+/-- `L` and its transfer matrix are conjugate by `vecEquiv`. -/
+lemma toLin'_toMatrix_apply (L : MatrixMap d d ℂ) (v : d × d → ℂ) :
+    Matrix.toLin' (toMatrix L) v = vecEquiv d (L ((vecEquiv d).symm v)) := by
+  conv_lhs => rw [Matrix.toLin'_apply, ← (vecEquiv d).apply_symm_apply v]
+  rw [← vecEquiv_toMatrix_symm_apply, LinearEquiv.symm_apply_apply]
+
+/-- The transfer matrix of `L` has the same eigenvalues as `L`. -/
+lemma hasEigenvalue_of_toLin' {L : MatrixMap d d ℂ} {μ : ℂ}
+    (h : Module.End.HasEigenvalue (Matrix.toLin' (toMatrix L)) μ) :
+    Module.End.HasEigenvalue L μ := by
+  obtain ⟨v, hv⟩ := h.exists_hasEigenvector
+  have hv' := hv.apply_eq_smul
+  refine Module.End.hasEigenvalue_of_hasEigenvector (x := (vecEquiv d).symm v)
+    ⟨Module.End.mem_eigenspace_iff.mpr ?_, by simpa using hv.2⟩
+  rw [toLin'_toMatrix_apply] at hv'
+  simpa using congrArg (vecEquiv d).symm hv'
+
+/-- The semigroup in coordinates: `e^{tL}` acts on the vector of entries by `exp (t A)`,
+computed in the Banach algebra of operators on `ℂ^{d × d}`. -/
+lemma vecEquiv_evolution_apply [Nonempty d] (L : MatrixMap d d ℂ) (t : ℝ) (ρ : Matrix d d ℂ) :
+    vecEquiv d (evolution L t ρ) = NormedSpace.exp ((t : ℂ) •
+      LinearMap.toContinuousLinearMap (Matrix.toLin' (toMatrix L))) (vecEquiv d ρ) := by
+  set A := toMatrix L
+  set v := vecEquiv d ρ
+  set f := LinearMap.toContinuousLinearMap (Matrix.toLin' A)
+  -- the operator side, as a limit of products
+  have hf := ((ContinuousLinearMap.apply ℂ (d × d → ℂ) v).continuous.tendsto _).comp
+    (tendsto_pow_one_add_smul_add_smul_exp (t • f) 0)
+  -- the matrix side, as the same limit
+  let _ : NormedRing (Matrix (d × d) (d × d) ℂ) := Matrix.linftyOpNormedRing
+  let _ : NormedAlgebra ℝ (Matrix (d × d) (d × d) ℂ) := Matrix.linftyOpNormedAlgebra
+  have hA := ((LinearMap.continuous_of_finiteDimensional ((LinearMap.applyₗ v) ∘ₗ
+    (Matrix.toLin' : Matrix (d × d) (d × d) ℂ ≃ₗ[ℂ] _).toLinearMap)).tendsto _).comp
+    (tendsto_pow_one_add_smul_add_smul_exp (t • A) 0)
+  rw [evolution, vecEquiv_toMatrix_symm_apply, ← Complex.coe_smul]
+  refine tendsto_nhds_unique (hA.congr fun N => ?_) hf
+  simp only [Function.comp_apply, LinearMap.coe_comp, LinearEquiv.coe_coe,
+    LinearMap.applyₗ_apply_apply, ContinuousLinearMap.apply_apply, smul_zero, add_zero]
+  set c : ℝ := (N : ℝ)⁻¹
+  have hpow (M : Matrix (d × d) (d × d) ℂ) (n : ℕ) :
+      LinearMap.toContinuousLinearMap (Matrix.toLin' M) ^ n =
+        LinearMap.toContinuousLinearMap (Matrix.toLin' (M ^ n)) := by
+    induction n with
+    | zero =>
+      ext1 w
+      simp
+    | succ n ih =>
+      rw [pow_succ, ih, pow_succ]
+      ext1 w
+      simp [Matrix.toLin'_apply]
+  have hone : (1 : (d × d → ℂ) →L[ℂ] (d × d → ℂ)) + c • t • f =
+      LinearMap.toContinuousLinearMap (Matrix.toLin' (1 + c • t • A)) := by
+    ext1 w
+    simp [f, Matrix.toLin'_apply, smul_mulVec]
+  rw [hone, hpow]
+  simp
+
+/-- **Convergence to the stationary state.** Suppose every nonzero eigenvalue of `L` has
+negative real part, `0` is a semisimple eigenvalue, and the stationary density matrix `ρₛ` is
+unique. Then `e^{tL} ρ → ρₛ` for every initial density matrix `ρ`. -/
+lemma tendsto_evolution_of_spectralGap {L : MatrixMap d d ℂ}
+    (h : ∀ t : ℝ, 0 ≤ t → (evolution L t).IsCompletelyPositive ∧
+      (evolution L t).IsTracePreserving)
+    (hgap : ∀ μ : ℂ, μ ≠ 0 → Module.End.HasEigenvalue L μ → μ.re < 0)
+    (hsemi : ∀ ρ, L (L ρ) = 0 → L ρ = 0)
+    {ρₛ : Matrix d d ℂ} (hu : ∀ σ ∈ densityMatrices d, L σ = 0 → σ = ρₛ)
+    {ρ : Matrix d d ℂ} (hρ : ρ ∈ densityMatrices d) :
+    Tendsto (fun t : ℝ => evolution L t ρ) atTop (𝓝 ρₛ) := by
+  rcases isEmpty_or_nonempty d with hd | hd
+  · simpa [Matrix.trace] using hρ.2
+  set f := LinearMap.toContinuousLinearMap (Matrix.toLin' (toMatrix L))
+  have hgap' : ∀ μ : ℂ, μ ≠ 0 → Module.End.HasEigenvalue (f : Module.End ℂ (d × d → ℂ)) μ →
+      μ.re < 0 := fun μ hμ hev => hgap μ hμ (hasEigenvalue_of_toLin' hev)
+  have hsemi' : ∀ v, f (f v) = 0 → f v = 0 := fun v hv => by
+    simp only [f, LinearMap.coe_toContinuousLinearMap', toLin'_toMatrix_apply,
+      LinearEquiv.symm_apply_apply, LinearEquiv.map_eq_zero_iff] at hv ⊢
+    exact hsemi _ hv
+  obtain ⟨w, hw, hlim⟩ := f.exists_tendsto_exp_smul_apply hgap' hsemi' (vecEquiv d ρ)
+  have hc : Continuous (vecEquiv d).symm := LinearMap.continuous_of_finiteDimensional _
+  have hlim' : Tendsto (fun t : ℝ => evolution L t ρ) atTop (𝓝 ((vecEquiv d).symm w)) :=
+    ((hc.tendsto w).comp hlim).congr fun t => by
+      simp only [Function.comp_apply, f, ← vecEquiv_evolution_apply,
+        LinearEquiv.symm_apply_apply]
+  have hLw : L ((vecEquiv d).symm w) = 0 := by
+    have := hw
+    simp only [f, LinearMap.coe_toContinuousLinearMap', toLin'_toMatrix_apply,
+      LinearEquiv.map_eq_zero_iff] at this
+    exact this
+  have hK : IsClosed (densityMatrices d) := isCompact_densityMatrices.isClosed
+  have hmem := hK.mem_of_tendsto hlim' ((eventually_ge_atTop 0).mono fun t ht =>
+    mapsTo_densityMatrices (h t ht).1 (h t ht).2 hρ)
+  rwa [← hu _ hmem hLw]
+
+end Gap
 
 end MatrixMap
