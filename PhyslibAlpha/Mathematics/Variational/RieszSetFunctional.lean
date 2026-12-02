@@ -264,6 +264,18 @@ lemma rieszSet_le_add_of_subset {A B C A' B' C' : Set E} (hA : A ⊆ A')
           _ ≤ ∫⁻ x in A, g x ∂μ + ∫⁻ x in A' \ A, g x ∂μ := lintegral_union_le _ _ _
           _ ≤ _ := add_le_add le_rfl (rieszSet_le_mul_right (A' \ A) B C)
 
+/-- An inequality that holds up to `δ M` for all small `δ > 0` holds exactly. -/
+lemma le_of_forall_le_add_mul {a b M : ℝ≥0∞} (hM : M ≠ ⊤)
+    (h : ∀ δ : ℝ≥0∞, 0 < δ → δ ≤ 1 → a ≤ b + δ * M) : a ≤ b := by
+  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ => ?_
+  rcases eq_or_ne M 0 with rfl | hM0
+  · simpa using (h 1 one_pos le_rfl).trans le_self_add
+  have hε' : (ε : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hε.ne'
+  refine (h (min 1 (ε / M)) (lt_min one_pos (ENNReal.div_pos hε' hM)) (min_le_left _ _)).trans
+    (add_le_add le_rfl ?_)
+  calc min 1 ((ε : ℝ≥0∞) / M) * M ≤ ε / M * M := by gcongr; exact min_le_right _ _
+    _ = ε := ENNReal.div_mul_cancel hM0 hM
+
 /-! ## F. Scaling and sets of infinite measure -/
 
 omit [μ.IsAddLeftInvariant] [μ.IsNegInvariant] in
@@ -291,7 +303,12 @@ lemma measure_symmSet (A : Set F) : ν (symmSet ν A) = ν A :=
 lemma symmSet_of_measure_eq_top {A : Set F} (hA : ν A = ⊤) : symmSet ν A = univ :=
   eq_univ_of_forall fun x => show ν (ball 0 ‖x‖) < ν A from hA ▸ measure_ball_lt_top
 
-/-- Rearranging only depends on the measure. -/
+/-- The rearranged set only depends on the measure. -/
+lemma symmSet_congr {A B : Set F} (h : ν A = ν B) : symmSet ν A = symmSet ν B := by
+  unfold symmSet
+  rw [h]
+
+/-- Rearranging is monotone in the measure. -/
 lemma symmSet_mono {A B : Set F} (h : ν A ≤ ν B) : symmSet ν A ⊆ symmSet ν B :=
   fun _ hx => lt_of_lt_of_le hx h
 
