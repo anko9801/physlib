@@ -104,26 +104,6 @@ private lemma norm_testOperator_le (z : K) : ‖testOperator B z‖ ≤ ‖B‖ 
          mul_le_mul_of_nonneg_right (B.le_opNorm₂ x y) (norm_nonneg _)
        _ = _ := by ring
 
-/-- The extension has exactly the norm of the original bounded sesquilinear map. -/
-lemma norm_liftSesquilinear : ‖liftSesquilinear B‖ = ‖B‖ := by
-  apply le_antisymm
-  · apply (liftSesquilinear B).opNorm_le_bound (norm_nonneg B)
-    intro T
-    rw [← (toDual ℂ K).norm_map (liftSesquilinear B T)]
-    apply opNorm_le_bound _ (by positivity)
-    intro z
-    rw [toDual_apply_apply, liftSesquilinear_inner, Complex.norm_conj]
-    calc ‖tracePairing (testOperator B z) T‖ ≤ ‖tracePairing (testOperator B z)‖ * ‖T‖ :=
-          (tracePairing _).le_opNorm T
-         _ ≤ (‖B‖ * ‖z‖) * ‖T‖ := by rw [norm_tracePairing]; gcongr; exact norm_testOperator_le B z
-         _ = _ := by ring
-  · apply opNorm_le_bound₂ _ (norm_nonneg _)
-    intro x y
-    rw [← liftSesquilinear_rankOne]
-    exact ((liftSesquilinear B).le_opNorm _).trans
-      ((mul_le_mul_of_nonneg_left (rankOneTraceClass_norm_le x y) (norm_nonneg _)).trans_eq
-        (mul_assoc ..).symm)
-
 /-! ## B. Uniqueness -/
 
 /-- A two-sided action on a rank-one input acts separately on the two waves. -/

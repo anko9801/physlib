@@ -83,14 +83,6 @@ lemma hasDerivAt_force_zero_eq_neg_friction (d k : ℝ) {Γ s₀ : ℝ} (hΓ : 0
     (hs : 0 < s₀) : HasDerivAt (force d k Γ s₀) (-friction d k) 0 := by
   simpa [friction] using hasDerivAt_force_zero d k hΓ hs
 
-lemma friction_pos {d k : ℝ} (hd : d < 0) (hk : k ≠ 0) : 0 < friction d k := by
-  have := ℏ_pos
-  have : 0 < -d := by linarith
-  have : 0 < 5 + 4 * d ^ 2 := by positivity
-  have : 0 < k ^ 2 := by positivity
-  rw [friction, ← neg_div, ← mul_neg]
-  positivity
-
 /-! ## B. Diffusion and thermal energy -/
 
 /-- Assumed momentum diffusion coefficient `ℏ² k² c_D Γ s₀` in weak, uniform σ⁺–σ⁻ light. -/
@@ -109,21 +101,6 @@ lemma thermalEnergy_eq (cD : ℝ) {d k : ℝ} (hd : d < 0) (hk : k ≠ 0) (Γ s�
   have : 5 + 4 * d ^ 2 ≠ 0 := by positivity
   rw [thermalEnergy, diffusion, friction, thermalSlope]
   field_simp [hd.ne, hk]
-
-lemma thermalSlope_pos {cD d Γ : ℝ} (hcD : 0 < cD) (hd : d < 0) (hΓ : 0 < Γ) :
-    0 < thermalSlope cD d Γ := by
-  have := ℏ_pos
-  have : 0 < -d := by linarith
-  unfold thermalSlope
-  positivity
-
-/-- The thermal energy vanishes as the intensity goes to zero. -/
-lemma tendsto_thermalEnergy_zero (cD : ℝ) {d k : ℝ} (hd : d < 0) (hk : k ≠ 0) (Γ : ℝ) :
-    Tendsto (thermalEnergy cD d k Γ) (𝓝 0) (𝓝 0) := by
-  have h : thermalEnergy cD d k Γ = fun s₀ => thermalSlope cD d Γ * s₀ :=
-    funext (thermalEnergy_eq cD hd hk Γ)
-  rw [h]
-  simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).const_mul (thermalSlope cD d Γ)
 
 /-- Saturation parameter `2Ω²/(4δ² + Γ²)` of one beam with Rabi frequency `Ω`. -/
 def saturation (Ω δ Γ : ℝ) : ℝ := 2 * Ω ^ 2 / (4 * δ ^ 2 + Γ ^ 2)
@@ -153,19 +130,6 @@ lemma thermalEnergy_saturation_le {cD : ℝ} (hcD : 0 ≤ cD) (k Ω : ℝ) {δ �
   rw [thermalEnergy_saturation_eq cD k Ω hδ hΓ hk]
   calc _ ≤ 17 * cD / 60 * ((ℏ : ℝ) * Ω ^ 2 / |δ|) * 5 := mul_le_mul_of_nonneg_left hr hc
     _ = _ := by ring
-
-/-- Uniformly in red detuning, `17 c_D/60 · ℏΩ²/|δ| ≤ k_B T`, so the scaling is sharp. -/
-lemma le_thermalEnergy_saturation {cD : ℝ} (hcD : 0 ≤ cD) (k Ω : ℝ) {δ Γ : ℝ} (hδ : δ < 0)
-    (hΓ : 0 < Γ) (hk : k ≠ 0) :
-    17 * cD / 60 * ((ℏ : ℝ) * Ω ^ 2 / |δ|) ≤ thermalEnergy cD (δ / Γ) k Γ (saturation Ω δ Γ) := by
-  have := ℏ_pos
-  have hD : 0 < 4 * δ ^ 2 + Γ ^ 2 := by positivity
-  have hc : 0 ≤ 17 * cD / 60 * ((ℏ : ℝ) * Ω ^ 2 / |δ|) := by positivity
-  have hr : 1 ≤ (5 * Γ ^ 2 + 4 * δ ^ 2) / (4 * δ ^ 2 + Γ ^ 2) := by
-    rw [le_div_iff₀ hD]
-    nlinarith [sq_nonneg Γ]
-  rw [thermalEnergy_saturation_eq cD k Ω hδ hΓ hk]
-  simpa using mul_le_mul_of_nonneg_left hr hc
 
 /-- The σ⁺–σ⁻ estimate lies below the two-level Doppler limit `ℏΓ/2` exactly when
 `s₀ < 60 |d| / (17 c_D (5 + 4 d²))`. -/
@@ -202,19 +166,5 @@ lemma two_recoilEnergy_le {α D R vc M k : ℝ} (hα : 0 < α) (hM : 0 < M) (hk 
     field_simp
   rw [he]
   nlinarith [mul_le_mul_of_nonneg_left hv hα.le]
-
-/-- Where the Einstein estimate is below `2 E_R` and the force and diffusion hypotheses of
-`two_recoilEnergy_le` hold, the linear range is narrower than one recoil velocity. -/
-lemma lt_recoilVelocity_of_lt {α D R vc M k : ℝ} (hα : 0 < α) (hM : 0 < M) (hk : 0 < k)
-    (hF : α * vc ≤ (ℏ : ℝ) * k * R) (hD : (ℏ : ℝ) ^ 2 * k ^ 2 * R ≤ D)
-    (hT : D / α < 2 * recoilEnergy M k) : vc < (ℏ : ℝ) * k / M :=
-  lt_of_not_ge fun hvc => (two_recoilEnergy_le hα hM hk hF hD hvc).not_gt hT
-
-/-- The σ⁺–σ⁻ estimate falls below `2 E_R` exactly at low enough saturation. -/
-lemma thermalEnergy_lt_two_recoilEnergy_iff {cD d k Γ : ℝ} (hcD : 0 < cD) (hd : d < 0)
-    (hk : k ≠ 0) (hΓ : 0 < Γ) (M s₀ : ℝ) :
-    thermalEnergy cD d k Γ s₀ < 2 * recoilEnergy M k ↔
-      s₀ < 2 * recoilEnergy M k / thermalSlope cD d Γ := by
-  rw [thermalEnergy_eq cD hd hk, lt_div_iff₀ (thermalSlope_pos hcD hd hΓ), mul_comm]
 
 end ColdAtoms.SigmaPolarizationTemperature

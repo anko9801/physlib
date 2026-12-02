@@ -114,35 +114,6 @@ lemma wall_thresholdWave_iff_exists_int {s ϑ R₀ r₀ : ℝ} (hs : s ≠ 0) (h
   rw [wall_thresholdWave_iff hs hR h₀, sin_eq_zero_iff]
   exact exists_congr fun n => ⟨fun h => by linarith, fun h => by linarith⟩
 
-/-- Equivalently, the wall fixes the boundary length `r₀` of the standing wave modulo powers
-of the discrete scale factor `exp(π/s)`. -/
-lemma wall_thresholdWave_iff_exists_length {s ϑ R₀ r₀ : ℝ} (hs : s ≠ 0) (hR : 0 < R₀)
-    (h₀ : 0 < r₀) : SatisfiesWall s ϑ R₀ (thresholdWave s r₀) ↔
-      ∃ n : ℤ, r₀ = R₀ * exp (-((ϑ + n * π) / s)) := by
-  rw [wall_thresholdWave_iff_exists_int hs hR h₀]
-  refine exists_congr fun n => ?_
-  rw [exp_neg, ← div_eq_mul_inv, eq_div_iff (exp_pos _).ne']
-  constructor
-  · intro h
-    have hlog : log (R₀ / r₀) = (ϑ + n * π) / s := eq_div_of_mul_eq hs (by linarith)
-    rw [← hlog, exp_log (div_pos hR h₀)]
-    field_simp
-  · intro h
-    rw [← h, mul_div_cancel_left₀ _ h₀.ne', log_exp]
-    field_simp
-
-/-- Moving the wall by the discrete scale factor `exp(π/s)` leaves the wall condition on every
-standing wave unchanged. -/
-lemma wall_exp_mul_thresholdWave_iff {s ϑ R₀ r₀ : ℝ} (hs : s ≠ 0) (hR : 0 < R₀)
-    (h₀ : 0 < r₀) : SatisfiesWall s ϑ (exp (π / s) * R₀) (thresholdWave s r₀) ↔
-      SatisfiesWall s ϑ R₀ (thresholdWave s r₀) := by
-  rw [wall_thresholdWave_iff hs (mul_pos (exp_pos _) hR) h₀, wall_thresholdWave_iff hs hR h₀,
-    mul_div_assoc, log_mul (exp_pos _).ne' (div_pos hR h₀).ne', log_exp]
-  have harg : s * (π / s + log (R₀ / r₀)) - ϑ = s * log (R₀ / r₀) - ϑ + π := by
-    field_simp
-    ring
-  rw [harg, sin_add_pi, neg_eq_zero]
-
 /-!
 ## B. The three-body parameter
 -/
@@ -172,10 +143,6 @@ lemma shortDistanceForm_apply {s : ℝ} (hs : s ≠ 0) (γ κ : ℝ) {R : ℝ} (
 /-- The three-body parameter fixed by the wall position `R₀`, the wall angle `ϑ`, and the
 long-distance phase `γ`. -/
 def threeBodyParameter (s ϑ γ R₀ : ℝ) : ℝ := exp ((ϑ - γ) / s) / R₀
-
-lemma threeBodyParameter_pos (s ϑ γ : ℝ) {R₀ : ℝ} (hR : 0 < R₀) :
-    0 < threeBodyParameter s ϑ γ R₀ :=
-  div_pos (exp_pos _) hR
 
 /-- The wall condition on the trimer's short-distance form is exactly the Efimov phase
 condition `sin(s log(κ₀/κ)) = 0` with `κ₀` the three-body parameter. -/

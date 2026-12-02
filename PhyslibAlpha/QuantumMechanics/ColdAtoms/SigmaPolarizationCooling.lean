@@ -165,18 +165,4 @@ lemma hasDerivAt_force_zero (d k : ℝ) {Γ s₀ : ℝ} (hΓ : 0 < Γ) (hs : 0 <
     field_simp [hΓ.ne', hs.ne', hpos.ne']
     ring
 
-/-- At red detuning the reduced model removes mechanical energy at each nonzero velocity. -/
-lemma force_work_neg {d k Γ s₀ v : ℝ} (hd : d < 0) (hk : 0 < k) (hΓ : 0 < Γ)
-    (hs : 0 < s₀) (hv : v ≠ 0) : force d k Γ s₀ v * v < 0 := by
-  rw [force, reducedForce_eq]
-  have hD := denominator_pos d (k * v / (Γ * s₀))
-  have hh := ℏ_pos
-  have heq : (ℏ : ℝ) * k * Γ * s₀ / 2 * (240 * d * (k * v / (Γ * s₀)) /
-      denominator d (k * v / (Γ * s₀))) * v =
-      (120 * ℏ * k ^ 2 * v ^ 2 / denominator d (k * v / (Γ * s₀))) * d := by
-    field_simp [hΓ.ne', hs.ne', hD.ne']
-    ring
-  rw [heq]
-  exact mul_neg_of_pos_of_neg (by have := sq_pos_of_ne_zero hv; positivity) hd
-
 end ColdAtoms.SigmaPolarizationCooling

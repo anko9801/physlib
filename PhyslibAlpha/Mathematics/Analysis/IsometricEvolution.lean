@@ -237,43 +237,6 @@ private lemma shifted_exists (p : IsometricEvolution E) (a : E) (τ : ℝ) :
   refine ⟨v.compProj, v.continuous_compProj.continuousOn, fun t ht => ?_⟩
   exact (v.compProj_of_mem ht).trans ((ODE.FunSpace.isFixedPt_next_iff h ha).mp hv ⟨t, ht⟩)
 
-/-- Local existence and uniqueness on a two-sided interval around zero. -/
-lemma exists_unique_local (p : IsometricEvolution E) (a : E) :
-    ∃ T > 0, ∃ u : ℝ → E, IsMildOn p a (Icc (-T) T) u ∧
-      ∀ w, IsMildOn p a (Icc (-T) T) w → EqOn u w (Icc (-T) T) := by
-  let T := localStep p
-  have hT : 0 < T := localStep_pos p
-  obtain ⟨v, hv, he₀⟩ := shifted_exists p a 0
-  have he : ∀ t ∈ Icc (-T) T, v t = a + ∫ s in 0..t, rotating p s (v s) := by
-    simpa only [zero_add] using he₀
-  have h₀ : (0 : ℝ) ∈ Icc (-T) T := ⟨by linarith, hT.le⟩
-  have hS (t : ℝ) (ht : t ∈ Icc (-T) T) : uIcc 0 t ⊆ Icc (-T) T := uIcc_subset_Icc h₀ ht
-  refine ⟨T, hT, _, mild_of_picard hS hv he, fun w hw => ?_⟩
-  obtain ⟨hwc, hwe⟩ := picard_of_mild hS hw
-  let z := fun s => p.free (-s) (w s)
-  have hinit : v 0 = z 0 := by
-    have h₁ : v 0 = a := by simpa only [intervalIntegral.integral_same, add_zero] using he 0 h₀
-    have h₂ : z 0 = a := by simpa only [intervalIntegral.integral_same, add_zero] using hwe 0 h₀
-    exact h₁.trans h₂.symm
-  have hv' := picard_deriv h₀ hv he
-  have hz' := picard_deriv h₀ hwc hwe
-  have ho : EqOn v z (Ioo (-T) T) :=
-    ODE_solution_unique_of_mem_Ioo (s := fun _ => univ)
-      (fun t _ => (rotating_lipschitz p t).lipschitzOnWith)
-      (show (0 : ℝ) ∈ Ioo (-T) T from ⟨by linarith, hT⟩)
-      (fun t ht => ⟨(hv' t (Ioo_subset_Icc_self ht)).hasDerivAt (Icc_mem_nhds ht.1 ht.2), trivial⟩)
-      (fun t ht => ⟨(hz' t (Ioo_subset_Icc_self ht)).hasDerivAt (Icc_mem_nhds ht.1 ht.2), trivial⟩)
-      hinit
-  have hc : EqOn v z (Icc (-T) T) :=
-    ho.of_subset_closure hv hwc Ioo_subset_Icc_self
-      (by rw [closure_Ioo (show -T ≠ T by linarith)])
-  intro t ht
-  change p.free t (v t) = w t
-  rw [hc ht]
-  change p.free t (p.free (-t) (w t)) = w t
-  rw [p.free_add, add_neg_cancel, p.free_zero]
-
-
 /-- An integral solution in the interaction picture. -/
 private def PicardOn (p : IsometricEvolution E) (a : E) (S : Set ℝ) (v : ℝ → E) : Prop :=
   ContinuousOn v S ∧ ∀ t ∈ S, v t = a + ∫ s in 0..t, rotating p s (v s)
@@ -592,15 +555,10 @@ lemma propagator_add (p : IsometricEvolution E) (s t : ℝ≥0) :
   ext a
   simpa [add_comm s t] using p.orbit_add a t.2 s.2
 
-lemma continuous_propagator_apply (p : IsometricEvolution E) (a : E) :
-    Continuous (fun t : ℝ≥0 => p.propagator t a) :=
-  (p.isMildOn_orbit a).1.comp_continuous continuous_subtype_val (fun t => t.2)
-
 lemma norm_propagator_le (p : IsometricEvolution E) (t : ℝ≥0) :
     ‖p.propagator t‖ ≤ Real.exp (‖p.generator‖ * t) :=
   ContinuousLinearMap.opNorm_le_bound _ (Real.exp_pos _).le fun a => by
     simpa [mul_comm] using (p.isMildOn_orbit a).norm_le t.2
-
 
 /-! ## C. Closed invariant sets -/
 
@@ -679,6 +637,5 @@ lemma pi_orbit_apply (p : IsometricEvolution E) {ι : Type*} [Fintype ι] (x : �
     {t : ℝ} (ht : 0 ≤ t) (i : ι) : (p.pi ι).orbit x t i = p.orbit (x i) t :=
   map_orbit (p := p.pi ι) (q := p) (ContinuousLinearMap.proj i)
     (fun _ _ => rfl) (fun _ => rfl) ht
-
 
 end IsometricEvolution

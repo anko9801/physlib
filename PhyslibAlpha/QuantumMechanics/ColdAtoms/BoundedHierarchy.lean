@@ -94,14 +94,6 @@ lemma IsSolutionOn.sub (hu : IsSolutionOn B u T) (hv : IsSolutionOn B v T) :
       (hv.integrable_between k le_rfl ht.1 ht.2)]
     abel
 
-/-- Summing one uniformly bounded collision for each retained particle gives linear growth. -/
-lemma norm_sum_collisions_le (k : ℕ) {C : ℝ} (A : Fin (k + 1) → X (k + 1) →L[ℝ] X k)
-    (hA : ∀ i, ‖A i‖ ≤ C) : ‖∑ i, A i‖ ≤ C * ((k : ℝ) + 1) := by
-  calc
-    _ ≤ ∑ i, ‖A i‖ := norm_sum_le _ _
-    _ ≤ ∑ _i : Fin (k + 1), C := Finset.sum_le_sum fun i _ => hA i
-    _ = _ := by simp [nsmul_eq_mul, mul_comm]
-
 /-! ## B. Iterated collision estimates -/
 
 private lemma choose_step (k j : ℕ) :

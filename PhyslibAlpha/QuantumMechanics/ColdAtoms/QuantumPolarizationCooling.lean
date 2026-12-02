@@ -245,7 +245,6 @@ private lemma continuous_recoilProfile (q : Polarization) : Continuous (recoilPr
       ((Real.continuous_cos.comp (continuous_id.mul continuous_const)).const_mul
         (recoilDensity q z)).tendsto u
 
-
 /-- The kinetic coefficient, laser wave number, Rabi coefficient, detuning,
 and total spontaneous emission rate of the axial molasses. -/
 structure Parameters where
@@ -378,7 +377,6 @@ lemma emissionGain_posSemidef {I : Type*} (p : Parameters) (x : I → ℝ)
   rw [he]
   exact (Matrix.posSemidef_sum _ (fun q _ => hA q)).smul p.decay.2
 
-
 /-- The matrix-unit coefficient of spontaneous emission between two positions. -/
 def emissionCoefficient (p : Parameters) (z w : ℝ) (a b c d : Level) : ℂ :=
   Complex.ofReal ((p.decay : ℝ) * ∑ q : Polarization,
@@ -396,7 +394,6 @@ lemma emissionGain_apply {I : Type*} (p : Parameters) (x : I → ℝ)
   refine Finset.sum_congr rfl fun c _ => ?_
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun d _ => Finset.sum_congr rfl fun q _ => by ring
-
 
 /-- Summing the diagonal of the gain counts exactly the incoming excited population. -/
 lemma sum_emissionGain_diag {I : Type*} (p : Parameters) (x : I → ℝ)
@@ -426,17 +423,6 @@ def emissionStep {I : Type*} (p : Parameters) (x : I → ℝ) (r w : ℝ)
   (noEmissionAmplitude r i.2 : ℂ) * (noEmissionAmplitude r j.2 : ℂ) * K i j +
     w • emissionGain p x K i j
 
-open scoped ComplexOrder in
-/-- With a nonnegative jump weight the emission update preserves positive kernels
-on arbitrary position and spectator labels. -/
-lemma emissionStep_posSemidef {I : Type*} (p : Parameters) (x : I → ℝ) (r : ℝ) {w : ℝ}
-    (hw : 0 ≤ w) {K : Matrix (I × Level) (I × Level) ℂ} (hK : K.PosSemidef) :
-    (emissionStep p x r w K).PosSemidef := by
-  have h := ((TauCeti.posSemidef_rankOne (fun i : I × Level =>
-    (noEmissionAmplitude r i.2 : ℂ))).hadamard hK).add ((emissionGain_posSemidef p x hK).smul hw)
-  simp only [Complex.star_def, Complex.conj_ofReal] at h
-  exact h
-
 /-- Balancing the two branches preserves the total population at every position. -/
 lemma sum_emissionStep_diag {I : Type*} (p : Parameters) (x : I → ℝ) (r w : ℝ)
     (hn : r ^ 2 + w * p.decay = 1) (K : Matrix (I × Level) (I × Level) ℂ) (i : I) :
@@ -451,7 +437,6 @@ lemma sum_emissionStep_diag {I : Type*} (p : Parameters) (x : I → ℝ) (r w : 
     have h : (r : ℂ) ^ 2 + (w : ℂ) * (p.decay : ℝ) = 1 := by exact_mod_cast hn
     simp only [noEmissionAmplitude, excited, mul_one, Complex.real_smul]
     linear_combination (K (i, Sum.inr e) (i, Sum.inr e)) * h
-
 
 /-- The coefficient mapping entry `(c,d)` to entry `(a,b)` in the bounded part
 of the master equation, including the recoil average and anticommutator loss. -/
@@ -472,24 +457,6 @@ lemma sum_generatorEntry (p : Parameters) (a b : Level) (ξ : Coordinates) (K : 
   simp only [generatorEntry, sub_mul, add_mul, mul_sub, mul_assoc, mul_ite, ite_mul, mul_zero,
     zero_mul, ite_and, Finset.sum_sub_distrib, Finset.sum_add_distrib, Finset.mul_sum]
   simp [Finset.sum_ite_irrel]
-
-/-- At equal positions the bounded generator has zero internal trace on each matrix unit. -/
-lemma sum_generatorEntry_diag (p : Parameters) (c d : Level) (x : Coordinates)
-    (hx : x 1 = x 0) : ∑ a, generatorEntry p a a c d x = 0 := by
-  classical
-  simp only [generatorEntry, emissionCoefficient, hx, sub_self, mul_zero, recoilProfile_zero,
-    mul_one, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
-  have hgain : (∑ a : Level, ((p.decay : ℝ) * ∑ q : Polarization,
-      lowering q a c * lowering q a d : ℝ)) = (p.decay : ℝ) *
-        (if c = d then excited c else 0) := by
-    rw [← Finset.mul_sum, lowering_complete]
-  rw [← Complex.ofReal_sum, hgain]
-  by_cases h : c = d
-  · subst d
-    simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true, sub_self, mul_zero, ofReal_mul,
-      zero_add, and_self, ofReal_div, ofReal_ofNat, ofReal_add]
-    ring
-  · simp [h, show ∀ a, ¬ (a = c ∧ a = d) from fun a ha => h (ha.1.symm.trans ha.2)]
 
 private lemma generatorEntry_continuous (p : Parameters) (a b c d : Level) :
     Continuous (generatorEntry p a b c d) := by
@@ -577,7 +544,6 @@ lemma generator_apply_ae (p : Parameters) (ρ : State) (a b : Level) :
     exact (generatorCoefficient p a b c d).coe_operator (ρ c d)
   exact hsum.trans (ae_of_all _ fun x => by simp only [Finset.sum_apply])
 
-
 /-! ## C. Kinetic evolution -/
 
 /-- The kinetic energy difference of a Fourier-transformed density kernel. -/
@@ -631,19 +597,6 @@ lemma free_eq (κ t : ℝ) : (freeGroup κ).free t = (free κ t).restrictScalars
 def IsMildSolutionOn (p : Parameters) (a : State) (S : Set ℝ) (u : ℝ → State) : Prop :=
   (dynamics p).IsMildOn a S u
 
-/-- The master equation written as a continuous trajectory and its Duhamel identity. -/
-lemma isMildSolutionOn_iff (p : Parameters) (a : State) (S : Set ℝ) (u : ℝ → State) :
-    IsMildSolutionOn p a S u ↔ ContinuousOn u S ∧ ∀ t ∈ S,
-      u t = free p.kinetic t a + ∫ s in 0..t, free p.kinetic (t - s) (generator p (u s)) :=
-  Iff.rfl
-
-/-- The axial `σ⁺–σ⁻` master equation with continuous photon recoil has a unique
-local mild solution for every square-integrable density kernel. -/
-lemma exists_unique_local_mildSolution (p : Parameters) (a : State) :
-    ∃ T > 0, ∃ u : ℝ → State, IsMildSolutionOn p a (Icc (-T) T) u ∧
-      ∀ w, IsMildSolutionOn p a (Icc (-T) T) w → EqOn u w (Icc (-T) T) :=
-  (dynamics p).exists_unique_local a
-
 /-- The axial master equation with both coherent beam kicks and spontaneous-emission
 recoil has one forward mild evolution on the whole nonnegative time axis. -/
 lemma exists_unique_mildSolution (p : Parameters) (a : State) :
@@ -675,9 +628,5 @@ lemma propagator_add (p : Parameters) (s t : ℝ≥0) :
     propagator p (s + t) = propagator p s ∘L propagator p t := by
   ext a : 1
   simpa [add_comm s t] using (dynamics p).orbit_add a t.2 s.2
-
-lemma continuous_propagator_apply (p : Parameters) (a : State) :
-    Continuous (fun t : ℝ≥0 => propagator p t a) :=
-  (dynamics p).continuous_propagator_apply a
 
 end ColdAtoms.QuantumPolarizationCooling

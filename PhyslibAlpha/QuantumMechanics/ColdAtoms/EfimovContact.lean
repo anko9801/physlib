@@ -137,18 +137,6 @@ The first term uses `sin α / sin(2α) = 1/(2 cos α)`. -/
 def contactProfile (f θ₁ θ₂ : ℝ → ℝ) (α : ℝ) : ℝ :=
   f α / (2 * cos α) + sin α * (component f (θ₁ α) + component f (θ₂ α))
 
-/-- The regularized angular profile agrees away from contact with the distance-weighted
-sum of the three Faddeev components. -/
-lemma contactProfile_eq (f θ₁ θ₂ : ℝ → ℝ) {α : ℝ} (hs : sin α ≠ 0) (hc : cos α ≠ 0) :
-    contactProfile f θ₁ θ₂ α =
-      sin α * (component f α + component f (θ₁ α) + component f (θ₂ α)) := by
-  have hh : f α / (2 * cos α) = sin α * component f α := by
-    unfold component
-    rw [sin_two_mul]
-    field_simp [hs, hc]
-  rw [contactProfile, hh]
-  ring
-
 private lemma sin_double_contact : sin (2 * (π / 3)) = sqrt 3 / 2 := by
   rw [sin_two_mul, sin_pi_div_three, cos_pi_div_three]
   ring
@@ -179,18 +167,5 @@ lemma hasDerivAt_contactProfile {f θ₁ θ₂ : ℝ → ℝ} {a : ℝ}
     have hs : sqrt (3 : ℝ) ≠ 0 := by positivity
     field_simp [hs]
     ring
-
-/-- With the regular hyperangular mode, the derived Bethe–Peierls condition selects
-the unique positive Efimov exponent. -/
-lemma contactProfile_angularMode_iff {s : ℝ} (hs : 0 < s) {θ₁ θ₂ : ℝ → ℝ}
-    (h₁ : θ₁ 0 = π / 3) (h₂ : θ₂ 0 = π / 3)
-    (hθ₁ : DifferentiableAt ℝ θ₁ 0) (hθ₂ : DifferentiableAt ℝ θ₂ 0) :
-    deriv (contactProfile (Efimov.angularMode s) θ₁ θ₂) 0 = 0 ↔ Efimov.IsExponent s := by
-  have hf : Differentiable ℝ (Efimov.angularMode s) := by unfold Efimov.angularMode; fun_prop
-  rw [(hasDerivAt_contactProfile (hf 0).hasDerivAt (hf _) h₁ h₂ hθ₁ hθ₂).deriv,
-    ← Efimov.angularMode_contact_iff hs]
-  rw [show deriv (Efimov.angularMode s) 0 / 2 + 4 / sqrt 3 * Efimov.angularMode s (π / 3) =
-    (deriv (Efimov.angularMode s) 0 + 8 / sqrt 3 * Efimov.angularMode s (π / 3)) / 2 by ring]
-  simp
 
 end ColdAtoms.EfimovContact

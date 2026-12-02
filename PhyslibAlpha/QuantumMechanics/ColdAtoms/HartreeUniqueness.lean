@@ -384,9 +384,6 @@ lemma freeProp_mem_unitary (k : ℕ) (t : ℝ) : freeProp hH k t ∈ unitary _ :
 lemma freeProp_mul_conjTranspose (k : ℕ) (t : ℝ) : freeProp hH k t * (freeProp hH k t)ᴴ = 1 := by
   simpa [star_eq_conjTranspose] using Unitary.mul_star_self_of_mem (freeProp_mem_unitary hH k t)
 
-lemma conjTranspose_mul_freeProp (k : ℕ) (t : ℝ) : (freeProp hH k t)ᴴ * freeProp hH k t = 1 := by
-  simpa [star_eq_conjTranspose] using Unitary.star_mul_self_of_mem (freeProp_mem_unitary hH k t)
-
 /-- Returning from the interaction picture. -/
 lemma freeProp_mul_interaction (k : ℕ) (t : ℝ) (γ : Matrix (Fin k → ι) (Fin k → ι) ℂ) :
     freeProp hH k t * interaction hH k t γ * (freeProp hH k t)ᴴ = γ := by

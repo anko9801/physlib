@@ -80,11 +80,6 @@ lemma kraus_eq_sandwich (A : H →L[ℂ] H) : kraus A = sandwich A (star A) := b
 lemma norm_kraus_le (A : H →L[ℂ] H) : ‖kraus A‖ ≤ ‖A‖ ^ 2 := by
   simpa [kraus, sq] using norm_sandwich_le A (star A)
 
-lemma kraus_nonneg (A : H →L[ℂ] H) {T : TraceClass H} (hT : 0 ≤ T.1) :
-    0 ≤ (kraus A T).1 := by
-  rw [kraus_apply]
-  exact star_right_conjugate_nonneg hT A
-
 /-- Moving both Kraus factors through the trace gives the effect on observables. -/
 lemma tracePairing_kraus (A B : H →L[ℂ] H) (T : TraceClass H) :
     tracePairing B (kraus A T) = tracePairing (star A * B * A) T := by
@@ -219,15 +214,6 @@ lemma sandwich_sum_right {I : Type*} [Fintype I] (A : H →L[ℂ] H) (D : I → 
   rw [← operatorMap_apply (∑ _, _), map_sum]
   simp only [sandwich_apply, operatorMap_apply, Finset.mul_sum]
 
-/-- Averaging Kraus operations preserves positivity on the Hilbert space itself. -/
-lemma krausIntegral_nonneg (A : Z → H →L[ℂ] H) (hA : ∀ v, Continuous (fun z => A z v))
-    {C : ℝ≥0} (hb : ∀ z, ‖A z‖ ≤ C) {T : TraceClass H} (hT : 0 ≤ T.1) :
-    0 ≤ (krausIntegral μ A hA hb T).1 := by
-  rw [← operatorMap_apply, krausIntegral_apply, ← operatorMap.integral_comp_comm
-    (integrable_kraus A hA hb T)]
-  exact integral_nonneg fun z => by
-    simpa only [Pi.zero_apply, operatorMap_apply] using kraus_nonneg (A z) hT
-
 /-- The trace pairing of the averaged channel is the integral of the corresponding effects. -/
 lemma tracePairing_krausIntegral (A : Z → H →L[ℂ] H) (hA : ∀ v, Continuous (fun z => A z v))
     {C : ℝ≥0} (hb : ∀ z, ‖A z‖ ≤ C) (B : H →L[ℂ] H) (T : TraceClass H) :
@@ -272,7 +258,6 @@ lemma IsCompletelyPositive.nonneg {Φ : TraceClass H →L[ℂ] TraceClass H}
 lemma tracePairing_one_eq_trace (T : TraceClass H) : tracePairing 1 T = trace T.1 T.2 := by
   rw [tracePairing_apply]
   exact trace_transport (one_mul T.1) _
-
 
 lemma isCompletelyPositive_kraus (A : H →L[ℂ] H) : IsCompletelyPositive (kraus A) := by
   intro n T h v

@@ -330,9 +330,6 @@ def densities (ℓ : ℕ) (U μ t : ℝ) : Set ℝ :=
 /-- Variational ground energy per site, with arbitrary particle number. -/
 def groundDensity (ℓ : ℕ) (U μ t : ℝ) : ℝ := sInf (densities ℓ U μ t)
 
-lemma zero_mem_densities (ℓ : ℕ) (U μ t : ℝ) : 0 ∈ densities ℓ U μ t :=
-  ⟨0, uniform ℓ 0, uniform_bosonic ℓ 0, normSq_uniform_pos ℓ 0, by simp [energyDensity]⟩
-
 lemma stability_lowerBound (ℓ : ℕ) {U t : ℝ} (hU : 0 < U) (ht : 0 ≤ t) (μ : ℝ) :
     -(U / 2) * ((μ + 2 * t) / U + 1 / 2) ^ 2 ∈ lowerBounds (densities ℓ U μ t) := by
   rintro _ ⟨N, ψ, _, hn, rfl⟩
@@ -340,15 +337,6 @@ lemma stability_lowerBound (ℓ : ℕ) {U t : ℝ} (hU : 0 < U) (ht : 0 ≤ t) (
   calc
     _ = -(U / 2) * ((μ + 2 * t) / U + 1 / 2) ^ 2 * ((ℓ : ℝ) + 1) * normSq ψ := by ring
     _ ≤ _ := grandForm_stability hU ht μ ψ
-
-/-- Below and at threshold the variational ground energy per site is zero in every volume. -/
-lemma groundDensity_eq_zero (ℓ : ℕ) {U μ t : ℝ} (hU : 0 ≤ U) (ht : 0 ≤ t) (hμ : μ ≤ -2 * t) :
-    groundDensity ℓ U μ t = 0 := by
-  have h : 0 ∈ lowerBounds (densities ℓ U μ t) := by
-    rintro _ ⟨N, ψ, hψ, hn, rfl⟩
-    exact div_nonneg ((vacuum_ground_iff ℓ hU ht μ).mpr hμ N ψ hψ) (by positivity)
-  have hv := zero_mem_densities ℓ U μ t
-  exact le_antisymm (csInf_le ⟨0, h⟩ hv) (le_csInf ⟨0, hv⟩ h)
 
 /-- For positive repulsion, above threshold the actual variational ground energies are
 uniformly separated from zero on all sufficiently large rings. -/
@@ -359,20 +347,6 @@ lemma eventually_groundDensity_le_neg {U μ t : ℝ} (hU : 0 < U) (ht : 0 ≤ t)
   filter_upwards [hlim.eventually (gt_mem_nhds (show e < e / 2 by linarith))] with ℓ h
   exact (csInf_le ⟨_, stability_lowerBound ℓ hU ht μ⟩
     ⟨_, _, uniform_bosonic _ _, normSq_uniform_pos _ _, rfl⟩).trans h.le
-
-/-- The band edge is also the exact sign threshold for the thermodynamic upper limit
-of the ground energy per lattice site. -/
-lemma limsup_groundDensity_neg_iff {U t : ℝ} (hU : 0 < U) (ht : 0 ≤ t) (μ : ℝ) :
-    limsup (fun ℓ : ℕ => groundDensity ℓ U μ t) atTop < 0 ↔ -2 * t < μ := by
-  constructor
-  · intro h
-    by_contra! hμ
-    simp [groundDensity_eq_zero _ hU.le ht hμ] at h
-  · intro hμ
-    obtain ⟨c, hc, hv⟩ := eventually_groundDensity_le_neg hU ht hμ
-    apply lt_of_le_of_lt (limsup_le_of_le ?_ hv) hc
-    exact isCoboundedUnder_le_of_le atTop fun ℓ =>
-      le_csInf ⟨0, zero_mem_densities ℓ U μ t⟩ (stability_lowerBound ℓ hU ht μ)
 
 /-- Above threshold even approximate ground states must contain a positive number of
 particles per site. Both the density bound and the allowed energy error per site are

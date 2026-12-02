@@ -416,17 +416,6 @@ lemma traceDynamics_generator (p : Parameters) (T : TraceClass AtomicWave) :
     (traceDynamics p).generator T = atomicPerturbation p T := by
   rw [traceDynamics, conjugationEvolution_generator]
 
-/-- The variation-of-constants equation in momentum space with its kinetic propagator
-and bounded master-equation generator written explicitly. -/
-lemma traceMild_iff (p : Parameters) (T : TraceClass AtomicWave) (S : Set ℝ)
-    (u : ℝ → TraceClass AtomicWave) :
-    (traceDynamics p).IsMildOn T S u ↔ ContinuousOn u S ∧ ∀ t ∈ S,
-      u t = kraus (L2.phaseMul volume (measurable_dispersion p) t) T +
-        ∫ s in 0..t, kraus (L2.phaseMul volume (measurable_dispersion p) (t - s))
-          (atomicPerturbation p (u s)) := by
-  rw [IsometricEvolution.IsMildOn]
-  simp only [traceDynamics, conjugationEvolution_free, conjugationEvolution_generator]
-
 /-- Every finite-trace initial operator has a unique forward mild trajectory. Its trace is
 conserved at every nonnegative real time. -/
 lemma exists_unique_trace_mildSolution (p : Parameters) (T : TraceClass AtomicWave) :
@@ -451,15 +440,6 @@ lemma exists_unique_trace_mildSolution (p : Parameters) (T : TraceClass AtomicWa
 
 @[simp] lemma traceChannel_zero (p : Parameters) :
     traceChannel p 0 = ContinuousLinearMap.id ℂ _ := by ext T : 1; simp
-
-lemma traceChannel_add (p : Parameters) (s t : ℝ≥0) :
-    traceChannel p (s + t) = traceChannel p s ∘L traceChannel p t := by
-  ext T : 1
-  simpa [add_comm s t] using (traceDynamics p).orbit_add T t.2 s.2
-
-lemma continuous_traceChannel_apply (p : Parameters) (T : TraceClass AtomicWave) :
-    Continuous (fun t : ℝ≥0 => traceChannel p t T) :=
-  (traceDynamics p).continuous_propagator_apply T
 
 /-- Complete positivity and trace conservation of the full free-space recoil semigroup. -/
 lemma traceChannel_cp_trace (p : Parameters) (t : ℝ≥0) :

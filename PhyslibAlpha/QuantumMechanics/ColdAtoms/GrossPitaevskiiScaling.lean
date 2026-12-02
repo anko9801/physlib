@@ -205,33 +205,6 @@ lemma existsUnique_scatteringLength {V : ℝ → ℝ} (hV : Continuous V) {R : �
   obtain ⟨a, u, hu⟩ := exists_radialSolution hV hR hn
   exact ⟨a, ⟨u, hu⟩, fun b ⟨v, hv⟩ => hv.scatteringLength_eq hu⟩
 
-/-- Compressing the potential by the GP scaling divides both its range and its scattering
-length by the scale. The wave rescales with the same exterior slope. -/
-lemma RadialSolution.rescale {V u : ℝ → ℝ} {R a k : ℝ} (h : RadialSolution V u R a)
-    (hV : Continuous V) (hk : 0 < k) :
-    RadialSolution (fun r => k ^ 2 * V (k * r)) (fun r => u (k * r) / k) (R / k) (a / k) := by
-  let v := fun r => u (k * r) / k
-  have hd (t) : HasDerivAt v (deriv u (k * t)) t := by
-    apply (((h.differentiable _).hasDerivAt.comp t ((hasDerivAt_id t).const_mul k)
-      ).div_const k).congr_deriv
-    simp [hk.ne']
-  have he : deriv v = fun t => deriv u (k * t) := funext fun t => (hd t).deriv
-  have hR : k * (R / k) = R := by field_simp
-  refine ⟨div_pos h.range_pos hk, fun t => (hd t).differentiableAt, by simp [h.origin],
-    by rw [hR, h.match_value, sub_div], ?_, ?_, ?_⟩
-  · change deriv v (R / k) = 1
-    simpa only [he, hR] using h.match_slope
-  · intro t ht
-    change HasDerivAt (deriv v) _ t
-    rw [he]
-    have ht' : k * t ∈ Icc 0 R := ⟨mul_nonneg hk.le ht.1,
-      (mul_comm k t).trans_le ((le_div_iff₀ hk).mp ht.2)⟩
-    apply ((h.equation _ ht').comp t ((hasDerivAt_id t).const_mul k)).congr_deriv
-    field_simp
-  · apply Continuous.intervalIntegrable
-    have hu := h.differentiable.continuous
-    fun_prop
-
 /-- Integrating the derivative of `r u' - u` gives the scattering length. -/
 lemma radial_flux {V u : ℝ → ℝ} {R a : ℝ} (h : RadialSolution V u R a) :
     ∫ r in 0..R, r * (V r * u r / 2) = a := by

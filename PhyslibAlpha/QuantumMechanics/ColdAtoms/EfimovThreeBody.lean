@@ -342,26 +342,6 @@ lemma negative_iff_pairChannels {m : Fin 3 → ℝ} (hm : ∀ j, 0 < m j) {E : �
   rw [negative_iff_birmanSchwinger, ← negative_iff_channel, ← negative_iff_channel]
   simp_rw [channel_norm_sq hm hE v]
 
-/-- The full weak bound-state space, with its multiplicity, in the coupled pair
-coordinates. For stable pairs the channel eigenvectors solve the Faddeev equations. -/
-def weakBoundChannelEquiv {m : Fin 3 → ℝ} (hm : ∀ j, 0 < m j) {E : ℝ} (hE : 0 < E)
-    (v : Fin 3 → Vector →ᵇ ℝ) : weakBoundStates hm hE v ≃ₗ[ℂ]
-      Module.End.eigenspace ((channelFactor hm hE v) ∘L (channelFactor hm hE v).adjoint).toLinearMap
-        1 := by
-  let A := factor hm hE v
-  let B := channelFactor hm hE v
-  have he : (A.adjoint ∘L A).toLinearMap = (B.adjoint ∘L B).toLinearMap := by
-    apply (ext_inner_map ..).mp
-    intro x
-    change inner ℂ (A.adjoint (A x)) x = inner ℂ (B.adjoint (B x)) x
-    rw [ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_left,
-      inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K]
-    exact_mod_cast channel_norm_sq hm hE v x
-  apply weakSpaceEquiv (formEquiv hm hE) B _
-  intro f
-  rw [form_null_iff]
-  exact (congrArg (· = f) (DFunLike.congr_fun he f)).to_iff
-
 /-- Stability of one pair with a free spectator. The unshifted kinetic form dominates
 its attractive interaction on every finite-energy relative wave. -/
 def PairStable (m : Fin 3 → ℝ) (v : Fin 3 → Vector →ᵇ ℝ) (i : Fin 3) : Prop :=
@@ -419,46 +399,6 @@ lemma norm_pairFactor_lt_one {m : Fin 3 → ℝ} (hm : ∀ j, 0 < m j) {E : ℝ}
   have h₄ := mul_le_mul_of_nonneg_left h₂ hE.le
   change E * _ ≤ E * (M ^ 2 * ‖u‖ ^ 2) at h₄
   nlinarith only [h₃, h₄]
-
-/-- The negative-energy diagonal block is invertible below each stable pair threshold. -/
-lemma pairGap_isUnit {m : Fin 3 → ℝ} (hm : ∀ j, 0 < m j) {E : ℝ} (hE : 0 < E)
-    {v : Fin 3 → Vector →ᵇ ℝ} {i : Fin 3} (hs : PairStable m v i) :
-    let F := pairMultiplier v i ∘L toPosition hm hE
-    IsUnit (1 - F * F.adjoint) := by
-  intro F
-  exact gap_isUnit F (norm_pairFactor_lt_one hm hE hs)
-
-/-- Exact Faddeev equations at a negative energy. Removing each stable diagonal block
-leaves only transfers between distinct pairs, on the full six-dimensional channels. -/
-lemma channel_fixed_iff_faddeev {m : Fin 3 → ℝ} (hm : ∀ j, 0 < m j) {E : ℝ} (hE : 0 < E)
-    {v : Fin 3 → Vector →ᵇ ℝ} (hs : ∀ i, PairStable m v i) (y : Channels) :
-    let A := channelFactor hm hE v
-    let F := fun i => pairMultiplier v i ∘L toPosition hm hE
-    A (A.adjoint y) = y ↔ ∀ i,
-      y i = (1 - F i * (F i).adjoint)⁻¹ʳ
-        (∑ j ∈ Finset.univ.erase i, F i ((F j).adjoint (y j))) := by
-  intro A F
-  have eqn (i) : (A (A.adjoint y)) i = y i ↔
-      (1 - F i * (F i).adjoint) (y i) =
-        ∑ j ∈ Finset.univ.erase i, F i ((F j).adjoint (y j)) := by
-    let t := fun j => F i ((F j).adjoint (y j))
-    have he : (A (A.adjoint y)) i = (∑ j ∈ Finset.univ.erase i, t j) + t i :=
-      (channel_product_apply hm hE v y i).trans (Finset.sum_erase_add _ t (Finset.mem_univ i)).symm
-    change _ ↔ y i - t i = ∑ j ∈ Finset.univ.erase i, t j
-    rw [he, sub_eq_iff_eq_add]
-    exact eq_comm
-  have inv_eq (G : H →L[ℂ] H) (hG : IsUnit G) (x z : H) : G x = z ↔ x = G⁻¹ʳ z := by
-    constructor
-    · rintro rfl
-      exact (DFunLike.congr_fun (Ring.inverse_mul_cancel G hG) x).symm
-    · rintro rfl
-      exact DFunLike.congr_fun (Ring.mul_inverse_cancel G hG) z
-  constructor
-  · intro h i
-    apply (inv_eq _ (pairGap_isUnit hm hE (hs i)) ..).mp
-    exact (eqn i).mp (congrArg (fun z : Channels => z i) h)
-  · intro h
-    exact PiLp.ext fun i => (eqn i).mpr ((inv_eq _ (pairGap_isUnit hm hE (hs i)) ..).mpr (h i))
 
 /-- After absorbing the stable single-pair gaps, the variational count is determined
 by transfers between distinct pairs. The criterion holds for every trial dimension. -/

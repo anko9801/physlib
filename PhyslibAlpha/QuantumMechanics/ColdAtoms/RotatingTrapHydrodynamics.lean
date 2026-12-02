@@ -148,27 +148,4 @@ lemma equal_height_curvature {p q a : ℝ} (hp : p < 0) (ha : a ≠ 0)
   refine ⟨by linarith, ?_, by linarith, by linarith⟩
   linear_combination p ^ 2 * h
 
-/-- Exact existence criterion for a nonzero stationary point at the release height. -/
-lemma equal_height_iff {p q : ℝ} (hp : p < 0) :
-    (∃ a ≠ 0, deriv (landscape p q) a = 0 ∧ landscape p q a = landscape p q 0) ↔
-      27 * q ^ 2 = -2 * p ^ 3 := by
-  constructor
-  · rintro ⟨a, ha, hs, he⟩
-    exact (equal_height_curvature hp ha hs he).2.1
-  · intro h
-    have hq : q ≠ 0 := by
-      rintro rfl
-      nlinarith [mul_neg_of_neg_of_pos hp (sq_pos_of_ne_zero hp.ne)]
-    let a := -3 * q / p
-    have h₁ : a * p = -3 * q := by dsimp [a]; field_simp [hp.ne]
-    have h₂ : 3 * a ^ 2 = -2 * p := by
-      dsimp [a]
-      field_simp [hp.ne]
-      linear_combination h
-    refine ⟨a, div_ne_zero (mul_ne_zero (by norm_num) hq) hp.ne, ?_, ?_⟩
-    · rw [slope]
-      linear_combination a / 3 * h₂ + h₁ / 3
-    · simp only [landscape]
-      linear_combination a ^ 2 / 12 * h₂ + a / 3 * h₁
-
 end ColdAtoms.RotatingTrapHydrodynamics

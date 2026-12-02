@@ -147,14 +147,6 @@ def meanOccupation (γ ω δ : ℝ) : ℝ :=
   let q := line γ (δ - ω) / line γ (δ + ω)
   q / (1 - q)
 
-/-- At red detuning the phonon loss coefficient exceeds the phonon gain coefficient. -/
-lemma line_blue_lt_red {γ ω δ : ℝ} (hγ : 0 < γ) (hω : 0 < ω) (hδ : δ < 0) :
-    line γ (δ - ω) < line γ (δ + ω) := by
-  unfold line
-  rw [← one_div, ← one_div]
-  apply one_div_lt_one_div_of_lt (by positivity)
-  nlinarith [mul_neg_of_neg_of_pos hδ hω]
-
 /-- At red detuning the mean occupation is the red-sideband Lorentzian denominator
 divided by the red-blue denominator difference. -/
 lemma meanOccupation_eq {γ ω δ : ℝ} (hγ : 0 < γ) (hω : 0 < ω) (hδ : δ < 0) :
@@ -178,13 +170,6 @@ lemma meanOccupation_eq {γ ω δ : ℝ} (hγ : 0 < γ) (hω : 0 < ω) (hδ : δ
     rw [hdiff]
     nlinarith [mul_neg_of_neg_of_pos hδ hω]
   field_simp [hblue.ne', hp.ne']
-
-/-- At the first red sideband the finite-linewidth contribution is `(γ/(2ω))²`. -/
-lemma meanOccupation_resonant_red {γ ω : ℝ} (hγ : 0 < γ) (hω : 0 < ω) :
-    meanOccupation γ ω (-ω) = (γ / (2 * ω)) ^ 2 := by
-  rw [meanOccupation_eq hγ hω (neg_lt_zero.mpr hω)]
-  field_simp
-  ring
 
 private lemma meanOccupation_excess {γ ω δ : ℝ} (hγ : 0 < γ) (hω : 0 < ω) (hδ : δ < 0) :
     meanOccupation γ ω δ - (Real.sqrt (γ ^ 2 + ω ^ 2) / ω - 1) / 2 =
@@ -211,21 +196,5 @@ lemma meanOccupation_eq_minimum_iff {γ ω δ : ℝ} (hγ : 0 < γ) (hω : 0 < �
   have hd : -(4 * δ * ω) ≠ 0 := by
     exact neg_ne_zero.mpr (mul_ne_zero (mul_ne_zero (by norm_num) hδ.ne) hω.ne')
   simp [div_eq_zero_iff, hd, sub_eq_zero, neg_eq_iff_eq_neg]
-
-/-- Adding equal recoil diffusion to the two rate coefficients leaves their difference fixed
-and adds the recoil rate divided by that difference to the mean occupation. -/
-lemma meanOccupation_with_recoil {down up recoil : ℝ} (hup : 0 ≤ up) (hdown : up < down)
-    (hr : 0 ≤ recoil) :
-    HasSum (fun n : ℕ => (n : ℝ) * population ((up + recoil) / (down + recoil)) n)
-      (up / (down - up) + recoil / (down - up)) := by
-  have hd : 0 < down + recoil := add_pos_of_pos_of_nonneg (hup.trans_lt hdown) hr
-  have hq : 0 ≤ (up + recoil) / (down + recoil) := div_nonneg (add_nonneg hup hr) hd.le
-  have hq' : (up + recoil) / (down + recoil) < 1 := (div_lt_one hd).2 (by linarith)
-  convert hasSum_occupation hq hq' using 1
-  have hden : 1 - (up + recoil) / (down + recoil) = (down - up) / (down + recoil) := by
-    field_simp
-    ring
-  rw [hden, ← add_div]
-  field_simp [(sub_pos.mpr hdown).ne']
 
 end ColdAtoms.SidebandCooling

@@ -179,13 +179,4 @@ lemma kernelEntry_kraus_phaseMul (L : H →L[ℂ] Lp ℂ 2 μ) (R : H →L[ℂ] 
       productKernel_phaseMul hω hη t (L x) (R y)
   exact DFunLike.congr_fun he T
 
-/-- The energy-difference multiplier intertwines the exact free conjugation on trace class
-with the product-measure kernel representation. -/
-lemma toKernel_kraus_phaseMul {ω : X → ℝ} (hω : Measurable ω) (t : ℝ) (T : TraceClass (Lp ℂ 2 μ)) :
-    toKernel μ (kraus (L2.phaseMul μ hω t) T) =
-      L2.phaseMul (μ.prod μ) ((hω.comp measurable_fst).sub (hω.comp measurable_snd)) t
-        (toKernel μ T) := by
-  exact kernelEntry_kraus_phaseMul (ContinuousLinearMap.id ℂ _) (ContinuousLinearMap.id ℂ _)
-    hω hω t _ (fun _ => rfl) (fun _ => rfl) T
-
 end PhyslibAlpha.ProbabilisticTheory.TraceClass
