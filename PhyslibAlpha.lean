@@ -806,6 +806,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoseHubbardMeanField
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoseHubbardThermodynamic
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoundedHierarchy
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoundedHierarchyLimit
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarMagnetostriction
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DopplerCooling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.Efimov
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.EfimovContact
@@ -827,8 +828,9 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumKernelRepresentatio
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumOpticalKernel
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumPolarizationCooling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumRecoilChannel
-public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingTrapHydrodynamics
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumStatistics
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingFieldSpin
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingTrapHydrodynamics
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.Scattering
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SidebandCooling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SigmaPolarizationCooling
@@ -836,6 +838,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SigmaPolarizationTemperatu
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SpinorDynamics
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SubDoppler
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.TimeOfFlight
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.VortexCoreBarnett
 public import PhyslibAlpha.QuantumMechanics.Foundations.OntologicalModel
 public import PhyslibAlpha.QuantumMechanics.Foundations.PBR.Phases
 public import PhyslibAlpha.QuantumMechanics.HarmonicOscillator.LadderSystem
