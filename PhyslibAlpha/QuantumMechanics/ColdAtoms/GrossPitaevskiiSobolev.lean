@@ -75,7 +75,8 @@ def reflect (d : ℕ) : Profile d →L[ℝ] Profile d :=
 lemma norm_reflect_le (F : Profile d) : ‖reflect d F‖ ≤ ‖F‖ := by
   have h : ‖reflect d‖ ≤ 1 := by
     refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-    refine (mul_le_mul (ContinuousLinearMap.norm_compLpL_le _) (LinearIsometry.norm_toContinuousLinearMap_le _)
+    refine (mul_le_mul (ContinuousLinearMap.norm_compLpL_le _)
+      (LinearIsometry.norm_toContinuousLinearMap_le _)
       (norm_nonneg _) (norm_nonneg _)).trans ?_
     rw [Complex.conjCLE_norm, one_mul]
   simpa using (reflect d).le_of_opNorm_le h F
@@ -365,7 +366,8 @@ private lemma integrable_pairing (F : Profile d) :
   have hk := stronglyMeasurable_densityAmplitude σ F
   have hm : StronglyMeasurable fun η : EuclideanSpace ℝ (Fin d) => (m.toFun η : ℂ) :=
     (Complex.measurable_ofReal.comp m.measurable).stronglyMeasurable
-  refine ⟨(((Complex.continuous_conj.comp_stronglyMeasurable (hf.comp_measurable measurable_fst)).mul
+  refine ⟨(((Complex.continuous_conj.comp_stronglyMeasurable
+    (hf.comp_measurable measurable_fst)).mul
     (((hm.comp_measurable measurable_snd).mul (hk.comp_measurable measurable_snd)).mul
       (hf.comp_measurable measurable_sub)))).aestronglyMeasurable, ?_⟩
   have ha := measurable_modulus σ F
