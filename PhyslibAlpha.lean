@@ -837,6 +837,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.Scattering
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SidebandCooling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SigmaPolarizationCooling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SigmaPolarizationTemperature
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SpinCurling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SpinorDynamics
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.StirringNucleation
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SubDoppler
