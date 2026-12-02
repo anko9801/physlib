@@ -354,4 +354,68 @@ lemma exists_forall_norm_sub_lt {X : Type*} [PseudoMetricSpace X] {F : ℕ → X
 
 end Diagonal
 
+/-! ## E. Local Rellich compactness -/
+
+/-- The Fourier transform of a difference of integrable functions. -/
+lemma fourier_sub_apply {f₁ f₂ : E → ℂ} (h₁ : Integrable f₁) (h₂ : Integrable f₂) (ξ : E) :
+    𝓕 (fun x => f₁ x - f₂ x) ξ = 𝓕 f₁ ξ - 𝓕 f₂ ξ := by
+  rw [Real.fourier_eq, Real.fourier_eq, Real.fourier_eq, ← integral_sub
+    ((Real.fourierIntegral_convergent_iff ξ).2 h₁) ((Real.fourierIntegral_convergent_iff ξ).2 h₂)]
+  simp_rw [smul_sub]
+
+/-- The squared `L²` norm of a real function is the integral of its square. -/
+lemma Lp.norm_sq_eq_integral_real (f : Lp ℝ 2 (volume : Measure E)) :
+    ‖f‖ ^ 2 = ∫ x, (f : E → ℝ) x ^ 2 := by
+  rw [@norm_sq_eq_re_inner ℝ, MeasureTheory.L2.inner_def]
+  simp
+
+/-- The splitting estimate behind Rellich's theorem: two functions that are `δ`-close on the
+ball of radius `ρ` and whose weighted squared norms `∫ ‖ξ‖² |F|²` are at most `W` are close
+in `L²`. -/
+lemma integral_norm_sq_sub_le {Fa Fb : E → ℂ} {ρ δ W : ℝ} (hρ : 0 < ρ)
+    (hin : ∀ ξ, ‖ξ‖ ≤ ρ → ‖Fa ξ - Fb ξ‖ ≤ δ)
+    (ia : Integrable fun ξ => ‖ξ‖ ^ 2 * ‖Fa ξ‖ ^ 2) (ib : Integrable fun ξ => ‖ξ‖ ^ 2 * ‖Fb ξ‖ ^ 2)
+    (wa : ∫ ξ, ‖ξ‖ ^ 2 * ‖Fa ξ‖ ^ 2 ≤ W) (wb : ∫ ξ, ‖ξ‖ ^ 2 * ‖Fb ξ‖ ^ 2 ≤ W) :
+    ∫ ξ, ‖Fa ξ - Fb ξ‖ ^ 2 ≤
+      volume.real (Metric.closedBall (0 : E) ρ) * δ ^ 2 + 4 * W / ρ ^ 2 := by
+  have i3 : Integrable ((Metric.closedBall (0 : E) ρ).indicator fun _ => δ ^ 2) :=
+    (integrable_indicator_iff measurableSet_closedBall).2
+      (integrableOn_const measure_closedBall_lt_top.ne)
+  have i4 : Integrable fun ξ => 2 / ρ ^ 2 * (‖ξ‖ ^ 2 * ‖Fa ξ‖ ^ 2 + ‖ξ‖ ^ 2 * ‖Fb ξ‖ ^ 2) :=
+    (ia.add ib).const_mul (2 / ρ ^ 2)
+  have hρ2 : 0 < ρ ^ 2 := by positivity
+  calc ∫ ξ, ‖Fa ξ - Fb ξ‖ ^ 2
+      ≤ ∫ ξ, ((Metric.closedBall (0 : E) ρ).indicator (fun _ => δ ^ 2) ξ +
+          2 / ρ ^ 2 * (‖ξ‖ ^ 2 * ‖Fa ξ‖ ^ 2 + ‖ξ‖ ^ 2 * ‖Fb ξ‖ ^ 2)) := by
+        refine integral_mono_of_nonneg (Filter.Eventually.of_forall fun _ => by positivity)
+          (i3.add i4) (Filter.Eventually.of_forall fun ξ => ?_)
+        have hnn : 0 ≤ 2 / ρ ^ 2 * (‖ξ‖ ^ 2 * ‖Fa ξ‖ ^ 2 + ‖ξ‖ ^ 2 * ‖Fb ξ‖ ^ 2) := by
+          positivity
+        by_cases hξ : ‖ξ‖ ≤ ρ
+        · have hm : ξ ∈ Metric.closedBall (0 : E) ρ := by
+            rw [Metric.mem_closedBall, dist_zero_right]; exact hξ
+          simp only [Set.indicator_of_mem hm]
+          have := hin ξ hξ
+          have : ‖Fa ξ - Fb ξ‖ ^ 2 ≤ δ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) this 2
+          linarith
+        · have hm : ξ ∉ Metric.closedBall (0 : E) ρ := by
+            rw [Metric.mem_closedBall, dist_zero_right]; exact hξ
+          simp only [Set.indicator_of_notMem hm, zero_add]
+          have hξ2 : ρ ^ 2 ≤ ‖ξ‖ ^ 2 := pow_le_pow_left₀ hρ.le (not_le.1 hξ).le 2
+          have h1 : ‖Fa ξ - Fb ξ‖ ^ 2 ≤ 2 * ‖Fa ξ‖ ^ 2 + 2 * ‖Fb ξ‖ ^ 2 := by
+            have h := norm_sub_le (Fa ξ) (Fb ξ)
+            have h' : ‖Fa ξ - Fb ξ‖ ^ 2 ≤ (‖Fa ξ‖ + ‖Fb ξ‖) ^ 2 :=
+              pow_le_pow_left₀ (norm_nonneg _) h 2
+            nlinarith [sq_nonneg (‖Fa ξ‖ - ‖Fb ξ‖)]
+          rw [div_mul_eq_mul_div, le_div_iff₀ hρ2]
+          nlinarith [sq_nonneg ‖Fa ξ‖, sq_nonneg ‖Fb ξ‖]
+    _ = volume.real (Metric.closedBall (0 : E) ρ) * δ ^ 2 +
+          2 / ρ ^ 2 * ((∫ ξ, ‖ξ‖ ^ 2 * ‖Fa ξ‖ ^ 2) + ∫ ξ, ‖ξ‖ ^ 2 * ‖Fb ξ‖ ^ 2) := by
+        rw [integral_add i3 i4, integral_const_mul, integral_add ia ib,
+          integral_indicator measurableSet_closedBall, setIntegral_const, smul_eq_mul]
+    _ ≤ volume.real (Metric.closedBall (0 : E) ρ) * δ ^ 2 + 4 * W / ρ ^ 2 := by
+        have : 2 / ρ ^ 2 * ((∫ ξ, ‖ξ‖ ^ 2 * ‖Fa ξ‖ ^ 2) + ∫ ξ, ‖ξ‖ ^ 2 * ‖Fb ξ‖ ^ 2) ≤
+            2 / ρ ^ 2 * (W + W) := by gcongr
+        linarith [show 2 / ρ ^ 2 * (W + W) = 4 * W / ρ ^ 2 by ring]
+
 end ConcentrationCompactness
