@@ -27,6 +27,10 @@ theorem on `(D, ⟪·,·⟫ₛ)` every `f ∈ H` is `(A + 1 - m) u` for some `u`
 because `⟪(A + 1 - m) u, u⟫ ≥ ‖u‖²`; and `A` is symmetric because `s` is Hermitian. It is the only
 self-adjoint operator whose domain lies in `D` and which represents `s` there.
 
+A Hermitian perturbation `q` with `|q(x, x)| ≤ a re s(x, x) + b ‖x‖²`, `a < 1`, leaves the form
+semibounded with bound `(1 - a) m - b`, and its energy norm is equivalent to that of `s`, so the
+perturbed form is closed whenever `s` is (the KLMN theorem). Its operator is then self-adjoint.
+
 ## ii. Key results
 
 - `SemiboundedForm.FormDomain` carries the energy inner product.
@@ -34,12 +38,14 @@ self-adjoint operator whose domain lies in `D` and which represents `s` there.
 - `SemiboundedForm.operator_isSelfAdjoint` : **the representation theorem**.
 - `SemiboundedForm.form_eq_inner_operator` and `SemiboundedForm.eq_operator` give the
   representation and its uniqueness.
+- `SemiboundedForm.perturb_isClosed` : **the KLMN theorem**.
 
 ## iii. Table of contents
 
 - A. Semibounded forms and the energy space
 - B. The represented operator
 - C. Self-adjointness and uniqueness
+- D. The KLMN theorem
 
 ## iv. References
 
@@ -300,5 +306,120 @@ lemma eq_operator (hS : S.IsClosed) (hD : Dense (S.domain : Set H)) {B : H →�
   have h1 := LinearPMap.adjoint_antitone (Or.inl (LinearPMap.IsSelfAdjoint.isUnbounded hB).1) hBA
   rw [LinearPMap.isSelfAdjoint_def.mp hA, LinearPMap.isSelfAdjoint_def.mp hB] at h1
   exact le_antisymm hBA h1
+
+/-! ## D. The KLMN theorem -/
+
+omit [CompleteSpace H] in
+lemma norm_formDomain_sq (x : S.FormDomain) :
+    ‖x‖ ^ 2 = re (S.energy (S.toDomain x) (S.toDomain x)) := by
+  rw [← inner_formDomain, ← inner_self_eq_norm_sq (𝕜 := ℂ)]; rfl
+
+omit [CompleteSpace H] in
+/-- A Hermitian form `q` on the domain of `S`, bounded relative to `S` by
+`|q(x, x)| ≤ a re s(x, x) + b ‖x‖²`. -/
+structure RelBound (q : S.domain →ₗ⋆[ℂ] S.domain →ₗ[ℂ] ℂ) (a b : ℝ) : Prop where
+  conj_symm : ∀ x y, conj (q y x) = q x y
+  nonneg_a : 0 ≤ a
+  lt_one : a < 1
+  nonneg_b : 0 ≤ b
+  bound : ∀ x, ‖q x x‖ ≤ a * re (S.form x x) + b * ‖(x : H)‖ ^ 2
+
+variable {S} {q : S.domain →ₗ⋆[ℂ] S.domain →ₗ[ℂ] ℂ} {a b : ℝ}
+
+omit [CompleteSpace H] in
+/-- The perturbed form `s + q` on the domain of `s`, with lower bound `(1 - a) m - b`. -/
+def perturb (hq : S.RelBound q a b) : SemiboundedForm H where
+  domain := S.domain
+  form := S.form + q
+  conj_symm x y := by
+    simp only [LinearMap.add_apply, map_add, S.conj_symm, hq.conj_symm]
+  bound := (1 - a) * S.bound - b
+  bound_le x := by
+    have h1 := S.bound_le x
+    have h2 := hq.bound x
+    have h3 : -‖q x x‖ ≤ re (q x x) := by
+      have := Complex.abs_re_le_norm (q x x); rw [abs_le] at this; linarith
+    simp only [LinearMap.add_apply, add_re]
+    have h4 := hq.lt_one
+    have h5 : (1 - a) * (S.bound * ‖(x : H)‖ ^ 2) ≤ (1 - a) * re (S.form x x) :=
+      mul_le_mul_of_nonneg_left h1 (by linarith)
+    nlinarith
+
+omit [CompleteSpace H] in
+lemma perturb_energy (hq : S.RelBound q a b) (x : S.domain) :
+    re ((perturb hq).energy x x) = re (S.energy x x) + re (q x x) +
+      (a * S.bound + b) * ‖(x : H)‖ ^ 2 := by
+  have hx : re ⟪(x : H), (x : H)⟫_ℂ = ‖(x : H)‖ ^ 2 := by
+    rw [← inner_self_eq_norm_sq (𝕜 := ℂ)]; rfl
+  change re ((S.form x x + q x x) +
+      ((1 - ((1 - a) * S.bound - b) : ℝ) : ℂ) * ⟪(x : H), (x : H)⟫_ℂ) =
+    re (S.form x x + ((1 - S.bound : ℝ) : ℂ) * ⟪(x : H), (x : H)⟫_ℂ) + re (q x x) +
+      (a * S.bound + b) * ‖(x : H)‖ ^ 2
+  simp only [add_re, re_ofReal_mul, hx]
+  ring
+
+omit [CompleteSpace H] in
+/-- The identification of the energy spaces of `s` and `s + q`. -/
+def perturbEquiv (hq : S.RelBound q a b) : S.FormDomain ≃ₗ[ℂ] (perturb hq).FormDomain :=
+  LinearEquiv.refl ℂ S.domain
+
+omit [CompleteSpace H] in
+/-- The two energy norms are equivalent: `(1 - a) ‖x‖ₛ² ≤ ‖x‖ₛ₊q² ≤ C ‖x‖ₛ²`. -/
+lemma perturb_norm_sq_bounds (hq : S.RelBound q a b) (x : S.FormDomain) :
+    (1 - a) * ‖x‖ ^ 2 ≤ ‖perturbEquiv hq x‖ ^ 2 ∧
+      ‖perturbEquiv hq x‖ ^ 2 ≤ (1 + a + |2 * b - a + 2 * a * S.bound|) * ‖x‖ ^ 2 := by
+  rw [norm_formDomain_sq, norm_formDomain_sq]
+  change (1 - a) * re (S.energy (S.toDomain x) (S.toDomain x)) ≤
+      re ((perturb hq).energy (S.toDomain x) (S.toDomain x)) ∧
+    re ((perturb hq).energy (S.toDomain x) (S.toDomain x)) ≤
+      (1 + a + |2 * b - a + 2 * a * S.bound|) * re (S.energy (S.toDomain x) (S.toDomain x))
+  rw [perturb_energy]
+  set y := S.toDomain x
+  have hE := S.re_energy_self y
+  have hdef : re (S.energy y y) = re (S.form y y) + (1 - S.bound) * ‖(y : H)‖ ^ 2 := by
+    have hx : re ⟪(y : H), (y : H)⟫_ℂ = ‖(y : H)‖ ^ 2 := by
+      rw [← inner_self_eq_norm_sq (𝕜 := ℂ)]; rfl
+    simp only [energy, add_re, re_ofReal_mul, hx]
+  have h2 := hq.bound y
+  have h3 := Complex.abs_re_le_norm (q y y)
+  rw [abs_le] at h3
+  have ha := hq.nonneg_a
+  have hb := hq.nonneg_b
+  have hn := sq_nonneg ‖(y : H)‖
+  have habs := le_abs_self (2 * b - a + 2 * a * S.bound)
+  have habs' := neg_abs_le (2 * b - a + 2 * a * S.bound)
+  have hadef : a * re (S.energy y y) = a * (re (S.form y y) + (1 - S.bound) * ‖(y : H)‖ ^ 2) := by
+    rw [hdef]
+  have hc := mul_le_mul_of_nonneg_right habs hn
+  have hc' := mul_le_mul_of_nonneg_left hE (abs_nonneg (2 * b - a + 2 * a * S.bound))
+  constructor
+  · nlinarith
+  · nlinarith
+
+omit [CompleteSpace H] in
+/-- **KLMN theorem.** A Hermitian perturbation that is form bounded relative to a closed
+semibounded form with bound below one gives a closed semibounded form on the same domain. -/
+theorem perturb_isClosed (hq : S.RelBound q a b) (hS : S.IsClosed) : (perturb hq).IsClosed := by
+  set C := 1 + a + |2 * b - a + 2 * a * S.bound|
+  have hC : 0 ≤ C := by have := hq.nonneg_a; positivity
+  have ha1 : 0 < 1 - a := by linarith [hq.lt_one]
+  have hlip : ∀ x, ‖perturbEquiv hq x‖ ≤ √C * ‖x‖ := fun x => by
+    have h := (perturb_norm_sq_bounds hq x).2
+    rw [← Real.sqrt_sq (norm_nonneg (perturbEquiv hq x)), ← Real.sqrt_sq (norm_nonneg x),
+      ← Real.sqrt_mul hC]
+    exact Real.sqrt_le_sqrt h
+  have hanti : ∀ x, ‖x‖ ≤ (⟨√(1 / (1 - a)), Real.sqrt_nonneg _⟩ : NNReal) * ‖perturbEquiv hq x‖ :=
+    fun x => by
+    have h := (perturb_norm_sq_bounds hq x).1
+    change ‖x‖ ≤ √(1 / (1 - a)) * ‖perturbEquiv hq x‖
+    rw [← Real.sqrt_sq (norm_nonneg x), ← Real.sqrt_sq (norm_nonneg (perturbEquiv hq x)),
+      ← Real.sqrt_mul (by positivity)]
+    apply Real.sqrt_le_sqrt
+    rw [one_div, ← div_eq_inv_mul, le_div_iff₀ ha1]
+    linarith
+  have hue : IsUniformEmbedding (perturbEquiv hq).toEquiv :=
+    (AddMonoidHomClass.antilipschitz_of_bound (perturbEquiv hq) hanti).isUniformEmbedding
+      (AddMonoidHomClass.lipschitz_of_bound (perturbEquiv hq) _ hlip).uniformContinuous
+  exact (completeSpace_congr hue).mp hS
 
 end SemiboundedForm
