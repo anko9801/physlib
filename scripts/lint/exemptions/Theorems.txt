@@ -76,6 +76,7 @@ SemiboundedForm.perturb_isClosed
 LinearPMap.BoundaryTriple.isSelfAdjoint_restrict
 LinearPMap.BoundaryTriple.krein
 PointInteraction.zeroEnergy_iff
+QuantumMechanics.SpaceDHilbertSpace.isSelfAdjoint_negLaplacian_add
 LinearPMap.Friedrichs.isSelfAdjoint
 OneParameterUnitaryGroup.exists_isSelfAdjoint_eq_unitaryGroup
 
