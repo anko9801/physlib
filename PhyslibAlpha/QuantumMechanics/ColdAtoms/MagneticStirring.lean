@@ -37,6 +37,11 @@ The dipolar potential of the polynomial density `(x + i y)^l` is again a polynom
 eigenvalue under the dipolar operator is elementary in the shape function, through a two-term
 recursion in `l`. This gives every `m = l` surface mode of the axisymmetric cloud in closed form.
 
+With the tilting part included, the stationary density is a general quadratic form even in `y`
+and the flow is `α x y + β y z`. Continuity gives two linear conditions; without tilt they reduce
+to the irrotational quadrupole flow. The angular momentum of that flow, spread over vortices
+each carrying on average `2/7` quanta per atom, bounds the number of vortices that enter.
+
 The index integrals enter through their closed forms. Their relations to the integral
 representation, the onset frequency, the growth-rate constant and the seed amplification are
 inputs.
@@ -51,6 +56,9 @@ inputs.
 - `integral_sqrt_growth` and `criticalFrequency_spec` give the `2/3` law of the delayed onset.
 - `surfaceSq_eq_sub` gives every `m = l` surface mode through the recursion `surfaceJ`, with
   `surfaceSq_one` (Kohn) and `surfaceSq_two` (quadrupole) as checks.
+- `advection_eq_zero_iff` and `bernoulli_kinetic` give the stationary equations with tilt.
+- `vortex_average` and `vortex_number` estimate the number of nucleated vortices.
+- `seed_amplification` estimates the amplification needed from the seed.
 
 ## iii. Table of contents
 
@@ -60,6 +68,7 @@ inputs.
 - D. Tilt
 - E. Delayed onset under a sweep
 - F. Surface modes
+- G. Tilted stationary states and the vortex budget
 
 ## iv. References
 
@@ -427,6 +436,91 @@ lemma surfaceSq_two {ω ω₀ ε R Rz : ℝ} (hR : R ≠ 0) (hRz : Rz ≠ 0) (hD
     rw [surfaceJ_one hRz hD, heq]; ring
   rw [surfaceSq_eq_sub heq', quadrupoleSq_eq hR hRz hD f heq,
     ← two_mul_surfaceJ_sub hκ f]
+  push_cast
+  ring
+
+/-! ## G. Tilted stationary states and the vortex budget -/
+
+/-- Advection of the gradient of the density `n₀₀ (1 - rᵀ S r)` by the co-rotating flow
+`v_c = ((α + Ω) y, (α - Ω) x + β z, β y)` of the potential `χ = α x y + β y z`. -/
+def advection (Sxx Syy Szz Sxz α β Ω x y z : ℝ) : ℝ :=
+  (α + Ω) * y * (Sxx * x + Sxz * z) + ((α - Ω) * x + β * z) * (Syy * y) +
+    β * y * (Sxz * x + Szz * z)
+
+lemma advection_eq (Sxx Syy Szz Sxz α β Ω x y z : ℝ) :
+    advection Sxx Syy Szz Sxz α β Ω x y z =
+      x * y * ((α + Ω) * Sxx + (α - Ω) * Syy + β * Sxz) +
+        y * z * ((α + Ω) * Sxz + β * (Syy + Szz)) := by
+  rw [advection]; ring
+
+/-- **Continuity.** The tilted density is stationary in the co-rotating frame exactly when the
+`x y` and `y z` coefficients of the advection vanish. -/
+lemma advection_eq_zero_iff (Sxx Syy Szz Sxz α β Ω : ℝ) :
+    (∀ x y z, advection Sxx Syy Szz Sxz α β Ω x y z = 0) ↔
+      (α + Ω) * Sxx + (α - Ω) * Syy + β * Sxz = 0 ∧ (α + Ω) * Sxz + β * (Syy + Szz) = 0 := by
+  constructor
+  · intro h
+    have h1 := h 1 1 0
+    have h2 := h 0 1 1
+    simp only [advection_eq] at h1 h2
+    constructor <;> linarith
+  · rintro ⟨h1, h2⟩ x y z
+    rw [advection_eq, h1, h2]
+    ring
+
+/-- Without tilt the flow is the irrotational quadrupole flow with
+`α = Ω (R_x² - R_y²) / (R_x² + R_y²)`. -/
+lemma untilted_flow {Rx Ry Rz α β Ω : ℝ} (hx : Rx ≠ 0) (hy : Ry ≠ 0) (hz : Rz ≠ 0)
+    (h : ∀ x y z, advection (1 / Rx ^ 2) (1 / Ry ^ 2) (1 / Rz ^ 2) 0 α β Ω x y z = 0) :
+    β = 0 ∧ α = Ω * (Rx ^ 2 - Ry ^ 2) / (Rx ^ 2 + Ry ^ 2) := by
+  obtain ⟨h1, h2⟩ := (advection_eq_zero_iff _ _ _ _ _ _ _).1 h
+  have hpos : 0 < 1 / Ry ^ 2 + 1 / Rz ^ 2 := by positivity
+  have hβ : β = 0 := by
+    have : β * (1 / Ry ^ 2 + 1 / Rz ^ 2) = 0 := by linarith
+    exact (mul_eq_zero.1 this).resolve_right hpos.ne'
+  refine ⟨hβ, ?_⟩
+  subst hβ
+  have hs : Rx ^ 2 + Ry ^ 2 ≠ 0 := by positivity
+  field_simp at h1 ⊢
+  linarith
+
+/-- The kinetic part `|v|² / 2 - (Ω × r) · v` of the co-rotating Bernoulli equation for the
+potential `χ = α x y + β y z`, by quadratic coefficient. -/
+lemma bernoulli_kinetic (α β Ω x y z : ℝ) :
+    ((α * y) ^ 2 + (α * x + β * z) ^ 2 + (β * y) ^ 2) / 2 -
+        ((-Ω * y) * (α * y) + (Ω * x) * (α * x + β * z)) =
+      x ^ 2 * (α ^ 2 / 2 - Ω * α) + y ^ 2 * ((α ^ 2 + β ^ 2) / 2 + Ω * α) +
+        z ^ 2 * (β ^ 2 / 2) + x * z * (α * β - Ω * β) := by
+  ring
+
+/-- Angular momentum per atom, in units of `m`, of the untilted quadrupole flow, from the
+Thomas–Fermi moments `⟨x²⟩ = R_x² / 7`, `⟨y²⟩ = R_y² / 7`. -/
+lemma flow_angularMomentum {Rx Ry : ℝ} (h : Rx ^ 2 + Ry ^ 2 ≠ 0) (Ω : ℝ) :
+    Ω * (Rx ^ 2 - Ry ^ 2) / (Rx ^ 2 + Ry ^ 2) * (Rx ^ 2 / 7 - Ry ^ 2 / 7) =
+      Ω / 7 * (Rx ^ 2 - Ry ^ 2) ^ 2 / (Rx ^ 2 + Ry ^ 2) := by
+  field_simp
+
+/-- A vortex at radius `r` in a Thomas–Fermi cloud carries `(1 - r² / R²)^{5/2}` quanta per atom;
+averaged over a uniform areal distribution this is `2 / 7`. -/
+lemma vortex_average : ∫ u in (0 : ℝ)..1, (1 - u) ^ (5 / 2 : ℝ) = 2 / 7 := by
+  have h := intervalIntegral.integral_comp_sub_left (fun u : ℝ => u ^ (5 / 2 : ℝ))
+    (a := 0) (b := 1) 1
+  simp only [sub_zero, sub_self] at h
+  rw [h, intervalIntegral.integral_symm, integral_rpow (Or.inl (by norm_num))]
+  norm_num
+
+/-- **Vortex number.** If the angular momentum `L` per atom present at the instability, in units
+of `ħ`, is carried by `N_v` uniformly spread vortices, then `N_v = (7/2) L`. -/
+lemma vortex_number {L Nv : ℝ} (h : L = 2 / 7 * Nv) : Nv = 7 / 2 * L := by
+  rw [h]; ring
+
+/-- **Seed amplification.** A mode of energy `N μ a²` seeded at energy `E` grows to the observed
+relative amplitude `a_obs` after `e^Λ` with `Λ = (1/2) log (N μ a_obs² / E)`. -/
+lemma seed_amplification {Nμ E aObs : ℝ} (hN : 0 < Nμ) (hE : 0 < E) (ha : 0 < aObs) :
+    log (aObs / √(E / Nμ)) = 1 / 2 * log (Nμ * aObs ^ 2 / E) := by
+  have hs : 0 < √(E / Nμ) := sqrt_pos.2 (div_pos hE hN)
+  rw [log_div ha.ne' hs.ne', log_sqrt (div_pos hE hN).le, log_div hE.ne' hN.ne',
+    log_div (by positivity) hE.ne', log_mul hN.ne' (by positivity), log_pow]
   push_cast
   ring
 
