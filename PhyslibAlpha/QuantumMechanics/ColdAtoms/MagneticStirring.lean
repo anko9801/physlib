@@ -33,6 +33,10 @@ Vortex nucleation is controlled by a dynamical instability whose growth rate ris
 root above the onset frequency. Sweeping the rotation at a constant rate then delays the
 observed critical frequency by a `2/3` power of the sweep rate.
 
+The dipolar potential of the polynomial density `(x + i y)^l` is again a polynomial. Its
+eigenvalue under the dipolar operator is elementary in the shape function, through a two-term
+recursion in `l`. This gives every `m = l` surface mode of the axisymmetric cloud in closed form.
+
 The index integrals enter through their closed forms. Their relations to the integral
 representation, the onset frequency, the growth-rate constant and the seed amplification are
 inputs.
@@ -45,6 +49,8 @@ inputs.
 - `forced_response` and `resonance_iff` give the linear response and its resonance.
 - `tiltSq_eq` gives the tilt-mode frequency and `drivenTilt_eq` the driven tilt angle.
 - `integral_sqrt_growth` and `criticalFrequency_spec` give the `2/3` law of the delayed onset.
+- `surfaceSq_eq_sub` gives every `m = l` surface mode through the recursion `surfaceJ`, with
+  `surfaceSq_one` (Kohn) and `surfaceSq_two` (quadrupole) as checks.
 
 ## iii. Table of contents
 
@@ -53,6 +59,7 @@ inputs.
 - C. Drive and linear response
 - D. Tilt
 - E. Delayed onset under a sweep
+- F. Surface modes
 
 ## iv. References
 
@@ -348,5 +355,79 @@ lemma criticalFrequency_spec {Ωon ω Λ sweep G : ℝ} (hω : 0 < ω) (hG : 0 <
   have hsq : √ω * √ω = ω := mul_self_sqrt hω.le
   field_simp
   linear_combination (Λ * sweep) * hsq
+
+/-! ## F. Surface modes -/
+
+/-- The dimensionless integrals `k_l = R^{2l-2} K_l` of the axisymmetric cloud, by their
+recursion in the aspect ratio. Index `0` is unused. -/
+def surfaceK (f κ : ℝ) : ℕ → ℝ
+  | 0 => 0
+  | 1 => (2 + f) / 3
+  | l + 2 => ((2 * (l + 2 : ℝ) - 1) * κ ^ 2 * surfaceK f κ (l + 1) - 2) /
+      (2 * (l + 2 : ℝ) * (κ ^ 2 - 1))
+
+/-- The dimensionless integrals `j_l = R^{2l} J_l` entering the `m = l` surface modes. Index `0`
+is unused. -/
+def surfaceJ (f κ : ℝ) : ℕ → ℝ
+  | 0 => 0
+  | 1 => -(κ ^ 2 * f / (κ ^ 2 - 1))
+  | l + 2 => κ ^ 2 / (κ ^ 2 - 1) * (surfaceJ f κ (l + 1) - surfaceK f κ (l + 2))
+
+/-- Squared frequency `l ω₀² (1 - d_l)` of the `m = l` surface mode, with the dipolar eigenvalue
+`d_l = ε̄ (1 - (3/2) j_l)` on `(x + i y)^l`. -/
+def surfaceSq (ω₀ ε f κ : ℝ) (l : ℕ) : ℝ :=
+  l * ω₀ ^ 2 * (1 - ε * (1 - 3 / 2 * surfaceJ f κ l))
+
+lemma surfaceSq_eq (ω₀ ε f κ : ℝ) (l : ℕ) :
+    surfaceSq ω₀ ε f κ l = l * ω₀ ^ 2 * (1 - ε + 3 / 2 * ε * surfaceJ f κ l) := by
+  rw [surfaceSq]; ring
+
+/-- The first integral is `R² I_xz`. -/
+lemma surfaceJ_one {R Rz : ℝ} (hRz : Rz ≠ 0) (hD : R ^ 2 - Rz ^ 2 ≠ 0) (f : ℝ) :
+    surfaceJ f (R / Rz) 1 = R ^ 2 * Ixz R Rz f := by
+  have hκ : (R / Rz) ^ 2 - 1 ≠ 0 := by
+    rw [div_pow, div_sub_one (pow_ne_zero 2 hRz)]
+    exact div_ne_zero hD (pow_ne_zero 2 hRz)
+  simp only [surfaceJ, Ixz]
+  field_simp
+
+/-- **Kohn mode.** At equilibrium the `l = 1` surface mode oscillates at the radial trap
+frequency. -/
+lemma surfaceSq_one {ω ω₀ ε R Rz : ℝ} (hRz : Rz ≠ 0) (hD : R ^ 2 - Rz ^ 2 ≠ 0) (f : ℝ)
+    (heq : ω ^ 2 = ω₀ ^ 2 * (1 - ε + 3 / 2 * ε * R ^ 2 * Ixz R Rz f)) :
+    surfaceSq ω₀ ε f (R / Rz) 1 = ω ^ 2 := by
+  rw [surfaceSq_eq, surfaceJ_one hRz hD, heq]
+  push_cast
+  ring
+
+/-- The first two integrals differ by half the quadrupole factor. -/
+lemma two_mul_surfaceJ_sub {κ : ℝ} (hκ : κ ^ 2 - 1 ≠ 0) (f : ℝ) :
+    2 * (surfaceJ f κ 1 - surfaceJ f κ 2) = quadrupoleFactor f κ := by
+  simp only [surfaceJ, surfaceK, quadrupoleFactor]
+  push_cast
+  field_simp
+  ring
+
+/-- At equilibrium every surface mode is `l ω⊥² - (3/2) l ε̄ ω₀² (j₁ - j_l)`. -/
+lemma surfaceSq_eq_sub {ω ω₀ ε f κ : ℝ}
+    (heq : ω ^ 2 = ω₀ ^ 2 * (1 - ε + 3 / 2 * ε * surfaceJ f κ 1)) (l : ℕ) :
+    surfaceSq ω₀ ε f κ l =
+      l * ω ^ 2 - 3 / 2 * l * ε * ω₀ ^ 2 * (surfaceJ f κ 1 - surfaceJ f κ l) := by
+  rw [surfaceSq_eq, heq]
+  ring
+
+/-- **Quadrupole mode.** The `l = 2` surface mode is the quadrupole mode of section B. -/
+lemma surfaceSq_two {ω ω₀ ε R Rz : ℝ} (hR : R ≠ 0) (hRz : Rz ≠ 0) (hD : R ^ 2 - Rz ^ 2 ≠ 0)
+    (f : ℝ) (heq : ω ^ 2 = ω₀ ^ 2 * (1 - ε + 3 / 2 * ε * R ^ 2 * Ixz R Rz f)) :
+    surfaceSq ω₀ ε f (R / Rz) 2 = quadrupoleSq ω ω₀ ε R Rz f := by
+  have hκ : (R / Rz) ^ 2 - 1 ≠ 0 := by
+    rw [div_pow, div_sub_one (pow_ne_zero 2 hRz)]
+    exact div_ne_zero hD (pow_ne_zero 2 hRz)
+  have heq' : ω ^ 2 = ω₀ ^ 2 * (1 - ε + 3 / 2 * ε * surfaceJ f (R / Rz) 1) := by
+    rw [surfaceJ_one hRz hD, heq]; ring
+  rw [surfaceSq_eq_sub heq', quadrupoleSq_eq hR hRz hD f heq,
+    ← two_mul_surfaceJ_sub hκ f]
+  push_cast
+  ring
 
 end ColdAtoms.MagneticStirring
