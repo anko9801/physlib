@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Fourier.LpSpace
 public import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
+public import Mathlib.Analysis.Fourier.FourierTransformDeriv
+public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import PhyslibAlpha.Mathematics.Variational.WeakGradient
 
 /-!
@@ -78,5 +80,110 @@ theorem integral_norm_sq_fourier {f : E → ℂ} (h1 : Integrable f) (h2 : MemLp
     ∫ ξ, ‖𝓕 f ξ‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 := by
   rw [integral_norm_sq_eq_norm_toLp h2, ← Lp.norm_fourier_eq, Lp.norm_sq_eq_integral]
   exact integral_congr_ae ((coeFn_fourier_toLp h1 h2).mono fun x hx => by simp only [hx])
+
+/-! ## B. Fourier transform of weak gradients -/
+
+variable {u : E → ℝ} {g : E → E}
+
+/-- The defining identity of a weak gradient for complex-valued test functions. -/
+lemma HasWeakGrad.integral_eq_complex (h : HasWeakGrad u g) {φ : E → ℂ} (hφ : ContDiff ℝ ∞ φ)
+    (hφc : HasCompactSupport φ) (v : E) :
+    ∫ x, (u x : ℂ) * fderiv ℝ φ x v = -∫ x, (⟪g x, v⟫ : ℂ) * φ x := by
+  have hφ1 : ContDiff ℝ 1 φ := hφ.of_le (by exact_mod_cast le_top)
+  have hre : ContDiff ℝ ∞ (fun x => (φ x).re) := Complex.reCLM.contDiff.comp hφ
+  have him : ContDiff ℝ ∞ (fun x => (φ x).im) := Complex.imCLM.contDiff.comp hφ
+  have hrec : HasCompactSupport (fun x => (φ x).re) := hφc.comp_left Complex.zero_re
+  have himc : HasCompactSupport (fun x => (φ x).im) := hφc.comp_left Complex.zero_im
+  have dre : ∀ x, fderiv ℝ (fun x => (φ x).re) x v = (fderiv ℝ φ x v).re := fun x => by
+    rw [show (fun x => (φ x).re) = Complex.reCLM ∘ φ from rfl,
+      fderiv_comp x Complex.reCLM.differentiableAt (hφ1.differentiable one_ne_zero x)]
+    simp
+  have dim : ∀ x, fderiv ℝ (fun x => (φ x).im) x v = (fderiv ℝ φ x v).im := fun x => by
+    rw [show (fun x => (φ x).im) = Complex.imCLM ∘ φ from rfl,
+      fderiv_comp x Complex.imCLM.differentiableAt (hφ1.differentiable one_ne_zero x)]
+    simp
+  have er := h.integral_eq _ hre hrec v
+  have ei := h.integral_eq _ him himc v
+  simp only [dre, dim] at er ei
+  have hdφ : Continuous fun x => fderiv ℝ φ x v :=
+    (hφ1.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hdφc : HasCompactSupport fun x => fderiv ℝ φ x v :=
+    (hφc.fderiv (𝕜 := ℝ)).comp_left (g := fun L : E →L[ℝ] ℂ => L v) (by simp)
+  have i1 := integrable_mul_of_memLp_two h.memLp (Complex.continuous_re.comp hdφ)
+    (hdφc.comp_left Complex.zero_re)
+  have i2 := integrable_mul_of_memLp_two h.memLp (Complex.continuous_im.comp hdφ)
+    (hdφc.comp_left Complex.zero_im)
+  have i3 := integrable_mul_of_memLp_two (h.memLp_grad.inner_const v)
+    (Complex.continuous_re.comp hφ.continuous) hrec
+  have i4 := integrable_mul_of_memLp_two (h.memLp_grad.inner_const v)
+    (Complex.continuous_im.comp hφ.continuous) himc
+  have l : ∫ x, (u x : ℂ) * fderiv ℝ φ x v =
+      ((∫ x, u x * (fderiv ℝ φ x v).re : ℝ) : ℂ) + ((∫ x, u x * (fderiv ℝ φ x v).im : ℝ) : ℂ)
+        * Complex.I := by
+    rw [integral_complex_ofReal.symm, integral_complex_ofReal.symm, ← integral_mul_const,
+      ← integral_add i1.ofReal (i2.ofReal.mul_const _)]
+    congr 1; funext x
+    conv_lhs => rw [← Complex.re_add_im (fderiv ℝ φ x v)]
+    push_cast; ring
+  have r : ∫ x, (⟪g x, v⟫ : ℂ) * φ x =
+      ((∫ x, ⟪g x, v⟫ * (φ x).re : ℝ) : ℂ) + ((∫ x, ⟪g x, v⟫ * (φ x).im : ℝ) : ℂ)
+        * Complex.I := by
+    rw [integral_complex_ofReal.symm, integral_complex_ofReal.symm, ← integral_mul_const,
+      ← integral_add i3.ofReal (i4.ofReal.mul_const _)]
+    congr 1; funext x
+    conv_lhs => rw [← Complex.re_add_im (φ x)]
+    push_cast; ring
+  rw [l, r, er, ei]
+  push_cast; ring
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The plane wave `x ↦ 𝐞 (-⟪x, ξ⟫)` is smooth. -/
+lemma contDiff_fourierChar_inner (ξ : E) : ContDiff ℝ ∞ fun x : E => (𝐞 (-⟪x, ξ⟫) : ℂ) := by
+  simp only [Real.fourierChar_apply]
+  exact Complex.contDiff_exp.comp ((Complex.ofRealCLM.contDiff.comp
+    (contDiff_const.mul (contDiff_id.inner ℝ contDiff_const).neg)).mul contDiff_const)
+
+/-- For a function supported in the ball of radius `R`, the Fourier transform of a
+component of its weak gradient is `2πi ⟪v, ξ⟫` times its Fourier transform. -/
+theorem HasWeakGrad.fourier_inner (h : HasWeakGrad u g) {R : ℝ}
+    (hu : ∀ x, R < ‖x‖ → u x = 0) (hg : ∀ x, R < ‖x‖ → g x = 0) (v ξ : E) :
+    𝓕 (fun x => (⟪g x, v⟫ : ℂ)) ξ =
+      2 * Real.pi * Complex.I * ⟪v, ξ⟫ * 𝓕 (fun x => (u x : ℂ)) ξ := by
+  let ψ : ContDiffBump (0 : E) := ⟨|R| + 1, |R| + 2, by positivity, by linarith⟩
+  set e : E → ℂ := fun x => (𝐞 (-⟪x, ξ⟫) : ℂ) with he
+  have hψ1 : ∀ x, ‖x‖ ≤ R → (fun y => ((ψ y : ℝ) : ℂ)) =ᶠ[nhds x] fun _ => 1 := fun x hx => by
+    have : x ∈ Metric.ball (0 : E) ψ.rIn := by
+      rw [mem_ball_zero_iff]; show ‖x‖ < |R| + 1; linarith [le_abs_self R]
+    filter_upwards [ψ.eventuallyEq_one_of_mem_ball this] with y hy
+    simp [hy]
+  have hφ : ContDiff ℝ ∞ (fun x => ((ψ x : ℝ) : ℂ) * e x) :=
+    (Complex.ofRealCLM.contDiff.comp ψ.contDiff).mul (contDiff_fourierChar_inner ξ)
+  have hφc : HasCompactSupport (fun x => ((ψ x : ℝ) : ℂ) * e x) :=
+    (ψ.hasCompactSupport.comp_left (g := ((↑) : ℝ → ℂ)) Complex.ofReal_zero).mul_right
+  have key := h.integral_eq_complex hφ hφc v
+  have hde : ∀ x, fderiv ℝ e x v = -2 * Real.pi * Complex.I * ⟪v, ξ⟫ * e x := fun x => by
+    have := Real.fderiv_fourierChar_neg_bilinear_left_apply (innerSL ℝ (E := E)) x v ξ
+    rw [he]; refine this.trans ?_; rw [innerSL_apply_apply, innerSL_apply_apply]
+  have lhs : ∫ x, (u x : ℂ) * fderiv ℝ (fun x => ((ψ x : ℝ) : ℂ) * e x) x v =
+      -2 * Real.pi * Complex.I * ⟪v, ξ⟫ * 𝓕 (fun x => (u x : ℂ)) ξ := by
+    rw [Real.fourier_eq, ← integral_const_mul]
+    congr 1; funext x
+    by_cases hx : ‖x‖ ≤ R
+    · have hev : (fun x => ((ψ x : ℝ) : ℂ) * e x) =ᶠ[nhds x] e := by
+        filter_upwards [hψ1 x hx] with y hy
+        rw [hy, one_mul]
+      rw [hev.fderiv_eq, hde, Circle.smul_def, smul_eq_mul]
+      ring
+    · rw [hu x (not_le.1 hx)]; simp
+  have rhs : ∫ x, (⟪g x, v⟫ : ℂ) * (((ψ x : ℝ) : ℂ) * e x) =
+      𝓕 (fun x => (⟪g x, v⟫ : ℂ)) ξ := by
+    rw [Real.fourier_eq]
+    congr 1; funext x
+    by_cases hx : ‖x‖ ≤ R
+    · have := (hψ1 x hx).eq_of_nhds
+      rw [this, one_mul, Circle.smul_def, smul_eq_mul, mul_comm]
+    · rw [hg x (not_le.1 hx)]; simp
+  rw [lhs, rhs] at key
+  linear_combination key
 
 end ConcentrationCompactness
