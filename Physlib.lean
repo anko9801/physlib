@@ -485,6 +485,7 @@ public import Physlib.QuantumMechanics.Operators.SpectralTheory.ClosedForm
 public import Physlib.QuantumMechanics.Operators.SpectralTheory.Duhamel
 public import Physlib.QuantumMechanics.Operators.SpectralTheory.EssentialSpectrum
 public import Physlib.QuantumMechanics.Operators.SpectralTheory.Friedrichs
+public import Physlib.QuantumMechanics.Operators.SpectralTheory.HVZ
 public import Physlib.QuantumMechanics.Operators.SpectralTheory.KatoRellich
 public import Physlib.QuantumMechanics.Operators.SpectralTheory.MinMax
 public import Physlib.QuantumMechanics.Operators.SpectralTheory.Multiplication

@@ -80,6 +80,7 @@ LinearPMap.Friedrichs.isSelfAdjoint
 LinearPMap.minMaxValue_eq_eigenvalue
 LinearPMap.essentialSpectrum_add
 LinearPMap.finrank_eigenspace_eq
+LinearPMap.essentialSpectrum_eq_Ici
 OneParameterUnitaryGroup.exists_isSelfAdjoint_eq_unitaryGroup
 
 [QuantumInfo]

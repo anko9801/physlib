@@ -81,8 +81,12 @@ that is relatively compact with relative bound less than one (Weyl's theorem). [
 perturbation V = UW, the eigenspace of H₀ - V at a point E where H₀ - E is invertible is isomorphic
 to the fixed space of the Birman–Schwinger operator W (H₀ - E)⁻¹ U; for V = W†W and H₀ ≥ E, the
 number of min-max values of H₀ - V below E is matched by the dimension of the subspaces on which
-the Birman–Schwinger operator exceeds one. [18] The HVZ theorem locating the essential spectrum of
-many-body Schrödinger operators is not yet formalized. [TODO]
+the Birman–Schwinger operator exceeds one. [18] The HVZ theorem places the essential spectrum of an
+operator that splits into cluster operators at infinity on the half-line above the lowest cluster
+threshold: a localisation by a partition of unity with compact error bounds it from below, and
+isometries that move the clusters apart carry the spectrum of each cluster operator into it. [19]
+Verifying these two hypotheses for N-body Schrödinger operators on L²(ℝ³ᴺ) (the IMS formula and
+the decay of the inter-cluster interactions) is not yet formalized. [TODO]
 
 ## Lean References
 
@@ -133,6 +137,9 @@ many-body Schrödinger operators is not yet formalized. [TODO]
 18. Physlib/QuantumMechanics/Operators/SpectralTheory/BirmanSchwinger.lean — `birmanSchwingerEquiv`,
    `finrank_eigenspace_eq`, `two_re_inner_sub_le`, `exists_positive_subspace_of_minMaxValue_lt`,
    `minMaxValue_le_of_eigen`
+19. Physlib/QuantumMechanics/Operators/SpectralTheory/HVZ.lean — `mem_essentialSpectrum_of_forall`,
+   `essentialSpectrum_subset_real`, `IsClusterLocalisation`, `le_re_of_mem_essentialSpectrum`,
+   `IsEscapeAtInfinity`, `IsEscapeAtInfinity.spectrum_subset`, `essentialSpectrum_eq_Ici`
 
 ## References
 
