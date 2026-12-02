@@ -510,3 +510,11 @@ PhyslibAlpha.ProbabilisticTheory.QuantumMechanics.unboundedSpectralTheorem_exist
 SemilinearEvolution.exists_unique_local
 SemilinearEvolution.exists_unique_forward_of_skew
 ColdAtoms.HartreeWellPosedness.exists_unique_solution
+||||||| parent of dac75cceb (Add the Hardy–Littlewood rearrangement inequality and register the variational modules)
+GammaConvergence.SeqGammaTendsto.isMinOn_of_tendsto
+GammaConvergence.SeqGammaTendsto.exists_isMinOn
+ConcentrationCompactness.strictSubadditiveAt_of_scaling
+ConcentrationCompactness.LionsAlternative.exists_subseq_tendsto
+ConcentrationCompactness.LionsAlternative.exists_minimizer
+Rearrangement.lintegral_mul_le_of_nested
+Rearrangement.IsRadialNonincreasing.lintegral_mul_le
