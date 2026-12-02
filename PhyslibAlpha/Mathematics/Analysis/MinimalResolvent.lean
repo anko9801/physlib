@@ -94,12 +94,15 @@ structure ResolventPerturbation (E : Type*) [NormedAddCommGroup E] [NormedSpace 
   generating : ∀ x : E, ∃ a b : E, 0 ≤ a ∧ 0 ≤ b ∧ x = a - b
   /-- The rate at which the resolvents are taken. -/
   rate : ℝ
+  /-- The rate is positive. -/
   rate_pos : 0 < rate
   /-- The resolvent of the free part of the generator. -/
   free : E →L[ℝ] E
   /-- The jump part of the generator composed with the free resolvent. -/
   jump : E →L[ℝ] E
+  /-- The free resolvent is positive. -/
   free_nonneg : ∀ x : E, 0 ≤ x → 0 ≤ free x
+  /-- The jump operator is positive. -/
   jump_nonneg : ∀ x : E, 0 ≤ x → 0 ≤ jump x
   /-- The resolvent form of the dissipativity of the generator. -/
   dissipation : ∀ x : E, 0 ≤ x → rate * tr (free x) + tr (jump x) ≤ tr x
