@@ -527,3 +527,4 @@ Rearrangement.measure_lt_symmRearrange
 Rearrangement.lintegral_mul_le_symmRearrange
 Rearrangement.riesz_eq_layercake
 Rearrangement.riesz_le_symmRearrange
+ResolventPerturbation.isConservative_of_lyapunov
