@@ -479,6 +479,7 @@ public import Physlib.QuantumMechanics.Operators.SpaceD.Momentum
 public import Physlib.QuantumMechanics.Operators.SpaceD.Multiplication
 public import Physlib.QuantumMechanics.Operators.SpaceD.Position
 public import Physlib.QuantumMechanics.Operators.SpectralTheory.Basic
+public import Physlib.QuantumMechanics.Operators.SpectralTheory.ClosedForm
 public import Physlib.QuantumMechanics.Operators.SpectralTheory.Duhamel
 public import Physlib.QuantumMechanics.Operators.SpectralTheory.KatoRellich
 public import Physlib.QuantumMechanics.Operators.SpectralTheory.Multiplication
