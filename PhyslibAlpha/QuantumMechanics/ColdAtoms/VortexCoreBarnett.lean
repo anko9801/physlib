@@ -28,6 +28,12 @@ frequency `√c ω_z`. The lowest mode odd in `z` is the first excited level of 
 The binding energy `E_b = c μ - 3 ħ √c ω_z / 2` is the Barnett threshold. The depth constant
 `c` comes from a numerical solution of the vortex profile and is kept as a parameter.
 
+In a field tilted by `θ'` from the vortex axis, inversion symmetry still selects modes odd along
+the core. The transverse source splits into channels feeding vortices of winding `±1`, with the
+strengths `(1 + cos θ') (2 cos θ' - 1) / 2` and `(1 - cos θ') (1 + 2 cos θ') / 2`. In the
+rotating frame the resonance condition is `ħ (ω_eff + w Ω) = E_b`; for the two senses of
+rotation the resonant fields differ by exactly twice the Barnett field times `cos θ`.
+
 ## ii. Key results
 
 - `coupling_eq` gives the transverse dipolar coupling `-(√3 / 2) ε_dd g n₀ f z ρ e^{-iφ} / D`.
@@ -35,11 +41,15 @@ The binding energy `E_b = c μ - 3 ħ √c ω_z / 2` is the Barnett threshold. T
 - `axialLevel_eq` writes the potential along the core as a harmonic well.
 - `axialOscillator_eigenValue_one` and `eigenfunction_one_odd` identify the lowest odd mode.
 - `flip_iff_lt_bindingEnergy` is the Barnett threshold `ħ ω_L < E_b`.
+- `channelPlus_eq` and `channelMinus_eq` give the channel strengths in a tilted field.
+- `effectiveFrequency_resonantLarmor` and `resonantField_sub` give the core resonance in a
+  rotating tilted field and its splitting `2 B_Ω cos θ` between the senses of rotation.
 
 ## iii. Table of contents
 
 - A. Transverse dipolar coupling and selection rules
 - B. Energetics of the flipped core
+- C. Tilted rotating field
 
 ## iv. References
 
@@ -169,5 +179,81 @@ lemma flip_iff_lt_bindingEnergy {m ωz c : ℝ} (hm : 0 < m) (hωz : 0 < ωz) (h
       ℏωL < bindingEnergy c μ ωz := by
   rw [flip_below_iff, axialOscillator_eigenValue_one, bindingEnergy]
   constructor <;> intro h <;> linarith
+
+/-! ## C. Tilted rotating field -/
+
+/-- Contracting the transverse lowering field of the tilted axis `(sin θ', 0, cos θ')` with the
+`x z` and `y z` parts of the dipolar field gradient gives `(c² - s²) x - i c y`, which splits
+into the two vortex channels `x ± i y`. -/
+lemma channel_decomposition (c s x y : ℝ) :
+    (((c ^ 2 - s ^ 2) * x : ℝ) : ℂ) - Complex.I * (c * y : ℝ) =
+      ((c ^ 2 - s ^ 2 - c) / 2 : ℝ) * (x + Complex.I * y) +
+        ((c ^ 2 - s ^ 2 + c) / 2 : ℝ) * (x - Complex.I * y) := by
+  push_cast
+  ring
+
+/-- Strength of the channel feeding a vortex of winding `+1`, relative to the untilted field. -/
+def channelPlus (θ' : ℝ) : ℝ := (cos θ' ^ 2 - sin θ' ^ 2 + cos θ') / 2
+
+/-- Strength of the channel feeding a vortex of winding `-1`. -/
+def channelMinus (θ' : ℝ) : ℝ := (cos θ' ^ 2 - sin θ' ^ 2 - cos θ') / 2
+
+/-- The `w = +1` channel is the Wigner function `d²₁₁(θ') = (1 + cos θ') (2 cos θ' - 1) / 2`. -/
+lemma channelPlus_eq (θ' : ℝ) :
+    channelPlus θ' = (1 + cos θ') * (2 * cos θ' - 1) / 2 := by
+  rw [channelPlus]
+  linear_combination (-1 / 2 : ℝ) * sin_sq_add_cos_sq θ'
+
+/-- The `w = -1` channel is `-(1 - cos θ') (1 + 2 cos θ') / 2`. -/
+lemma channelMinus_eq (θ' : ℝ) :
+    channelMinus θ' = -((1 - cos θ') * (1 + 2 * cos θ') / 2) := by
+  rw [channelMinus]
+  linear_combination (-1 / 2 : ℝ) * sin_sq_add_cos_sq θ'
+
+/-- Without tilt only the `w = +1` channel is open. -/
+lemma channel_zero : channelPlus 0 = 1 ∧ channelMinus 0 = 0 := by
+  simp [channelPlus, channelMinus]
+
+/-- The `w = +1` channel closes at `θ' = 60°`. -/
+lemma channelPlus_pi_div_three : channelPlus (π / 3) = 0 := by
+  rw [channelPlus_eq, cos_pi_div_three]
+  ring
+
+/-- In the plane of rotation the two channels are equally strong. -/
+lemma channel_pi_div_two : channelPlus (π / 2) = -(1 / 2) ∧ channelMinus (π / 2) = -(1 / 2) := by
+  simp only [channelPlus, channelMinus, cos_pi_div_two, sin_pi_div_two]
+  norm_num
+
+/-- **Resonance in the rotating frame.** Moving one atom from the condensate with a vortex of
+winding `w`, at rotating-frame chemical potential `μ - ħ Ω w`, to the core state at `μ - E_b`
+costs no energy exactly when `ħ (ω_eff + w Ω) = E_b`. -/
+lemma core_resonance_iff (μ Eb ħωeff ħΩw : ℝ) :
+    (μ - Eb) - 5 * ħωeff = (μ - ħΩw) - 6 * ħωeff ↔ ħωeff + ħΩw = Eb := by
+  constructor <;> intro h <;> linarith
+
+/-- The Larmor frequency at which the effective frequency equals `E`. -/
+def resonantLarmor (E Ω θ : ℝ) : ℝ := Ω * cos θ + √(E ^ 2 - Ω ^ 2 * sin θ ^ 2)
+
+lemma effectiveFrequency_resonantLarmor {E Ω θ : ℝ} (hE : 0 ≤ E)
+    (h : Ω ^ 2 * sin θ ^ 2 ≤ E ^ 2) :
+    RotatingFieldSpin.effectiveFrequency (resonantLarmor E Ω θ) Ω θ = E := by
+  have hsq := RotatingFieldSpin.effectiveFrequency_sq_eq (resonantLarmor E Ω θ) Ω θ
+  have hr : √(E ^ 2 - Ω ^ 2 * sin θ ^ 2) ^ 2 = E ^ 2 - Ω ^ 2 * sin θ ^ 2 :=
+    sq_sqrt (by linarith)
+  have h2 : RotatingFieldSpin.effectiveFrequency (resonantLarmor E Ω θ) Ω θ ^ 2 = E ^ 2 := by
+    rw [hsq, resonantLarmor]
+    linear_combination (Ω ^ 2 * sin θ ^ 2 + √(E ^ 2 - Ω ^ 2 * sin θ ^ 2) ^ 2 +
+      2 * Ω * cos θ * √(E ^ 2 - Ω ^ 2 * sin θ ^ 2) - Ω ^ 2 * (1 - cos θ ^ 2 + sin θ ^ 2)) *
+      sin_sq_add_cos_sq θ + hr
+  exact (pow_left_inj₀ (sqrt_nonneg _) hE two_ne_zero).1 h2
+
+/-- **Rotation-sense splitting.** For the same binding energy and `|Ω|`, the resonant fields for
+the two senses of rotation differ by exactly `2 B_Ω cos θ`. -/
+lemma resonantField_sub {gμ : ℝ} (hgμ : gμ ≠ 0) (E Ω θ : ℝ) :
+    Constants.ℏ * resonantLarmor E Ω θ / gμ - Constants.ℏ * resonantLarmor E (-Ω) θ / gμ =
+      2 * RotatingFieldSpin.barnettField gμ Ω * cos θ := by
+  simp only [resonantLarmor, RotatingFieldSpin.barnettField, neg_sq]
+  field_simp
+  ring
 
 end ColdAtoms.VortexCoreBarnett
