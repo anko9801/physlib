@@ -475,7 +475,8 @@ theorem exists_subseq_tendsto_of_hasWeakGrad {u : ℕ → E → ℝ} {g : ℕ �
   have hnU : ∀ k x, ‖U k x‖ ^ 2 = u k x ^ 2 := fun k x => by simp [U, sq_abs]
   set A := C + volume.real (Metric.closedBall (0 : E) R)
   have hL1 : ∀ k, ∫ x, ‖U k x‖ ≤ A := fun k => by
-    refine (integral_norm_le_of_vanishing (R := R) (hU2 k) fun x hx => by simp [U, hu k x hx]).trans ?_
+    refine (integral_norm_le_of_vanishing (R := R) (hU2 k)
+      fun x hx => by simp [U, hu k x hx]).trans ?_
     simp_rw [hnU]; linarith [hbu k]
   have hA : ∀ k ξ, ‖F k ξ‖ ≤ A := fun k ξ =>
     (Real.norm_fourier_le_integral_norm _ _).trans (hL1 k)
