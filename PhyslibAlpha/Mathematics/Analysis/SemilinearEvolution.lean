@@ -443,32 +443,47 @@ section Hilbert
 
 variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace G]
 
+/-- **Conservation of a quadratic quantity.** Let `J` be a bounded map into a Hilbert space such
+that `⟪J x, J y⟫` is invariant under the free group and `⟪J x, J N(x)⟫ = 0`. Then `‖J u(t)‖` is
+conserved along every mild solution. With `J` the identity this is conservation of the norm; with
+`J` an embedding into a weaker norm it is conservation of the particle number in that norm. -/
+lemma IsMildOn.norm_map_eq_of_skew {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    {p : SemilinearEvolution E} {a : E} {T : ℝ} {u : ℝ → E} (hu : p.IsMildOn a (Icc 0 T) u)
+    (J : E →L[ℝ] H)
+    (hJ : ∀ s x y, inner ℝ (J (p.free s x)) (J (p.free s y)) = inner ℝ (J x) (J y))
+    (hskew : ∀ x, inner ℝ (J x) (J (p.nonlinearity x)) = 0) {t : ℝ} (ht : t ∈ Icc 0 T) :
+    ‖J (u t)‖ = ‖J a‖ := by
+  let v := fun r => p.free (-r) (u r)
+  have hz : (0 : ℝ) ∈ Icc 0 t := ⟨le_rfl, ht.1⟩
+  have hv : PicardOn p a (Icc 0 t) v :=
+    (picard_of_mild uIcc_subset_Icc_zero hu).mono (Icc_subset_Icc_right ht.2)
+  have hinit : v 0 = a := by simpa using hv.2 0 hz
+  have hnorm (s : ℝ) (x : E) : ‖J (p.free s x)‖ = ‖J x‖ := by
+    have h := hJ s x x
+    rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq] at h
+    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
+  have hd (r : ℝ) (hr : r ∈ Ioo 0 t) :
+      HasDerivWithinAt (fun s => ‖J (v s)‖ ^ 2) 0 (Ioi r) r := by
+    have h := (picard_deriv hz hv r (Ioo_subset_Icc_self hr)).hasDerivAt
+      (Icc_mem_nhds hr.1 hr.2)
+    apply (J.hasFDerivAt.comp_hasDerivAt r h).norm_sq.hasDerivWithinAt.congr_deriv
+    change 2 * inner ℝ (J (p.free (-r) (u r)))
+      (J (p.free (-r) (p.nonlinearity (p.free r (p.free (-r) (u r)))))) = 0
+    rw [hJ, p.free_add, add_neg_cancel, p.free_zero, hskew, mul_zero]
+  have he := intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le ht.1
+    ((J.continuous.comp_continuousOn hv.1).norm.pow 2) hd intervalIntegrable_const
+  simp only [intervalIntegral.integral_zero, Pi.pow_apply, Function.comp_apply, hinit] at he
+  simp only [v, hnorm] at he
+  nlinarith [norm_nonneg (J (u t)), norm_nonneg (J a)]
+
 /-- **Conservation of the norm.** A nonlinearity orthogonal to its argument preserves the
 norm of every mild solution, including data outside the domain of the free generator. -/
 lemma IsMildOn.norm_eq_of_skew {q : SemilinearEvolution G} {b : G} {T : ℝ} {w : ℝ → G}
     (hw : q.IsMildOn b (Icc 0 T) w) (hskew : ∀ x, inner ℝ x (q.nonlinearity x) = 0)
-    {t : ℝ} (ht : t ∈ Icc 0 T) : ‖w t‖ = ‖b‖ := by
-  let v := fun r => q.free (-r) (w r)
-  have hz : (0 : ℝ) ∈ Icc 0 t := ⟨le_rfl, ht.1⟩
-  have hv : PicardOn q b (Icc 0 t) v :=
-    (picard_of_mild uIcc_subset_Icc_zero hw).mono (Icc_subset_Icc_right ht.2)
-  have hinit : v 0 = b := by simpa using hv.2 0 hz
-  have hinner (s : ℝ) (x y : G) : inner ℝ (q.free s x) (q.free s y) = inner ℝ x y :=
-    (show G →ₗᵢ[ℝ] G from ⟨(q.free s).toLinearMap, q.free_norm s⟩).inner_map_map x y
-  have hd (r : ℝ) (hr : r ∈ Ioo 0 t) :
-      HasDerivWithinAt (fun s => ‖v s‖ ^ 2) 0 (Ioi r) r := by
-    have h := (picard_deriv hz hv r (Ioo_subset_Icc_self hr)).hasDerivAt
-      (Icc_mem_nhds hr.1 hr.2)
-    apply h.norm_sq.hasDerivWithinAt.congr_deriv
-    change 2 * inner ℝ (q.free (-r) (w r))
-      (q.free (-r) (q.nonlinearity (q.free r (q.free (-r) (w r))))) = 0
-    rw [hinner, q.free_add, add_neg_cancel, q.free_zero, hskew, mul_zero]
-  have he := intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le ht.1
-    (hv.1.norm.pow 2) hd intervalIntegrable_const
-  simp only [Pi.pow_apply, intervalIntegral.integral_zero] at he
-  rw [hinit] at he
-  simp only [v, q.free_norm] at he
-  nlinarith [norm_nonneg (w t), norm_nonneg b]
+    {t : ℝ} (ht : t ∈ Icc 0 T) : ‖w t‖ = ‖b‖ :=
+  hw.norm_map_eq_of_skew (ContinuousLinearMap.id ℝ G)
+    (fun s x y => (show G →ₗᵢ[ℝ] G from ⟨(q.free s).toLinearMap, q.free_norm s⟩).inner_map_map
+      x y) hskew ht
 
 /-- **Global well-posedness.** A nonlinearity orthogonal to its argument gives, for every
 initial value, a unique mild solution for all nonnegative times, and it conserves the norm. -/
