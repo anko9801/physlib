@@ -186,4 +186,73 @@ theorem HasWeakGrad.fourier_inner (h : HasWeakGrad u g) {R : ℝ}
   rw [lhs, rhs] at key
   linear_combination key
 
+/-! ## C. Bounds for Fourier transforms of compactly supported functions -/
+
+section Bounds
+
+variable {F : Type*} [NormedAddCommGroup F]
+
+/-- A square-integrable function vanishing outside a ball is integrable. -/
+lemma integrable_of_memLp_two_of_vanishing {f : E → F} (hf : MemLp f 2) {R : ℝ}
+    (hR : ∀ x, R < ‖x‖ → f x = 0) : Integrable f := by
+  have : Fact (volume (Metric.closedBall (0 : E) R) < ⊤) := ⟨measure_closedBall_lt_top⟩
+  have hon : IntegrableOn f (Metric.closedBall (0 : E) R) :=
+    (hf.restrict _).integrable (by norm_num)
+  refine (integrableOn_iff_integrable_of_support_subset fun x hx => ?_).1 hon
+  rw [Metric.mem_closedBall, dist_zero_right]
+  by_contra h; exact hx (hR x (not_le.1 h))
+
+/-- The `L¹` norm of a function vanishing outside a ball is bounded by its squared `L²`
+norm plus the volume of the ball. -/
+lemma integral_norm_le_of_vanishing {f : E → F} (hf : MemLp f 2) {R : ℝ}
+    (hR : ∀ x, R < ‖x‖ → f x = 0) :
+    ∫ x, ‖f x‖ ≤ (∫ x, ‖f x‖ ^ 2) + volume.real (Metric.closedBall (0 : E) R) := by
+  have i1 := (integrable_of_memLp_two_of_vanishing hf hR).norm
+  have i2 := (memLp_two_iff_integrable_sq_norm hf.aestronglyMeasurable).1 hf
+  have i3 : Integrable ((Metric.closedBall (0 : E) R).indicator (1 : E → ℝ)) :=
+    (integrable_indicator_iff measurableSet_closedBall).2
+      (integrableOn_const measure_closedBall_lt_top.ne)
+  rw [← integral_indicator_one measurableSet_closedBall, ← integral_add i2 i3]
+  refine integral_mono i1 (i2.add i3) fun x => ?_
+  by_cases hx : ‖x‖ ≤ R
+  · have : x ∈ Metric.closedBall (0 : E) R := by
+      rw [Metric.mem_closedBall, dist_zero_right]; exact hx
+    simp only [Set.indicator_of_mem this, Pi.one_apply]
+    nlinarith [sq_nonneg (‖f x‖ - 1), norm_nonneg (f x)]
+  · rw [hR x (not_le.1 hx), norm_zero]
+    exact add_nonneg (by positivity) (Set.indicator_nonneg (fun _ _ => zero_le_one) _)
+
+end Bounds
+
+/-- The character `𝐞` is Lipschitz with constant `2π`. -/
+lemma norm_fourierChar_sub_le (a b : ℝ) : ‖(𝐞 a : ℂ) - 𝐞 b‖ ≤ 2 * Real.pi * |a - b| := by
+  have h : (𝐞 a : ℂ) = 𝐞 (a - b) * 𝐞 b := by
+    rw [← Circle.coe_mul, ← AddChar.map_add_eq_mul, sub_add_cancel]
+  rw [h, ← sub_one_mul, norm_mul, Circle.norm_coe, mul_one, Real.fourierChar_apply,
+    mul_comm _ Complex.I]
+  refine Real.norm_exp_I_mul_ofReal_sub_one_le.trans (le_of_eq ?_)
+  rw [Real.norm_eq_abs, abs_mul, abs_of_pos Real.two_pi_pos]
+
+/-- The Fourier transform of an integrable function vanishing outside the ball of radius `R`
+is Lipschitz with constant `2πR ∫ ‖f‖`. -/
+lemma norm_fourier_sub_le {f : E → ℂ} (hf : Integrable f) {R : ℝ}
+    (hR : ∀ x, R < ‖x‖ → f x = 0) (ξ η : E) :
+    ‖𝓕 f ξ - 𝓕 f η‖ ≤ 2 * Real.pi * R * ‖ξ - η‖ * ∫ x, ‖f x‖ := by
+  rw [Real.fourier_eq, Real.fourier_eq, ← integral_sub
+    ((Real.fourierIntegral_convergent_iff ξ).2 hf) ((Real.fourierIntegral_convergent_iff η).2 hf),
+    ← integral_const_mul]
+  refine (norm_integral_le_integral_norm _).trans (integral_mono_of_nonneg
+    (Filter.Eventually.of_forall fun _ => norm_nonneg _) (hf.norm.const_mul _)
+    (Filter.Eventually.of_forall fun x => ?_))
+  simp only [Circle.smul_def, smul_eq_mul, ← sub_mul, norm_mul]
+  by_cases hx : ‖x‖ ≤ R
+  · gcongr
+    refine (norm_fourierChar_sub_le _ _).trans ?_
+    have : |-⟪x, ξ⟫ - -⟪x, η⟫| ≤ R * ‖ξ - η‖ := by
+      rw [show -⟪x, ξ⟫ - -⟪x, η⟫ = ⟪x, η - ξ⟫ by rw [inner_sub_right]; ring, norm_sub_rev]
+      exact (abs_real_inner_le_norm _ _).trans (by gcongr)
+    have := mul_le_mul_of_nonneg_left this (by positivity : (0 : ℝ) ≤ 2 * Real.pi)
+    linarith
+  · rw [hR x (not_le.1 hx)]; simp
+
 end ConcentrationCompactness
