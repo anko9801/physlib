@@ -274,7 +274,8 @@ private lemma l2_split_le (s : ℝ) {F G : EuclideanSpace ℝ (Fin d) → ℂ}
   calc l2 (split s F G)
       ≤ l2 (fun ξ => ∫⁻ η, ‖F η‖ₑ * quot s G (ξ - η)) +
           l2 (fun ξ => ∫⁻ η, quot s F η * ‖G (ξ - η)‖ₑ) :=
-        l2_add_le (ENNReal.measurable_convolution_integrand heF hqG).lintegral_prod_right'.aemeasurable
+        l2_add_le
+          (ENNReal.measurable_convolution_integrand heF hqG).lintegral_prod_right'.aemeasurable
           (ENNReal.measurable_convolution_integrand hqF heG).lintegral_prod_right'.aemeasurable
     _ ≤ l1Const (d := d) s * l2 (fun ξ => ‖G ξ‖ₑ) * l2 (fun ξ => ‖F ξ‖ₑ) +
           l1Const (d := d) s * l2 (fun ξ => ‖F ξ‖ₑ) * l2 (fun ξ => ‖G ξ‖ₑ) :=
@@ -362,7 +363,8 @@ def productLp (σ : Index d) (F G : Profile d) : Profile d := (memLp_product σ 
 /-- **The algebra estimate on profiles.** `‖P(F, G)‖ ≤ C ‖F‖ ‖G‖` with `C = 2 · 2ˢ · c_s`. -/
 lemma norm_productLp_le (σ : Index d) (F G : Profile d) :
     ‖productLp σ F G‖ ≤ σ.const * ‖F‖ * ‖G‖ := by
-  rw [productLp, Lp.norm_toLp, eLpNorm_two_eq_l2 ((stronglyMeasurable_product σ.s (Lp.stronglyMeasurable F)
+  rw [productLp, Lp.norm_toLp, eLpNorm_two_eq_l2
+    ((stronglyMeasurable_product σ.s (Lp.stronglyMeasurable F)
     (Lp.stronglyMeasurable G)).aestronglyMeasurable (μ := volume))]
   refine ENNReal.toReal_le_of_le_ofReal (by positivity [σ.const_nonneg]) ?_
   exact l2_product_le_const σ F G
@@ -373,7 +375,8 @@ lemma one_le_weight {s : ℝ} (hs : 0 ≤ s) (ξ : EuclideanSpace ℝ (Fin d)) :
   Real.one_le_rpow (by linarith [norm_nonneg ξ]) hs
 
 /-- The integrand of the profile product. -/
-private def integrand (s : ℝ) (F G : EuclideanSpace ℝ (Fin d) → ℂ) (ξ η : EuclideanSpace ℝ (Fin d)) :
+private def integrand (s : ℝ) (F G : EuclideanSpace ℝ (Fin d) → ℂ)
+    (ξ η : EuclideanSpace ℝ (Fin d)) :
     ℂ :=
   F η / weight s η * (G (ξ - η) / weight s (ξ - η))
 

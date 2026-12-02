@@ -323,6 +323,7 @@ public import PhyslibAlpha.Mathematics.Fourier.LinearChange
 public import PhyslibAlpha.Mathematics.Fourier.Marginal
 public import PhyslibAlpha.Mathematics.Fourier.Plancherel
 public import PhyslibAlpha.Mathematics.Fourier.SchwartzDecay
+public import PhyslibAlpha.Mathematics.Fourier.SobolevProduct
 public import PhyslibAlpha.Mathematics.Geometry.Simplex
 public import PhyslibAlpha.Mathematics.Geometry.Sphere.Fourier
 public import PhyslibAlpha.Mathematics.Geometry.Sphere.Polar
@@ -338,6 +339,7 @@ public import PhyslibAlpha.Mathematics.LeviCivita.Basic
 public import PhyslibAlpha.Mathematics.LieAlgebraUnit
 public import PhyslibAlpha.Mathematics.LinearCombination
 public import PhyslibAlpha.Mathematics.MeasureTheory.BoundedMeasurable
+public import PhyslibAlpha.Mathematics.MeasureTheory.ConvolutionYoung
 public import PhyslibAlpha.Mathematics.MeasureTheory.Dilation
 public import PhyslibAlpha.Mathematics.MeasureTheory.EuclideanProd
 public import PhyslibAlpha.Mathematics.MeasureTheory.FiberAction
@@ -841,6 +843,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.FockCorrespondence
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.FockSpace
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskii
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskiiScaling
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskiiSobolev
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeProduct
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeUniqueness
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeWellPosedness
