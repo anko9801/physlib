@@ -310,10 +310,10 @@ lemma choi_conditions_of_evolution {L : MatrixMap d d ℂ}
   · refine isClosed_setOfPred_isHermitian.mem_of_tendsto hlim (hev.mono fun t ht => ?_)
     have := ((hpsd t ht).1.sub choi_id_is_PSD.1)
     simpa [IsHermitian, conjTranspose_smul] using congrArg (t⁻¹ • ·) this
-  · refine (isClosed_le continuous_const
-      (continuous_const.dotProduct (continuous_id.matrix_mulVec continuous_const))).mem_of_tendsto hlim
-      (hev.mono fun t ht => ?_)
-    simp only [Set.mem_ofPred_eq, id_eq, smul_mulVec, sub_mulVec, dotProduct_smul,
+  · have hq : Continuous fun M : Matrix (d × d) (d × d) ℂ => star v ⬝ᵥ (M *ᵥ v) :=
+      continuous_const.dotProduct (continuous_id.matrix_mulVec continuous_const)
+    refine (isClosed_le continuous_const hq).mem_of_tendsto hlim (hev.mono fun t ht => ?_)
+    simp only [Set.mem_ofPred_eq, smul_mulVec, sub_mulVec, dotProduct_smul,
       dotProduct_sub, choi_matrix_id, vecMulVec_mulVec, op_smul_eq_smul, smul_eq_mul]
     rw [show star v ⬝ᵥ maxEntangled = star (star maxEntangled ⬝ᵥ v) from star_dotProduct _ _,
       hv, star_zero, zero_mul, sub_zero, ← Complex.coe_smul]
