@@ -439,6 +439,7 @@ public import PhyslibAlpha.Mathematics.Variational.ConcentrationCompactness
 public import PhyslibAlpha.Mathematics.Variational.ConcentrationFunction
 public import PhyslibAlpha.Mathematics.Variational.GammaConvergence
 public import PhyslibAlpha.Mathematics.Variational.Rearrangement
+public import PhyslibAlpha.Mathematics.Variational.SymmetricRearrangement
 public import PhyslibAlpha.Particles.BeyondTheStandardModel.GeorgiGlashow.StandardModelHom
 public import PhyslibAlpha.Particles.BeyondTheStandardModel.TwoHDM.ChargeBalance
 public import PhyslibAlpha.Particles.BeyondTheStandardModel.TwoHDM.EffectivePotential
