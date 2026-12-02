@@ -66,11 +66,6 @@ def totalPotential (n : ℕ) (V : Position →ᵇ ℝ) : Space n →ᵇ ℝ :=
   ∑ i, ∑ j ∈ Finset.Ioi i, (n : ℝ) ^ 2 • V.compContinuous
     ⟨fun x => (n : ℝ) • (coord i x - coord j x), by fun_prop⟩
 
-lemma totalPotential_apply (V : Position →ᵇ ℝ) (x : Space n) :
-    totalPotential n V x = ∑ i, ∑ j ∈ Finset.Ioi i,
-      MicroscopicCollision.scaledPair V n (coord i x - coord j x) := by
-  simp [totalPotential, MicroscopicCollision.scaledPair]
-
 lemma multiplier_mem (V : Position →ᵇ ℝ) :
     MemLp (fun x : Space n => -Complex.I * (totalPotential n V x : ℂ)) ⊤ volume := by
   refine memLp_top_of_bound ?_ ‖totalPotential n V‖ (Filter.Eventually.of_forall fun x => ?_)

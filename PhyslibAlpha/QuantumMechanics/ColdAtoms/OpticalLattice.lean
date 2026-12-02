@@ -58,13 +58,6 @@ lemma potential_periodic (V : ℝ) {k : ℝ} (hk : k ≠ 0) :
   have h : k * (x + Real.pi / k) = k * x + Real.pi := by field_simp
   simp [potential, h, Real.sin_add_pi]
 
-/-- The origin is a global minimum for nonnegative lattice depth. -/
-lemma minimum_at_origin {V : ℝ} (hV : 0 ≤ V) (k x : ℝ) :
-    potential V k 0 ≤ potential V k x := by
-  simp only [potential, mul_zero, Real.sin_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-    zero_pow]
-  positivity
-
 lemma hasDerivAt_potential (V k x : ℝ) :
     HasDerivAt (potential V k) (V * k * Real.sin (2 * (k * x))) x := by
   have hk := (hasDerivAt_id x).const_mul k

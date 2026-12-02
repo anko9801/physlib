@@ -182,10 +182,6 @@ lemma existsUnique_exponent : ∃! s : ℝ, IsExponent s := by
 /-- The universal positive scaling exponent for three equal-mass resonant bosons. -/
 def exponent : ℝ := Classical.choose existsUnique_exponent.exists
 
-/-- The universal exponent satisfies the three-boson matching condition. -/
-lemma exponent_spec : IsExponent exponent :=
-  Classical.choose_spec existsUnique_exponent.exists
-
 /-- The regular three-boson hyperangular mode that vanishes at `α = π/2`. -/
 def angularMode (s α : ℝ) : ℝ := sinh (s * (π / 2 - α))
 
@@ -202,29 +198,6 @@ private lemma deriv_angularMode (s : ℝ) :
   · rfl
   · change -s * cosh (s * (π / 2 - α)) = cosh (s * (π / 2 - α)) * (s * (0 - 1))
     ring
-
-/-- The regular mode satisfies the interior hyperangular equation with negative separation
-eigenvalue `-s²`. -/
-lemma angularMode_equation (s α : ℝ) :
-    deriv (deriv (angularMode s)) α = s ^ 2 * angularMode s α := by
-  rw [deriv_angularMode, angularMode]
-  have harg := ((hasDerivAt_const α (π / 2)).sub (hasDerivAt_id α)).const_mul s
-  have hd := harg.cosh.const_mul (-s)
-  convert hd.deriv using 1
-  · rfl
-  · change s ^ 2 * sinh (s * (π / 2 - α)) =
-      -s * (sinh (s * (π / 2 - α)) * (s * (0 - 1)))
-    ring
-
-/-- For a positive exponent the resonant Bethe–Peierls contact condition on the regular
-mode is equivalent to the matching equation. -/
-lemma angularMode_contact_iff {s : ℝ} (hs : 0 < s) :
-    deriv (angularMode s) 0 + 8 / sqrt 3 * angularMode s (π / 3) = 0 ↔ IsExponent s := by
-  rw [IsExponent, and_iff_right hs, deriv_angularMode]
-  simp only [angularMode, sub_zero]
-  rw [show π / 2 - π / 3 = π / 6 by ring, show s * (π / 2) = π * s / 2 by ring,
-    show s * (π / 6) = π * s / 6 by ring]
-  constructor <;> intro h <;> linarith
 
 /-- Dimensionless hyperradial phase relative to the chosen reference level. -/
 def phase (s κ₀ κ : ℝ) : ℝ := s * log (κ₀ / κ)
@@ -300,19 +273,6 @@ lemma bindingEnergy_succ (prefactor s κ₀ : ℝ) (n : ℕ) :
   rw [← hsq]
   simp only [bindingEnergy, waveNumber, pow_succ _ n]
   ring
-
-/-- A positive reference wave number and prefactor give distinct binding energies. -/
-lemma bindingEnergy_strictAnti {prefactor s κ₀ : ℝ} (hc : 0 < prefactor) (hs : 0 < s)
-    (h₀ : 0 < κ₀) : StrictAnti (bindingEnergy prefactor s κ₀) := by
-  apply strictAnti_nat_of_succ_lt
-  intro n
-  rw [bindingEnergy_succ]
-  have hfactor : exp (-2 * π / s) < 1 := Real.exp_lt_one_iff.mpr
-    (div_neg_of_neg_of_pos (mul_neg_of_neg_of_pos (by norm_num) pi_pos) hs)
-  have hn : 0 < bindingEnergy prefactor s κ₀ n := by
-    unfold bindingEnergy waveNumber momentumRatio
-    positivity
-  exact mul_lt_of_lt_one_left hn hfactor
 
 /-- The Efimov tower has levels arbitrarily close to the dissociation threshold. -/
 lemma tendsto_bindingEnergy (prefactor : ℝ) {s : ℝ} (hs : 0 < s) (κ₀ : ℝ) :

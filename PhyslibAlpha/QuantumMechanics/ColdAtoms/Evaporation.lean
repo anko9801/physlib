@@ -138,14 +138,6 @@ lemma temperature_after_cut_lt (kB : BoltzmannConstant) (s : Finset ι) (w E : �
 total energy in joules, atom number, and the geometric-mean angular trap frequency. -/
 def phaseSpaceDensity (ω N U : ℝ) : ℝ := N * (3 * (ℏ : ℝ) * ω * N / U) ^ 3
 
-/-- Equipartition turns the energy expression into the thermal density `N(ℏω̄/(kBT))³`. -/
-lemma phaseSpaceDensity_eq_thermal (kB : BoltzmannConstant) (ω : ℝ) {N U : ℝ}
-    (hN : 0 < N) (hU : 0 < U) :
-    phaseSpaceDensity ω N U =
-      N * ((ℏ : ℝ) * ω / ((kB : ℝ) * harmonicTemperature kB (U / N))) ^ 3 := by
-  unfold phaseSpaceDensity harmonicTemperature
-  field_simp [hN.ne', hU.ne', kB.val_ne_zero]
-
 /-- Fractions `r` of atoms and `q` of energy retained change the density by `r⁴/q³`. -/
 lemma phaseSpaceDensity_scale (ω N U r q : ℝ) :
     phaseSpaceDensity ω (r * N) (q * U) = (r ^ 4 / q ^ 3) * phaseSpaceDensity ω N U := by

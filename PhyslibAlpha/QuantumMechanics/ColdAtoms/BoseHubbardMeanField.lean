@@ -224,15 +224,6 @@ lemma tipLocation_mem {n : ℕ} (hn : 0 < n) : tipLocation n ∈ Ioo 0 1 := by
   have hb : 0 < sqrt ((n : ℝ) + 1) := by positivity
   exact ⟨div_pos ha (add_pos ha hb), (div_lt_one (add_pos ha hb)).mpr (by linarith)⟩
 
-/-- The chemical potential at the lobe tip satisfies `μ/U = √(n(n+1)) - 1`. -/
-lemma tip_chemicalPotential (n : ℕ) :
-    (n : ℝ) - 1 + tipLocation n = sqrt ((n : ℝ) * (n + 1)) - 1 := by
-  have ha := sq_sqrt (Nat.cast_nonneg n : 0 ≤ (n : ℝ))
-  have hb := sq_sqrt (by positivity : 0 ≤ (n : ℝ) + 1)
-  rw [tipLocation, sqrt_mul (Nat.cast_nonneg n)]
-  field_simp
-  linear_combination -sqrt ((n : ℝ) + 1) * ha - sqrt n * hb
-
 private lemma tipHeight_eq_inv (n : ℕ) :
     tipHeight n = 1 / (sqrt n + sqrt ((n : ℝ) + 1)) ^ 2 := by
   have ha := sq_sqrt (Nat.cast_nonneg n : 0 ≤ (n : ℝ))

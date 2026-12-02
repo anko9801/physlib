@@ -76,14 +76,6 @@ lemma second_difference (hX : MemLp X 2 μ) (hV : MemLp V 2 μ) (t h : ℝ) :
 ## B. Thermometry
 -/
 
-/-- For a decorrelated thermal cloud, ballistic broadening yields the usual time-of-flight law. -/
-lemma thermal_widthSq (hX : MemLp X 2 μ) (hV : MemLp V 2 μ) (hcov : covariance X V μ = 0)
-    (kB : BoltzmannConstant) {m T : ℝ} (hm : 0 < m)
-    (heq : m * variance V μ = kB.val * T) (t : ℝ) :
-    widthSq μ X V t = variance X μ + (kB.val * T / m) * t ^ 2 := by
-  rw [widthSq_eq hX hV, hcov, mul_zero, add_zero, ← heq]
-  field_simp
-
 /-- Three equally spaced squared widths determine the thermal temperature when the velocity
 variance obeys equipartition in the observed direction. -/
 lemma temperature_of_three_widths (hX : MemLp X 2 μ) (hV : MemLp V 2 μ) (kB : BoltzmannConstant)

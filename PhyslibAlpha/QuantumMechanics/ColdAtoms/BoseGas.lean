@@ -120,14 +120,6 @@ lemma boseFunction_one_pos {s : ℝ} (hs : 1 < s) : 0 < boseFunction s 1 := by
   simpa using strictMonoOn_boseFunction hs (left_mem_Icc.mpr zero_le_one)
     (right_mem_Icc.mpr zero_le_one) zero_lt_one
 
-/-- At saturation, the coefficient is the value of the Riemann zeta function at `s`. -/
-lemma boseFunction_one_eq_riemannZeta {s : ℝ} (hs : 1 < s) :
-    (boseFunction s 1 : ℂ) = riemannZeta (s : ℂ) := by
-  rw [boseFunction, Complex.ofReal_tsum, zeta_eq_tsum_one_div_nat_add_one_cpow (by simpa)]
-  apply tsum_congr
-  intro n
-  simp [boseTerm, Complex.ofReal_cpow (by positivity : 0 ≤ (n : ℝ) + 1)]
-
 /-- Every normalized excited population up to capacity is attained at exactly one fugacity. -/
 lemma existsUnique_fugacity {s y : ℝ} (hs : 1 < s) (hy : y ∈ Icc 0 (boseFunction s 1)) :
     ∃! z, z ∈ Icc 0 1 ∧ boseFunction s z = y := by
@@ -195,22 +187,6 @@ lemma integral_boseOccupation {s z : ℝ} (hs : 1 < s) (hz : z ∈ Icc 0 1) :
       simp_rw [hnorm]
       exact (summable_boseTerm hs hz).mul_left _
     _ = _ := by simp_rw [integral_spectralTerm hs0, tsum_mul_left, boseFunction]
-
-/-- Rescaling energy by a positive thermal energy `θ` gives the full temperature power. -/
-lemma integral_boseOccupation_scaled {s z θ : ℝ} (hs : 1 < s) (hz : z ∈ Icc 0 1) (hθ : 0 < θ) :
-    ∫ E in Ioi 0, E ^ (s - 1) * (z / (exp (E / θ) - z)) =
-      θ ^ s * (Gamma s * boseFunction s z) := by
-  calc
-    _ = θ * ∫ t in Ioi 0, (t * θ) ^ (s - 1) * (z / (exp ((t * θ) / θ) - z)) := by
-      simpa only [zero_mul, smul_eq_mul] using
-        (integral_comp_mul_right_Ioi' (fun E => E ^ (s - 1) * (z / (exp (E / θ) - z))) 0 hθ).symm
-    _ = θ * (θ ^ (s - 1) * ∫ t in Ioi 0, t ^ (s - 1) * (z / (exp t - z))) := by
-      congr 1
-      rw [← integral_const_mul]
-      refine setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
-      rw [mul_rpow ht.le hθ.le, mul_div_cancel_right₀ _ hθ.ne']
-      ring
-    _ = _ := by rw [integral_boseOccupation hs hz, rpow_sub_one hθ.ne']; field_simp
 
 /-! ## C. The critical temperature -/
 

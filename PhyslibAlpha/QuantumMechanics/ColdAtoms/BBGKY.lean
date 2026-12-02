@@ -144,22 +144,6 @@ lemma traceRight_commutator {r : ℕ} (H : Matrix α α ℂ)
 def SpectatorsSymmetric {r : ℕ} (ρ : Matrix (α × (Fin r → β)) (α × (Fin r → β)) ℂ) : Prop :=
   ∀ (σ : Equiv.Perm (Fin r)) x y z w, ρ (x, z ∘ σ) (y, w ∘ σ) = ρ (x, z) (y, w)
 
-/-- Diagonal in the spectator index of the next marginal, tracing out every other spectator. -/
-def spectatorDiagonal {r : ℕ} (ρ : Matrix (α × (Fin r → β)) (α × (Fin r → β)) ℂ)
-    (j : Fin r) (x y : α) (b : β) : ℂ :=
-  ∑ z : Fin r → β, if z j = b then ρ (x, z) (y, z) else 0
-
-omit [Fintype α] [DecidableEq α] in
-/-- Diagonal interactions only need the diagonal in the new index of the next marginal. -/
-lemma collisionAt_eq_sum_diagonal {r : ℕ} (V : α → β → ℂ)
-    (ρ : Matrix (α × (Fin r → β)) (α × (Fin r → β)) ℂ) (j : Fin r) (x y : α) :
-    collisionAt V ρ j x y = ∑ b, (V x b - V y b) * spectatorDiagonal ρ j x y b := by
-  simp only [collisionAt, spectatorDiagonal, Matrix.of_apply, Finset.mul_sum, mul_ite, mul_zero]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro z _
-  simp
-
 omit [Fintype α] [DecidableEq α] [DecidableEq β] in
 private lemma collisionAt_eq {r : ℕ} (V : α → β → ℂ)
     {ρ : Matrix (α × (Fin r → β)) (α × (Fin r → β)) ℂ} (hρ : SpectatorsSymmetric ρ)

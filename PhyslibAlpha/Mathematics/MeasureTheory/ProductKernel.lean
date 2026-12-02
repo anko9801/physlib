@@ -132,7 +132,4 @@ lemma productKernel_inner (f u : Lp ℂ 2 μ) (g v : Lp ℂ 2 ν) :
     inner ℂ (productKernel μ ν f g) (productKernel μ ν u v) = inner ℂ f u * inner ℂ v g :=
   inner_kernel f u g v
 
-lemma norm_productKernel (f : Lp ℂ 2 μ) (g : Lp ℂ 2 ν) :
-    ‖productKernel μ ν f g‖ = ‖f‖ * ‖g‖ := norm_kernel f g
-
 end MeasureTheory.L2

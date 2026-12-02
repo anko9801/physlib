@@ -294,22 +294,6 @@ lemma newton_far_field {f : Position → ℝ} (hf : Integrable f) {R : ℝ} (hR 
   rw [he, ← integral_const_mul]
   exact abs_integral_le_integral_abs.trans (integral_mono hi.abs (hf.abs.const_mul c) hb)
 
-/-- The overlap determining the threshold slope is exactly the coefficient of the
-inverse-distance tail of the associated zero-energy wave. -/
-lemma tendsto_newton_coefficient {v g : Position → ℝ} (hv : MemLp v 2 volume)
-    (hg : MemLp g 2 volume) {R : ℝ} (hR : 0 ≤ R) (hs : ∀ y, v y ≠ 0 → ‖y‖ ≤ R)
-    {ι : Type*} {l : Filter ι} {x : ι → Position} (hx : Tendsto (fun i => ‖x i‖) l atTop) :
-    Tendsto (fun i => ‖x i‖ * newtonPotential (fun y => v y * g y) (x i)) l
-      (𝓝 (∫ y, v y * g y)) := by
-  apply tendsto_iff_norm_sub_tendsto_zero.mpr
-  refine squeeze_zero' (.of_forall fun _ => norm_nonneg _) ?_ ?_
-    (g := fun i => (2 * R / ‖x i‖) * ∫ y, |v y * g y|)
-  · filter_upwards [hx.eventually_gt_atTop (2 * R)] with i hi
-    exact newton_far_field (hv.integrable_mul hg) hR
-      (fun y hy => hs y (mul_ne_zero_iff.mp hy).1) hi
-  · simpa only [Function.comp_apply, div_eq_mul_inv, mul_zero, zero_mul] using
-      ((tendsto_inv_atTop_zero.comp hx).const_mul (2 * R)).mul_const (∫ y, |v y * g y|)
-
 private lemma exterior_power {D s : ℝ} (hD : 0 < D) :
     IntegrableOn (fun x : Position => ‖x‖ ^ s) {x | D < ‖x‖} ↔ s < -3 := by
   let f := (Ioi D).indicator (fun r : ℝ => r ^ s)

@@ -141,22 +141,6 @@ def sectorForm (U μ t : ℝ) (N : ℕ) (c : ℕ → ℝ) : ℝ :=
   (∑ k ∈ Finset.range (N + 1), c k ^ 2 * (energy U μ k + energy U μ (N - k))) -
     t * (2 * hoppingOverlap N c)
 
-/-- In the two-atom sector the general quadratic form recovers the matrix Hamiltonian,
-including the grand-canonical chemical shift. Reflection exchanges the two outer Fock states. -/
-lemma sectorForm_two (U μ t : ℝ) (c : ℕ → ℝ) :
-    sectorForm U μ t 2 c = dotProduct (fun i : Fin 3 => c i)
-      ((hamiltonian U t).mulVec (fun i : Fin 3 => c i)) - 2 * μ * sectorNormSq 2 c := by
-  norm_num [sectorForm, sectorNormSq, hoppingOverlap, energy, hamiltonian, Matrix.mulVec,
-    dotProduct, Finset.sum_range_succ, Fin.sum_univ_three]
-  ring
-
-/-- The `|1,1⟩` trial vector is normalized and has grand energy `-2μ` for every hopping. -/
-lemma balanced_trial (U μ t : ℝ) :
-    sectorNormSq 2 (fun k => if k = 1 then 1 else 0) = 1 ∧
-    sectorForm U μ t 2 (fun k => if k = 1 then 1 else 0) = -2 * μ := by
-  constructor <;> norm_num [sectorNormSq, sectorForm, hoppingOverlap, energy, Finset.sum_range_succ]
-  ring
-
 /-- Hopping lowers a fixed-`N` normalized energy by at most `N t`. -/
 lemma twice_hoppingOverlap_le (N : ℕ) (c : ℕ → ℝ) :
     2 * hoppingOverlap N c ≤ N * sectorNormSq N c := by
@@ -246,14 +230,5 @@ lemma two_particle_plateau {U μ t : ℝ} (ht : 0 ≤ t) (hμ : t < μ) (hP : μ
     apply lt_of_lt_of_le _ (combined hdiag)
     have hp : 0 < (U - μ - 3 * t) * ((N : ℝ) - 2) := mul_pos (by linarith) (by linarith)
     nlinarith [mul_nonneg ht (sub_nonneg.mpr hNR)]
-
-/-- The sufficient plateau interval has positive width exactly when `4t < U`. -/
-lemma exists_plateau_chemicalPotential_iff (U t : ℝ) :
-    (∃ μ : ℝ, t < μ ∧ μ < U - 3 * t) ↔ 4 * t < U := by
-  constructor
-  · rintro ⟨μ, h₁, h₂⟩
-    linarith
-  · intro h
-    exact ⟨(U - 2 * t) / 2, by linarith, by linarith⟩
 
 end ColdAtoms.BoseHubbard.Dimer

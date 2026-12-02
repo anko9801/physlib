@@ -100,9 +100,6 @@ lemma force_mul_velocity_neg {x u : ℝ} (hx : x < 0) (hu : u ≠ 0) : force x u
 /-- Linear friction coefficient in units of `ℏk²s`, with force convention `F = -αv`. -/
 def friction (x : ℝ) : ℝ := -(4 * x) / (1 + x ^ 2) ^ 2
 
-lemma friction_pos {x : ℝ} (hx : x < 0) : 0 < friction x := by
-  exact div_pos (by linarith) (by positivity)
-
 /-- The slope of the single-beam Lorentzian. -/
 lemma hasDerivAt_lineProfile (x : ℝ) :
     HasDerivAt lineProfile (-(2 * x) / (1 + x ^ 2) ^ 2) x := by
@@ -124,14 +121,6 @@ private lemma friction_gap_factor (r x : ℝ) (hr : r ^ 2 = 3) :
     9 * r * (1 + x ^ 2) ^ 2 + 48 * x =
       r * (1 + r * x) ^ 2 * ((1 - r * x) ^ 2 + 8) := by
   linear_combination -(16 * x + 6 * r * x ^ 2 + r * (3 + r ^ 2) * x ^ 4) * hr
-
-/-- The damping coefficient at fixed intensity has a sharp upper bound. -/
-lemma friction_le_max (x : ℝ) : friction x ≤ 3 * Real.sqrt 3 / 4 := by
-  rw [friction, div_le_iff₀ (by positivity)]
-  have h := friction_gap_factor (Real.sqrt 3) x (Real.sq_sqrt (by norm_num))
-  have hpos : 0 ≤ Real.sqrt 3 * (1 + Real.sqrt 3 * x) ^ 2 *
-      ((1 - Real.sqrt 3 * x) ^ 2 + 8) := by positivity
-  nlinarith only [h, hpos]
 
 /-- Maximum damping is attained at `δ = -Γ/(2√3)` for fixed low intensity. -/
 lemma friction_eq_max_iff (x : ℝ) :
@@ -161,21 +150,11 @@ lemma friction_eq_max_iff (x : ℝ) :
 of `ℏ²k²Γs`, the momentum diffusion coefficient at rest equals `lineProfile x`. -/
 def temperature (x : ℝ) : ℝ := lineProfile x / friction x
 
-/-- The normalized Einstein relation has a unique equilibrium for red detuning. -/
-lemma equilibrium_iff {x t : ℝ} (hx : x < 0) :
-    t * friction x = lineProfile x ↔ t = temperature x := by
-  exact (eq_div_iff (friction_pos hx).ne').symm
-
 /-- Temperature as a function of the signed detuning. -/
 lemma temperature_eq {x : ℝ} (hx : x < 0) : temperature x = (1 + x ^ 2) / (-(4 * x)) := by
   unfold temperature lineProfile friction
   have hden : 1 + x ^ 2 ≠ 0 := by positivity
   field_simp [hden, hx.ne]
-
-/-- The normalized Doppler temperature is bounded below by one half. -/
-lemma half_le_temperature {x : ℝ} (hx : x < 0) : 1 / 2 ≤ temperature x := by
-  rw [temperature_eq hx, le_div_iff₀ (by linarith)]
-  nlinarith [sq_nonneg (x + 1)]
 
 /-- The minimum occurs precisely one half-linewidth below resonance. -/
 lemma temperature_eq_half_iff {x : ℝ} (hx : x < 0) : temperature x = 1 / 2 ↔ x = -1 := by
@@ -192,14 +171,6 @@ lemma temperature_eq_half_iff {x : ℝ} (hx : x < 0) : temperature x = 1 / 2 ↔
 Use `kB` in joules per temperature unit and Physlib's `ℏ` in joule-seconds. -/
 def dopplerTemperature (kB : BoltzmannConstant) (Γ δ : ℝ) : ℝ :=
   (ℏ : ℝ) * Γ / (kB : ℝ) * temperature (2 * δ / Γ)
-
-/-- With a positive linewidth and red detuning, the Doppler lower bound is `ℏΓ/(2kB)`. -/
-lemma le_dopplerTemperature (kB : BoltzmannConstant) {Γ δ : ℝ} (hΓ : 0 < Γ) (hδ : δ < 0) :
-    (ℏ : ℝ) * Γ / (2 * (kB : ℝ)) ≤ dopplerTemperature kB Γ δ := by
-  have hx : 2 * δ / Γ < 0 := div_neg_of_neg_of_pos (by linarith) hΓ
-  calc (ℏ : ℝ) * Γ / (2 * (kB : ℝ)) = (ℏ : ℝ) * Γ / (kB : ℝ) * (1 / 2) := by ring
-    _ ≤ dopplerTemperature kB Γ δ :=
-      mul_le_mul_of_nonneg_left (half_le_temperature hx) (div_pos (mul_pos ℏ_pos hΓ) kB.val_pos).le
 
 /-- At fixed linewidth, exactly the detuning `δ = -Γ/2` realizes the Doppler limit. -/
 lemma dopplerTemperature_eq_limit_iff (kB : BoltzmannConstant) {Γ δ : ℝ}

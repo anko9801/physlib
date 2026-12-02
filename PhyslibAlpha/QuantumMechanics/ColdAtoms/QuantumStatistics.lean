@@ -62,9 +62,6 @@ private lemma norm_boltzmannFactor_lt_one {x : ℝ} (hx : 0 < x) : ‖exp (-x)�
   rw [norm_of_nonneg (exp_pos _).le, exp_lt_one_iff]
   exact neg_lt_zero.mpr hx
 
-lemma boseProbability_nonneg {x : ℝ} (hx : 0 < x) (n : ℕ) : 0 ≤ boseProbability x n := by
-  exact mul_nonneg (sub_nonneg.mpr (exp_le_one_iff.mpr (neg_nonpos.mpr hx.le))) (by positivity)
-
 /-- The full occupation-number distribution has total probability one. -/
 lemma hasSum_boseProbability {x : ℝ} (hx : 0 < x) : HasSum (boseProbability x) 1 := by
   have h := hasSum_geometric_of_norm_lt_one (norm_boltzmannFactor_lt_one hx)
@@ -112,13 +109,6 @@ lemma twoState_probability_eq_fermiOccupation (kB : BoltzmannConstant) {T : Temp
     mul_zero, exp_zero, neg_mul, exp_neg, fermiOccupation]
   have hp := exp_pos ((T.β kB : ℝ) * (ε - μ))
   field_simp
-
-/-- Finite reduced energy gives an occupation strictly between zero and one. -/
-lemma fermiOccupation_mem_Ioo (x : ℝ) : fermiOccupation x ∈ Set.Ioo 0 1 := by
-  have hp := exp_pos x
-  constructor
-  · exact inv_pos.mpr (by linarith)
-  · exact inv_lt_one_of_one_lt₀ (by linarith)
 
 /-- Interchanging particle and hole energies complements the Fermi probability. -/
 lemma fermiOccupation_neg (x : ℝ) : fermiOccupation (-x) = 1 - fermiOccupation x := by

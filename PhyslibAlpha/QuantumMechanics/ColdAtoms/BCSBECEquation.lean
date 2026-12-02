@@ -665,24 +665,6 @@ lemma fixedCoupling_bijective {n : ℝ} (hn : 0 < n) : Function.Bijective (fixed
     (show g ∈ Icc (fixedCoupling n b) (fixedCoupling n a) from ⟨hb.le, ha.le⟩)
   exact ⟨η, hη⟩
 
-/-- The fixed-density inverse scattering length diverges to `+∞` on the molecular side. -/
-lemma fixedCoupling_tendsto_atBot {n : ℝ} (hn : 0 < n) :
-    Filter.Tendsto (fixedCoupling n) Filter.atBot Filter.atTop := by
-  apply Filter.tendsto_atTop.mpr
-  intro g
-  obtain ⟨a, ha⟩ := exists_coupling_gt hn g
-  filter_upwards [Filter.eventually_le_atBot a] with η hη
-  exact ha.le.trans ((fixedCoupling_strictAnti hn).antitone hη)
-
-/-- The fixed-density inverse scattering length diverges to `-∞` on the BCS side. -/
-lemma fixedCoupling_tendsto_atTop {n : ℝ} (hn : 0 < n) :
-    Filter.Tendsto (fixedCoupling n) Filter.atTop Filter.atBot := by
-  apply Filter.tendsto_atBot.mpr
-  intro g
-  obtain ⟨a, ha⟩ := exists_coupling_lt hn g
-  filter_upwards [Filter.eventually_ge_atTop a] with η hη
-  exact ((fixedCoupling_strictAnti hn).antitone hη).trans ha.le
-
 /-- For every positive density and every real coupling, the continuum mean-field
 number and gap equations have exactly one paired solution `(μ, Δ)`. -/
 lemma existsUnique_paired {n : ℝ} (hn : 0 < n) (g : ℝ) :
@@ -702,21 +684,5 @@ of the ratio `μ/Δ`. Its inverse is the continuous ratio as a function of coupl
 def ratioToCoupling {n : ℝ} (hn : 0 < n) : ℝ ≃ₜ ℝᵒᵈ :=
   (OrderIso.ofBijective (β := ℝᵒᵈ) (fixedCoupling n) (fixedCoupling_bijective hn)
     (fun _ _ => (fixedCoupling_strictAnti hn).le_iff_ge)).toHomeomorph
-
-/-- The chemical potential and positive gap vary continuously along the unique
-paired crossover curve at fixed density. -/
-lemma exists_continuous_paired {n : ℝ} (hn : 0 < n) :
-    ∃ f : ℝ → ℝ × ℝ, Continuous f ∧
-      ∀ g, 0 < (f g).2 ∧ particleIntegral (f g).1 (f g).2 = n ∧
-        pairingIntegral (f g).1 (f g).2 = g := by
-  let η : ℝ → ℝ := (ratioToCoupling hn).symm
-  have hη : Continuous η := (ratioToCoupling hn).symm.continuous
-  have hgap : Continuous (fun g => fixedGap n (η g)) := (fixedGap_continuous n).comp hη
-  refine ⟨fun g => (η g * fixedGap n (η g), fixedGap n (η g)), (hη.mul hgap).prodMk hgap, ?_⟩
-  intro g
-  have hpos := fixedGap_pos hn (η g)
-  refine ⟨hpos, (particleIntegral_eq_iff_gap hn hpos (η g)).2 rfl, ?_⟩
-  rw [pairingIntegral_rescale _ hpos]
-  exact (ratioToCoupling hn).apply_symm_apply g
 
 end ColdAtoms.BCSBEC
