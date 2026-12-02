@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+public import PhyslibAlpha.Mathematics.Analysis.IsometricEvolution
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -23,10 +24,13 @@ convergence applies in the square norm to each fixed wave function.
 ## ii. Key results
 
 - `MeasureTheory.L2.continuous_phaseMul` proves continuity of all orbits.
+- `MeasureTheory.L2.phaseGroup` packages the phase evolution, read through any unitary
+  representation, as an isometric group.
 
 ## iii. Table of contents
 
 - A. Phase multiplication and strong continuity
+- B. Phase evolution in another representation
 
 ## iv. References
 
@@ -144,5 +148,32 @@ lemma continuous_phaseMul (hω : Measurable ω) (v : Lp E 2 μ) :
       simpa [f] using hc.tendsto t
   have hS := Real.continuous_sqrt.continuousAt.tendsto.comp hD
   simpa only [Function.comp_def, ← he, Real.sqrt_sq dist_nonneg, Real.sqrt_zero] using hS
+
+/-! ## B. Phase evolution in another representation -/
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+
+/-- Phase multiplication transported along a unitary identification `e` of `F` with `L²`,
+for example the free Schrödinger group read through the Fourier transform. -/
+@[expose] def conjPhaseMul (e : F ≃ₗᵢ[ℂ] Lp E 2 μ) (hω : Measurable ω) (t : ℝ) : F →L[ℂ] F :=
+  e.symm.toContinuousLinearEquiv.toContinuousLinearMap ∘L phaseMul μ hω t ∘L
+    e.toContinuousLinearEquiv.toContinuousLinearMap
+
+@[simp] lemma conjPhaseMul_apply (e : F ≃ₗᵢ[ℂ] Lp E 2 μ) (hω : Measurable ω) (t : ℝ) (v : F) :
+    conjPhaseMul e hω t v = e.symm (phaseMul μ hω t (e v)) := rfl
+
+/-- The transported phase evolution is a jointly continuous isometric group. -/
+@[expose] def phaseGroup (e : F ≃ₗᵢ[ℂ] Lp E 2 μ) (hω : Measurable ω) : IsometricGroup F where
+  free t := (conjPhaseMul e hω t).restrictScalars ℝ
+  free_norm t v := by simp [norm_phaseMul_apply]
+  free_zero v := by simp
+  free_add s t v := by simp [phaseMul_add]
+  free_joint := continuous_prod_of_continuous_lipschitzWith' _ 1
+    (fun t => (AddMonoidHomClass.isometry_of_norm ((conjPhaseMul e hω t).restrictScalars ℝ)
+      (fun v => by simp [norm_phaseMul_apply])).lipschitzWith)
+    (fun v => e.symm.continuous.comp (continuous_phaseMul hω (e v)))
+
+@[simp] lemma phaseGroup_free (e : F ≃ₗᵢ[ℂ] Lp E 2 μ) (hω : Measurable ω) (t : ℝ) (v : F) :
+    (phaseGroup e hω).free t v = conjPhaseMul e hω t v := rfl
 
 end MeasureTheory.L2
