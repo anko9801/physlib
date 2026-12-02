@@ -5,6 +5,7 @@ Authors: Adam Bornemann
 -/
 module
 
+public import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 public import Mathlib.Analysis.Fourier.LpSpace
 public import Physlib.QuantumMechanics.HilbertSpaces.SpaceD.SchwartzSubmodule
 /-!
@@ -27,11 +28,15 @@ equivalence of `Lp ℂ 2 volume`, hence of `SpaceDHilbertSpace d`, onto itself; 
 - `schwartzIncl_fourierInv_eq` : the inverse acts by the inverse Schwartz Fourier transform.
 - `fourierUnitary_map_schwartzSubmodule` : `fourierUnitary d` maps the Schwartz submodule onto
   itself.
+- `fourierInv_ae_eq_of_integrable` : for integrable `g ∈ L²`, the L² inverse Fourier transform is
+  the inverse Fourier integral almost everywhere.
+- `ae_norm_le_integral_norm_fourier` : `‖ψ‖_∞ ≤ ∫ ‖𝓕 ψ‖`.
 
 ## iii. Table of contents
 
 - A. The Fourier unitary
 - B. Action on the Schwartz submodule
+- C. Integrable Fourier transforms
 
 ## iv. References
 
@@ -91,6 +96,46 @@ lemma fourierUnitary_map_schwartzSubmodule :
     exact ⟨𝓕 f, (schwartzIncl_fourier_eq f).symm⟩
   · rintro x ⟨g, rfl⟩
     exact ⟨𝓕⁻ (schwartzIncl volume g), ⟨𝓕⁻ g, (schwartzIncl_fourierInv_eq g).symm⟩, by simp⟩
+
+/-! ## C. Integrable Fourier transforms -/
+
+/-- The inverse Fourier transform satisfies `∫ 𝓕⁻ φ • g = ∫ φ • 𝓕⁻ g` for a Schwartz `φ` and an
+integrable `g`. -/
+lemma integral_fourierInv_smul_eq_of_integrable (φ : 𝓢(Space d, ℂ)) {g : Space d → ℂ}
+    (hg : Integrable g) : ∫ k, 𝓕⁻ (φ : Space d → ℂ) k • g k = ∫ x, φ x • 𝓕⁻ g x := by
+  have h := VectorFourier.integral_fourierIntegral_smul_eq_flip (L := -innerₗ (Space d))
+    (μ := volume) (ν := volume) Real.continuous_fourierChar continuous_inner.neg
+    (φ.integrable (μ := volume)) hg
+  convert h using 3 with x
+  simp [VectorFourier.fourierIntegral, Real.fourierInv_eq, real_inner_comm]
+
+/-- If `g ∈ L²` is integrable, its L² inverse Fourier transform agrees almost everywhere with the
+inverse Fourier integral of `g`. -/
+lemma fourierInv_ae_eq_of_integrable (g : SpaceDHilbertSpace d)
+    (hg : Integrable (g : Space d → ℂ)) :
+    ((𝓕⁻ g : SpaceDHilbertSpace d) : Space d → ℂ) =ᵐ[volume] 𝓕⁻ (g : Space d → ℂ) := by
+  refine ae_eq_of_integral_contDiff_smul_eq ((Lp.memLp _).locallyIntegrable (by norm_num))
+    (VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+      continuous_inner.neg hg).locallyIntegrable fun φ hφ hsupp => ?_
+  have h₂ : HasCompactSupport (Complex.ofRealCLM ∘ φ) := hsupp.comp_left rfl
+  set ψ : 𝓢(Space d, ℂ) := h₂.toSchwartzMap (Complex.ofRealCLM.contDiff.comp hφ)
+  have key : ∫ x, ψ x • (𝓕⁻ g : SpaceDHilbertSpace d) x = ∫ x, ψ x • 𝓕⁻ (g : Space d → ℂ) x := by
+    rw [← Lp.toTemperedDistribution_apply, ← Lp.fourierInv_toTemperedDistribution_eq,
+      TemperedDistribution.fourierInv_apply, Lp.toTemperedDistribution_apply]
+    simp_rw [SchwartzMap.fourierInv_coe]
+    exact integral_fourierInv_smul_eq_of_integrable ψ hg
+  simpa [ψ, Complex.real_smul] using key
+
+/-- A state with integrable Fourier transform is essentially bounded by `∫ ‖𝓕 ψ‖`. -/
+lemma ae_norm_le_integral_norm_fourier (ψ : SpaceDHilbertSpace d)
+    (h : Integrable ((𝓕 ψ : SpaceDHilbertSpace d) : Space d → ℂ)) :
+    ∀ᵐ x, ‖ψ x‖ ≤ ∫ k, ‖(𝓕 ψ : SpaceDHilbertSpace d) k‖ := by
+  have hψ : (𝓕⁻ (𝓕 ψ) : SpaceDHilbertSpace d) = ψ := FourierPair.fourierInv_fourier_eq ψ
+  filter_upwards [fourierInv_ae_eq_of_integrable (𝓕 ψ) h] with x hx
+  calc ‖ψ x‖ = ‖(𝓕⁻ (𝓕 ψ) : SpaceDHilbertSpace d) x‖ := by rw [hψ]
+    _ = ‖𝓕 ((𝓕 ψ : SpaceDHilbertSpace d) : Space d → ℂ) (-x)‖ := by
+      rw [hx, Real.fourierInv_eq_fourier_neg]
+    _ ≤ _ := Real.norm_fourier_le_integral_norm _ _
 
 end SpaceDHilbertSpace
 end QuantumMechanics

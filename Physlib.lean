@@ -475,6 +475,7 @@ public import Physlib.QuantumMechanics.Operators.OneDimension.Unbounded
 public import Physlib.QuantumMechanics.Operators.SelfAdjoint
 public import Physlib.QuantumMechanics.Operators.SpaceD.AngularMomentum
 public import Physlib.QuantumMechanics.Operators.SpaceD.AngularMomentum.DimThree
+public import Physlib.QuantumMechanics.Operators.SpaceD.Laplacian
 public import Physlib.QuantumMechanics.Operators.SpaceD.Momentum
 public import Physlib.QuantumMechanics.Operators.SpaceD.Multiplication
 public import Physlib.QuantumMechanics.Operators.SpaceD.Position
