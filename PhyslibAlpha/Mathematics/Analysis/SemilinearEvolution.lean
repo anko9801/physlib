@@ -38,6 +38,7 @@ orthogonal to its argument conserves the norm (the particle number), which is su
 - `SemilinearEvolution.exists_unique_forward_of_bound` : an a priori bound gives a global
   solution.
 - `SemilinearEvolution.IsMildOn.norm_eq_of_skew` : conservation of the norm.
+- `SemilinearEvolution.IsMildOn.energy_eq` : conservation of a Hamiltonian functional.
 - `SemilinearEvolution.exists_unique_forward_of_skew` : global well-posedness under norm
   conservation.
 
@@ -48,6 +49,7 @@ orthogonal to its argument conserves the norm (the particle number), which is su
 - C. Continuous dependence on the initial value
 - D. Extension under an a priori bound
 - E. Conservation of the norm and global well-posedness
+- F. Conservation of a Hamiltonian
 
 ## iv. References
 
@@ -513,5 +515,87 @@ lemma IsMildOn.dist_le_of_skew {q : SemilinearEvolution G}
     exact le_trans (by simp) (NNReal.coe_le_coe.2 (le_max_right _ _))
 
 end Hilbert
+
+/-! ## F. Conservation of a Hamiltonian -/
+
+section Hamiltonian
+
+variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+
+omit [CompleteSpace E] in
+/-- Uniformly bounded operators converging strongly, applied to converging vectors, converge. -/
+lemma tendsto_apply_of_norm_le' {ι : Type*} {l : Filter ι} {U : ι → E →L[ℝ] Y}
+    {U₀ : E →L[ℝ] Y} {z : ι → E} {z₀ : E} {C : ℝ} (hU : ∀ i, ‖U i‖ ≤ C)
+    (hUz : Tendsto (fun i => U i z₀) l (𝓝 (U₀ z₀))) (hz : Tendsto z l (𝓝 z₀)) :
+    Tendsto (fun i => U i (z i)) l (𝓝 (U₀ z₀)) := by
+  have hC : Tendsto (fun i => C * ‖z i - z₀‖) l (𝓝 0) := by
+    simpa using (tendsto_iff_norm_sub_tendsto_zero.mp hz).const_mul C
+  have h : Tendsto (fun i => U i (z i - z₀)) l (𝓝 0) :=
+    squeeze_zero_norm (fun i => (U i).le_of_opNorm_le (hU i) _) hC
+  simpa using h.add hUz
+
+omit [CompleteSpace E] in
+/-- **Product rule** for a uniformly bounded, strongly continuous family of operators applied
+to a differentiable curve. -/
+lemma hasDerivAt_apply_of_norm_le' {U : ℝ → E →L[ℝ] Y} {y : ℝ → E} {y' : E} {d : Y} {s C : ℝ}
+    (hU : ∀ r, ‖U r‖ ≤ C) (hUc : ∀ v, Continuous fun r => U r v) (hy : HasDerivAt y y' s)
+    (hd : HasDerivAt (fun r => U r (y s)) d s) :
+    HasDerivAt (fun r => U r (y r)) (U s y' + d) s := by
+  rw [hasDerivAt_iff_tendsto_slope_zero] at hy hd ⊢
+  have hs : Tendsto (fun t : ℝ => s + t) (𝓝[≠] 0) (𝓝 s) := by
+    have h : Tendsto (fun t : ℝ => s + t) (𝓝 0) (𝓝 (s + 0)) := tendsto_const_nhds.add tendsto_id
+    simpa using h.mono_left nhdsWithin_le_nhds
+  have h1 := tendsto_apply_of_norm_le' (fun t => hU (s + t)) ((hUc y').tendsto s |>.comp hs) hy
+  refine (h1.add hd).congr fun t => ?_
+  simp only [map_sub, smul_sub, ContinuousLinearMap.map_smul_of_tower]
+  abel
+
+/-- **Conservation of a Hamiltonian.** Let `J` embed the state space into a weaker space `Y`
+where the free flow is differentiable, `d/dt J U(t) x = B U(t) x`, and let `𝓔` be differentiable
+on `Y`. If the Hamiltonian identity `D𝓔(J x)(B x + J N(x)) = 0` holds, then `𝓔(J u(t))` is
+conserved along every mild solution. -/
+lemma IsMildOn.energy_eq {p : SemilinearEvolution E} {a : E} {T : ℝ} {u : ℝ → E}
+    (hu : p.IsMildOn a (Icc 0 T) u) (J B : E →L[ℝ] Y)
+    (hJB : ∀ t x, HasDerivAt (fun r => J (p.free r x)) (B (p.free t x)) t)
+    (𝓔 : Y → ℝ) (D : Y → Y →L[ℝ] ℝ) (hD : ∀ y, HasFDerivAt 𝓔 (D y) y)
+    (hham : ∀ x, D (J x) (B x + J (p.nonlinearity x)) = 0) {t : ℝ} (ht : t ∈ Icc 0 T) :
+    𝓔 (J (u t)) = 𝓔 (J a) := by
+  let v := fun r => p.free (-r) (u r)
+  have hz : (0 : ℝ) ∈ Icc 0 t := ⟨le_rfl, ht.1⟩
+  have hv : PicardOn p a (Icc 0 t) v :=
+    (picard_of_mild uIcc_subset_Icc_zero hu).mono (Icc_subset_Icc_right ht.2)
+  have hinit : v 0 = a := by simpa using hv.2 0 hz
+  have huv (r : ℝ) : u r = p.free r (v r) := by
+    simp only [v, p.free_add, add_neg_cancel, p.free_zero]
+  have hU : ∀ r, ‖J ∘L (p.free r)‖ ≤ ‖J‖ := fun r =>
+    (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _)
+      (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x => by simp [p.free_norm]))
+  have hUc : ∀ x, Continuous fun r => (J ∘L p.free r) x := fun x =>
+    J.continuous.comp (p.free_joint.comp (continuous_id.prodMk continuous_const))
+  have hd (r : ℝ) (hr : r ∈ Ioo 0 t) :
+      HasDerivWithinAt (fun s => 𝓔 (J (p.free s (v s)))) 0 (Ioi r) r := by
+    have h := (picard_deriv hz hv r (Ioo_subset_Icc_self hr)).hasDerivAt
+      (Icc_mem_nhds hr.1 hr.2)
+    have hJ := hasDerivAt_apply_of_norm_le' hU hUc h (hJB r (v r))
+    have hE := (hD _).comp_hasDerivAt r hJ
+    apply hE.hasDerivWithinAt.congr_deriv
+    change D (J (p.free r (v r))) (J (p.free r (p.free (-r) (p.nonlinearity
+      (p.free r (v r))))) + B (p.free r (v r))) = 0
+    have hc : ∀ x, p.free r (p.free (-r) x) = x := fun x => by
+      rw [p.free_add, add_neg_cancel, p.free_zero]
+    simp only [hc]
+    rw [add_comm]
+    exact hham _
+  have hcont : ContinuousOn (fun s => 𝓔 (J (p.free s (v s)))) (Icc 0 t) := by
+    have hE : Continuous 𝓔 := continuous_iff_continuousAt.2 fun y => (hD y).continuousAt
+    exact hE.comp_continuousOn (J.continuous.comp_continuousOn
+      (p.free_joint.comp_continuousOn (continuousOn_id.prodMk hv.1)))
+  have he := intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le ht.1 hcont hd
+    intervalIntegrable_const
+  simp only [intervalIntegral.integral_zero, hinit, p.free_zero] at he
+  rw [huv t]
+  linarith
+
+end Hamiltonian
 
 end SemilinearEvolution
