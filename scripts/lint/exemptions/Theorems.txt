@@ -531,3 +531,6 @@ Rearrangement.riesz_le_symmRearrange
 ResolventPerturbation.isConservative_of_lyapunov
 ColdAtoms.FockSpace.annihilate_mul_create_sub
 ColdAtoms.MeanFieldLimit.depletion_le
+ColdAtoms.ClassicalDeFinetti.sum_abs_marginal_sub_iidMixture_le
+ColdAtoms.FockCorrespondence.toFock_freeHamiltonian
+GibbsVariational.neg_log_partitionFunction_le
