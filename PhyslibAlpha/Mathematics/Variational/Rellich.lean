@@ -68,7 +68,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- For an integrable square-integrable `f`, the `L²` Fourier transform of `f` is represented
 by the pointwise Fourier integral of `f`. -/
-theorem coeFn_fourier_toLp {f : E → ℂ} (h1 : Integrable f) (h2 : MemLp f 2) :
+lemma coeFn_fourier_toLp {f : E → ℂ} (h1 : Integrable f) (h2 : MemLp f 2) :
     ((𝓕 (h2.toLp f) : Lp ℂ 2 (volume : Measure E)) : E → ℂ) =ᵐ[volume] 𝓕 f := by
   have hc : Continuous (𝓕 f) := VectorFourier.fourierIntegral_continuous
     Real.continuous_fourierChar (innerSL ℝ).continuous₂ h1
@@ -184,7 +184,7 @@ lemma contDiff_fourierChar_inner (ξ : E) : ContDiff ℝ ∞ fun x : E => (𝐞 
 
 /-- For a function supported in the ball of radius `R`, the Fourier transform of a
 component of its weak gradient is `2πi ⟪v, ξ⟫` times its Fourier transform. -/
-theorem HasWeakGrad.fourier_inner (h : HasWeakGrad u g) {R : ℝ}
+lemma HasWeakGrad.fourier_inner (h : HasWeakGrad u g) {R : ℝ}
     (hu : ∀ x, R < ‖x‖ → u x = 0) (hg : ∀ x, R < ‖x‖ → g x = 0) (v ξ : E) :
     𝓕 (fun x => (⟪g x, v⟫ : ℂ)) ξ =
       2 * Real.pi * Complex.I * ⟪v, ξ⟫ * 𝓕 (fun x => (u x : ℂ)) ξ := by
@@ -303,7 +303,7 @@ lemma integrable_norm_sq_fourier {f : E → ℂ} (h1 : Integrable f) (h2 : MemLp
 
 /-- The weighted Plancherel identity: for `u ∈ H¹` vanishing outside a ball, together with
 its weak gradient, `∫ ‖ξ‖² |û|² = (2π)⁻² ∫ ‖∇u‖²`. -/
-theorem HasWeakGrad.integral_norm_sq_mul_fourier (h : HasWeakGrad u g) {R : ℝ}
+lemma HasWeakGrad.integral_norm_sq_mul_fourier (h : HasWeakGrad u g) {R : ℝ}
     (hu : ∀ x, R < ‖x‖ → u x = 0) (hg : ∀ x, R < ‖x‖ → g x = 0) :
     Integrable (fun ξ => ‖ξ‖ ^ 2 * ‖𝓕 (fun x => (u x : ℂ)) ξ‖ ^ 2) ∧
     ∫ ξ, ‖ξ‖ ^ 2 * ‖𝓕 (fun x => (u x : ℂ)) ξ‖ ^ 2 =

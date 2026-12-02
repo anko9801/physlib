@@ -105,7 +105,7 @@ variable {u : E → ℝ} {g : E → E}
 
 /-- The product rule: multiplying by a smooth function `χ` with `|χ| ≤ C` and `‖∇χ‖ ≤ C`
 gives the weak gradient `χ g + u ∇χ`. -/
-theorem HasWeakGrad.mul_left (h : HasWeakGrad u g) {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
+lemma HasWeakGrad.mul_left (h : HasWeakGrad u g) {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
     {C : ℝ} (hχb : ∀ x, |χ x| ≤ C) (hχ'b : ∀ x, ‖∇ χ x‖ ≤ C) :
     HasWeakGrad (fun x => χ x * u x) (fun x => χ x • g x + u x • ∇ χ x) := by
   have hχc : Continuous χ := hχ.continuous
