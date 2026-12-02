@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import PhyslibAlpha.Mathematics.Variational.Rellich
+public import Mathlib.Topology.MetricSpace.Sequences
 
 /-!
 # Compactness of tight sequences in `H¹`
@@ -290,5 +291,99 @@ theorem exists_subseq_tendsto_of_tight {u : ℕ → E → ℝ} {g : ℕ → E �
         have := hsmall (φ m); have := hsmall (φ k)
         exact add_lt_add_of_lt_of_le hmk (add_le_add (hsmall _) (hsmall _))
     _ < ε := by linarith
+
+/-! ## E. Weak sequential compactness in Hilbert spaces -/
+
+section Weak
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+
+/-- A bounded sequence in a real Hilbert space has a weakly convergent subsequence, and the
+weak limit is no longer than any eventual bound on the norms. -/
+theorem exists_subseq_tendsto_inner {x : ℕ → H} {B : ℝ} (hB : ∀ k, ‖x k‖ ≤ B) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ y : H,
+      ∀ z, Tendsto (fun k => ⟪x (φ k), z⟫) atTop (𝓝 ⟪y, z⟫) := by
+  -- a diagonal subsequence along which `⟪x k, x j⟫` converges for every `j`
+  have hbd : ∀ j k, ‖⟪x k, x j⟫‖ ≤ B * B := fun j k =>
+    (norm_inner_le_norm _ _).trans (mul_le_mul (hB k) (hB j) (norm_nonneg _)
+      ((norm_nonneg _).trans (hB 0)))
+  obtain ⟨φ, hφ, hdiag⟩ := exists_subseq_forall_tendsto (fun j k => ⟪x k, x j⟫) fun j ψ => by
+    obtain ⟨l, -, σ, hσ, hl⟩ := tendsto_subseq_of_bounded (Metric.isBounded_closedBall
+      (x := (0 : ℝ)) (r := B * B)) (x := fun k => ⟪x (ψ k), x j⟫)
+      fun k => by simpa using hbd j (ψ k)
+    exact ⟨σ, hσ, l, hl⟩
+  -- the directions in which the inner products converge form a closed subspace
+  let S : Submodule ℝ H :=
+    { carrier := {z | ∃ l, Tendsto (fun k => ⟪x (φ k), z⟫) atTop (𝓝 l)}
+      add_mem' := fun ⟨a, ha⟩ ⟨b, hb⟩ => ⟨a + b, by simpa [inner_add_right] using ha.add hb⟩
+      zero_mem' := ⟨0, by simp⟩
+      smul_mem' := fun c _ ⟨a, ha⟩ => ⟨c * a, by
+        simpa [real_inner_smul_right] using ha.const_mul c⟩ }
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB 0)
+  have hSc : IsClosed (S : Set H) := by
+    refine isClosed_of_closure_subset fun z hz => ?_
+    refine cauchySeq_tendsto_of_complete (Metric.cauchySeq_iff.2 fun ε hε => ?_)
+    obtain ⟨w, hw, hzw⟩ := Metric.mem_closure_iff.1 hz (ε / (4 * (B + 1))) (by positivity)
+    obtain ⟨l, hl⟩ := hw
+    obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hl.cauchySeq (ε / 2) (by positivity)
+    refine ⟨N, fun m hm n hn => ?_⟩
+    have hmn := hN m hm n hn
+    rw [Real.dist_eq] at hmn ⊢
+    have e : ∀ k, |⟪x (φ k), z⟫ - ⟪x (φ k), w⟫| ≤ B * (ε / (4 * (B + 1))) := fun k => by
+      rw [← inner_sub_right]
+      refine (abs_real_inner_le_norm _ _).trans (mul_le_mul (hB _) ?_ (norm_nonneg _) hB0)
+      rw [← dist_eq_norm]; exact hzw.le
+    have hBε : B * (ε / (4 * (B + 1))) ≤ ε / 4 := by
+      rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by norm_num)]; nlinarith
+    have := e m; have := e n
+    calc |⟪x (φ m), z⟫ - ⟪x (φ n), z⟫|
+        ≤ |⟪x (φ m), z⟫ - ⟪x (φ m), w⟫| + |⟪x (φ m), w⟫ - ⟪x (φ n), w⟫| +
+          |⟪x (φ n), w⟫ - ⟪x (φ n), z⟫| :=
+            (abs_sub_le _ (⟪x (φ n), w⟫) _).trans (add_le_add_left (abs_sub_le _ _ _) _)
+      _ < ε := by rw [abs_sub_comm (⟪x (φ n), w⟫)]; linarith
+  set K := (Submodule.span ℝ (Set.range x)).topologicalClosure
+  have hKS : K ≤ S := Submodule.topologicalClosure_minimal _
+    (Submodule.span_le.2 (Set.range_subset_iff.2 fun j => hdiag j)) hSc
+  have : CompleteSpace K := (Submodule.isClosed_topologicalClosure _).completeSpace_coe
+  have hall : ∀ z, z ∈ S := fun z => by
+    have h1 : K.starProjection z ∈ S := hKS (K.starProjection_apply_mem z)
+    have h2 : z - K.starProjection z ∈ S := ⟨0, by
+      have hx : ∀ k, x k ∈ K := fun k =>
+        Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨k, rfl⟩)
+      have hz := K.sub_starProjection_mem_orthogonal z
+      have h0 : ∀ k, ⟪x (φ k), z - K.starProjection z⟫ = 0 := fun k =>
+        (Submodule.mem_orthogonal K _).1 hz (x (φ k)) (hx _)
+      simp_rw [h0]
+      exact tendsto_const_nhds⟩
+    simpa using S.add_mem h1 h2
+  -- the limit functional and its Riesz representative
+  choose ℓ hℓ using hall
+  let Λ : H →ₗ[ℝ] ℝ :=
+    { toFun := ℓ
+      map_add' := fun a b => tendsto_nhds_unique (hℓ (a + b))
+        (by simpa [inner_add_right] using (hℓ a).add (hℓ b))
+      map_smul' := fun c a => tendsto_nhds_unique (hℓ (c • a))
+        (by simpa [real_inner_smul_right] using (hℓ a).const_mul c) }
+  have hΛ : ∀ z, ‖Λ z‖ ≤ B * ‖z‖ := fun z =>
+    le_of_tendsto' ((continuous_norm.tendsto _).comp (hℓ z)) fun k =>
+      (norm_inner_le_norm _ _).trans (by gcongr; exact hB _)
+  refine ⟨φ, hφ, (InnerProductSpace.toDual ℝ H).symm (Λ.mkContinuous B hΛ), fun z => ?_⟩
+  rw [InnerProductSpace.toDual_symm_apply]
+  exact hℓ z
+
+omit [CompleteSpace H] in
+/-- The weak limit has norm at most any eventual bound of the sequence. -/
+lemma norm_le_of_tendsto_inner {x : ℕ → H} {y : H} {C : ℝ}
+    (hxy : ∀ z, Tendsto (fun k => ⟪x k, z⟫) atTop (𝓝 ⟪y, z⟫))
+    (hC : ∀ᶠ k in atTop, ‖x k‖ ≤ C) : ‖y‖ ≤ C := by
+  have h := hxy y
+  rw [real_inner_self_eq_norm_sq] at h
+  have hle : ‖y‖ ^ 2 ≤ C * ‖y‖ := le_of_tendsto h (hC.mono fun k hk =>
+    (real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_right hk (norm_nonneg _)))
+  rcases (norm_nonneg y).eq_or_lt with h0 | h0
+  · rw [← h0]; exact (norm_nonneg _).trans (hC.exists.choose_spec)
+  · nlinarith
+
+end Weak
 
 end ConcentrationCompactness
