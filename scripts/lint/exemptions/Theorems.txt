@@ -69,6 +69,7 @@ adiabatic_relation_UaUbVaVb
 UnitSystem.ext
 LinearPMap.IsSelfAdjoint.exists_unitaryGroup
 LinearPMap.IsSelfAdjoint.existsUnique_unitaryGroup
+LinearPMap.IsSelfAdjoint.unitaryGroup_vadd
 OneParameterUnitaryGroup.exists_isSelfAdjoint_eq_unitaryGroup
 
 [QuantumInfo]
