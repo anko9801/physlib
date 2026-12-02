@@ -29,6 +29,8 @@
 | Hartree 積状態 | 有限モードの Hartree 方程式の解 φ について、$|\varphi\rangle\langle\varphi|^{\otimes k}$ が無限 Hartree 階層の全段を解くことを証明。積状態上で衝突項は自己無撞着ポテンシャルとの交換子になり、接触相互作用では離散 GP 方程式を与える。 | [HartreeProduct.lean](HartreeProduct.lean) |
 | Hartree 階層の一意性 | 積の初期値から出発し、Hilbert–Schmidt ノルムが $k$ について高々指数的に増える階層解は Hartree 積に限ることを証明。自由伝播子をスペクトル分解で構成して相互作用描像に移し、衝突写像を $2v\sqrt{|\iota|}(k+1)$ で抑えて `unique_on` に載せる。Hartree 流の粒子数保存も示す。 | [HartreeUniqueness.lean](HartreeUniqueness.lean) |
 | GP 方程式の大域適切性 | 有界で可測な二体核 $\lvert W\rvert\le C$ の GP（Hartree）方程式 $i\partial_t\psi=-\Delta\psi+(W*\lvert\psi\rvert^2)\psi$ について、$L^2$ の任意の初期値に Duhamel 形の解が全時間で一意に存在し、粒子数を保存し、初期値に $e^{3CR^2t}$ で Lipschitz 連続に依存することを証明。実空間でカットオフした双極子核を含む。土台は、等長群と球上 Lipschitz な非線形項からなる抽象的な半線形発展方程式の局所適切性、先験評価による大域延長、非線形項が引数と直交するときのノルム保存（`SemilinearEvolution`）。 | [HartreeWellPosedness.lean](HartreeWellPosedness.lean) · [SemilinearEvolution.lean](../../Mathematics/Analysis/SemilinearEvolution.lean) |
+| 平均場極限（Pickl の方法） | 有限モード・有界な対相互作用 $|V|\le v$ の $N$ ボース系 $H_N=\sum_j h_j+rac1{N-1}\sum_{i<j}V(x_i,x_j)$ と Hartree 方程式について、凝縮からの枯渇 $lpha(t)=\|(1-|arphi_tangle\langlearphi_t|_0)\Psi_t\|^2$ が全時刻 $t\ge0$ で $lpha(t)\le(lpha(0)+	frac1{N-1})e^{10vt}$ を満たすことを証明。抽象 Hilbert 空間で Pickl の評価 $|\langle\Psi,P(m-V_j)(1-P)\Psiangle|\le5v(lpha+1/M)$ を示し、一体演算子 $A\mapsto A_j$ の星準同型、平均場恒等式 $p_jV_{0j}p_j=m_0p_j$、交換対称性と規格化の保存を経て Grönwall で閉じる。 | [MeanFieldEstimate.lean](MeanFieldEstimate.lean) · [ManyBodyOperators.lean](ManyBodyOperators.lean) · [MeanFieldLimit.lean](MeanFieldLimit.lean) |
+| ボース Fock 空間 | 有限モードの占有数表示で生成消滅演算子を定義し、正準交換関係 $[a_x,a_y^\dagger]=\delta_{xy}$、真空の消滅、数演算子 $a_x^\dagger a_x=n_x$ を証明。第二量子化 $d\Gamma(h)=\sum h_{xy}a_x^\dagger a_y$ について $[d\Gamma(h),a_z^\dagger]=\sum_x h_{xz}a_x^\dagger$ と全粒子数との可換性を示す。 | [FockSpace.lean](FockSpace.lean) |
 | Bogoliubov 励起 | 一様凝縮体の線形化した 2 × 2 行列の実スペクトルを決定。反発相互作用では低運動量で位相速度が音速に近づき、その音速が位相速度の下限になる。高エネルギーでの自由粒子極限と引力側で実根を失う領域も証明。 | [Bogoliubov.lean](Bogoliubov.lean) |
 | スピン交換 | スピン1、単一空間モードの非線形振幅方程式から、3成分の占有数の変化率 (J, −2J, J) を導出。総占有数と縦磁化は任意の2時刻で一致する。 | [SpinorDynamics.lean](SpinorDynamics.lean) |
 | 回転楕円トラップの四重極流 | 二次元 Thomas–Fermi バルクで速度ポテンシャルを $-axy$ と置き、Bernoulli 条件と流束の発散から定常三次方程式を導出。静的折り返しと、四次ポテンシャルの同じ高さの極小を区別する。 | [RotatingTrapHydrodynamics.lean](RotatingTrapHydrodynamics.lean) |
@@ -77,7 +79,7 @@ lake env lean scripts/check_cold_atoms.lean
 
 - Bose–Hubbard の厳密な熱力学的境界は真空相について成立。通常の双方向最近接ホッピングで整数充填の Mott 相が消える厳密な臨界点は未形式化。臨界点の先行研究には有限サイズスケーリングによる推定がある。 [Danshita–Polkovnikov](https://arxiv.org/abs/1110.4308)
 - Efimov の接触条件はゼロレンジの Faddeev 形を入力とする。有限レンジの三体 Hamiltonian では、共鳴対の結合から負固有値数の対数漸近とその係数を得る段階が残る。ゼロレンジでは、指定された位相での最初の束縛モードの存在が未形式化。壁から位相を導く段階では、Bessel 関数 $K_{is}$ の小引数漸近で定まる位相 γ を入力としている。
-- GP の階層一意性は有界衝突作用素を仮定する。三次元 GP スケーリング $N^2 V(Nx)$ に対し、時間発展する多体状態から相関を導き、特異な極限階層を同定する定理は未形式化。有限モードでは Hartree 積状態が有界階層の一意な解であることを `HartreeUniqueness` で示した。連続空間の Hartree 階層には未接続。
+- GP の階層一意性は有界衝突作用素を仮定する。三次元 GP スケーリング $N^2 V(Nx)$ に対し、時間発展する多体状態から相関を導き、特異な極限階層を同定する定理は未形式化。有限モードでは Hartree 積状態が有界階層の一意な解であることを `HartreeUniqueness` で示した。連続空間の Hartree 階層には未接続。有限モード・有界相互作用の平均場極限は `MeanFieldLimit` で任意時刻・レート $1/N$ まで示した。Fock 空間と第一量子化の $N$ 粒子空間の対応、量子 de Finetti 定理、Gibbs 状態は未形式化。
 
 - GP 方程式の適切性（issue #119, K4）は有界核の $L^2$ 理論まで。接触相互作用 $|\psi|^2\psi$ と主値の双極子核は $L^2$ 上で Lipschitz でないので、Strichartz 評価（Mathlib に無い）を経由する Σ（エネルギー空間）での局所適切性、エネルギー保存、ビリアル恒等式と Glassey 型の爆発は未形式化。
 - 回転磁場中のスピンは長さ F の古典スピン（m=−F のコヒーレント状態の平均スピン）で扱った。磁歪は $\varepsilon_{dd}$ の1次で、形状関数 $f(\kappa)$ と z 分極のポテンシャルは入力。渦芯の深さ定数 c=0.2545 と、$l=0$ 束縛状態の存在は数値解であり未形式化。(−6,−5) 対が $F_{

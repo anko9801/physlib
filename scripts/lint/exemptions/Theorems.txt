@@ -78,6 +78,7 @@ LinearPMap.BoundaryTriple.krein
 PointInteraction.zeroEnergy_iff
 LinearPMap.Friedrichs.isSelfAdjoint
 OneParameterUnitaryGroup.exists_isSelfAdjoint_eq_unitaryGroup
+ThermodynamicLimit.IsSubadditiveEnergy.tendsto_energyDensity
 
 [QuantumInfo]
 CPTPMap.emulates_self
@@ -528,3 +529,5 @@ Rearrangement.lintegral_mul_le_symmRearrange
 Rearrangement.riesz_eq_layercake
 Rearrangement.riesz_le_symmRearrange
 ResolventPerturbation.isConservative_of_lyapunov
+ColdAtoms.FockSpace.annihilate_mul_create_sub
+ColdAtoms.MeanFieldLimit.depletion_le
