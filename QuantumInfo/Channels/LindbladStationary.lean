@@ -1,0 +1,224 @@
+/-
+Copyright (c) 2026 Physlib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Claude
+-/
+module
+
+public import QuantumInfo.Channels.Lindblad
+public import Mathlib.Analysis.Convex.Integral
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+public import Mathlib.Topology.Sequences
+
+/-!
+# Stationary states of finite-dimensional quantum Markov semigroups
+
+Every quantum Markov semigroup on `d × d` matrices has a stationary density matrix.
+
+## i. Overview
+
+Let `e^{tL}` be completely positive and trace preserving for `t ≥ 0`, for instance `L` of
+Lindblad form. The time averages `T⁻¹ ∫₀ᵀ e^{tL} ρ₀ dt` of any initial state are density
+matrices, and `L` maps them to `T⁻¹ (e^{TL} ρ₀ - ρ₀)`, which tends to `0`. The density matrices
+form a compact set, so a subsequence of the averages converges to a density matrix `ρ` with
+`L ρ = 0`. Such a `ρ` is fixed by the whole semigroup.
+
+## ii. Key results
+
+- `MatrixMap.evolution_apply_eq_self` : a state annihilated by `L` is stationary.
+- `MatrixMap.exists_stationary` : existence of a stationary density matrix.
+
+## iii. Table of contents
+
+- A. Density matrices
+- B. Differentiating the semigroup
+- C. Stationarity from the kernel
+- D. Existence of a stationary state
+
+## iv. References
+
+- H. Spohn, *Kinetic equations from Hamiltonian dynamics: Markovian limits*,
+  Rev. Mod. Phys. 52, 569 (1980), §II. https://doi.org/10.1103/RevModPhys.52.569
+-/
+
+@[expose] public section
+
+open scoped Matrix ComplexOrder
+open Filter Topology Matrix MeasureTheory
+
+namespace MatrixMap
+
+variable {d : Type*} [Fintype d] [DecidableEq d]
+
+/-! ## A. Density matrices -/
+
+/-- The density matrices: positive semidefinite with unit trace. -/
+def densityMatrices (d : Type*) [Fintype d] : Set (Matrix d d ℂ) :=
+  {ρ | ρ.PosSemidef ∧ ρ.trace = 1}
+
+lemma densityMatrices_eq_range : densityMatrices d = Set.range (MState.m (d := d)) := by
+  ext ρ
+  refine ⟨fun h => ⟨⟨⟨ρ, h.1.1⟩, HermitianMat.zero_le_iff.mpr h.1, ?_⟩, rfl⟩, ?_⟩
+  · have e := HermitianMat.trace_eq_re_trace (⟨ρ, h.1.1⟩ : HermitianMat d ℂ)
+    rw [e]
+    change ρ.trace.re = 1
+    simp [h.2]
+  · rintro ⟨σ, rfl⟩
+    exact ⟨σ.psd, σ.tr'⟩
+
+lemma isCompact_densityMatrices : IsCompact (densityMatrices d) := by
+  rw [densityMatrices_eq_range]
+  exact isCompact_range MState.Continuous_Matrix
+
+omit [DecidableEq d] in
+lemma convex_densityMatrices : Convex ℝ (densityMatrices d) := by
+  intro x hx y hy a b ha hb hab
+  refine ⟨?_, ?_⟩
+  · simpa [← Complex.coe_smul] using
+      (hx.1.smul (Complex.zero_le_real.mpr ha)).add (hy.1.smul (Complex.zero_le_real.mpr hb))
+  · simp only [trace_add, trace_smul, hx.2, hy.2, ← Complex.coe_smul, smul_eq_mul, mul_one]
+    exact_mod_cast hab
+
+/-- Completely positive, trace-preserving maps send density matrices to density matrices. -/
+lemma mapsTo_densityMatrices {Φ : MatrixMap d d ℂ} (hCP : Φ.IsCompletelyPositive)
+    (hTP : Φ.IsTracePreserving) : Set.MapsTo Φ (densityMatrices d) (densityMatrices d) :=
+  fun _ hρ => ⟨IsCompletelyPositive.IsPositive hCP hρ.1, (hTP _).trans hρ.2⟩
+
+/-! ## B. Differentiating the semigroup -/
+
+section Derivative
+
+attribute [local instance] Matrix.linftyOpNormedAddCommGroup Matrix.linftyOpNormedSpace
+  Matrix.linftyOpNormedRing Matrix.linftyOpNormedAlgebra
+
+/-- The generator commutes with the semigroup. -/
+lemma comp_evolution (L : MatrixMap d d ℂ) (t : ℝ) :
+    L ∘ₗ evolution L t = evolution L t ∘ₗ L := by
+  have h : Commute (toMatrix L) (NormedSpace.exp (t • toMatrix L)) :=
+    ((Commute.refl (toMatrix L)).smul_right t).exp_right
+  apply toMatrix.injective
+  rw [toMatrix_comp, toMatrix_comp, evolution, LinearEquiv.apply_symm_apply]
+  exact h.eq
+
+/-- `t ↦ e^{tL} ρ` has derivative `e^{tL} (L ρ)`. -/
+lemma hasDerivAt_evolution_apply (L : MatrixMap d d ℂ) (ρ : Matrix d d ℂ) (t : ℝ) :
+    HasDerivAt (fun s => evolution L s ρ) (evolution L t (L ρ)) t := by
+  let E : Matrix (d × d) (d × d) ℂ →L[ℝ] Matrix d d ℂ := LinearMap.toContinuousLinearMap
+    (((LinearMap.applyₗ ρ) ∘ₗ
+      (toMatrix : MatrixMap d d ℂ ≃ₗ[ℂ] _).symm.toLinearMap).restrictScalars ℝ)
+  have h := E.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_exp_smul_const (toMatrix L) t)
+  refine h.congr_deriv ?_
+  change (toMatrix.symm (NormedSpace.exp (t • toMatrix L) * toMatrix L) : MatrixMap d d ℂ) ρ = _
+  rw [toMatrix_symm_mul, LinearEquiv.symm_apply_apply]
+  rfl
+
+/-- The integral of `e^{tL} (L ρ)` over `[0, T]` is `e^{TL} ρ - ρ`. -/
+lemma integral_evolution_apply (L : MatrixMap d d ℂ) (ρ : Matrix d d ℂ) (T : ℝ) :
+    ∫ t in (0 : ℝ)..T, evolution L t (L ρ) = evolution L T ρ - ρ := by
+  have hd := hasDerivAt_evolution_apply L
+  have hc : Continuous fun t => evolution L t (L ρ) :=
+    continuous_iff_continuousAt.mpr fun t => (hd (L ρ) t).continuousAt
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hd ρ t)
+    (hc.intervalIntegrable _ _), evolution_zero]
+  rfl
+
+/-- The generator applied to the time integral of the orbit. -/
+lemma apply_integral_evolution (L : MatrixMap d d ℂ) (ρ : Matrix d d ℂ) (T : ℝ) :
+    L (∫ t in (0 : ℝ)..T, evolution L t ρ) = evolution L T ρ - ρ := by
+  have hc : Continuous fun t => evolution L t ρ :=
+    continuous_iff_continuousAt.mpr fun t => (hasDerivAt_evolution_apply L ρ t).continuousAt
+  let Lc : Matrix d d ℂ →L[ℝ] Matrix d d ℂ :=
+    (LinearMap.toContinuousLinearMap L).restrictScalars ℝ
+  have h := Lc.intervalIntegral_comp_comm (hc.intervalIntegrable (μ := volume) 0 T)
+  change Lc _ = _
+  refine h.symm.trans ((intervalIntegral.integral_congr fun t _ => ?_).trans
+    (integral_evolution_apply L ρ T))
+  exact LinearMap.congr_fun (comp_evolution L t) ρ
+
+/-- The time average `T⁻¹ ∫₀ᵀ e^{tL} ρ dt` of a density matrix is a density matrix. -/
+lemma average_mem_densityMatrices {L : MatrixMap d d ℂ}
+    (h : ∀ t : ℝ, 0 ≤ t → (evolution L t).IsCompletelyPositive ∧
+      (evolution L t).IsTracePreserving)
+    {ρ : Matrix d d ℂ} (hρ : ρ ∈ densityMatrices d) {T : ℝ} (hT : 0 < T) :
+    T⁻¹ • ∫ t in (0 : ℝ)..T, evolution L t ρ ∈ densityMatrices d := by
+  have hc : Continuous fun t => evolution L t ρ :=
+    continuous_iff_continuousAt.mpr fun t => (hasDerivAt_evolution_apply L ρ t).continuousAt
+  have hmem := convex_densityMatrices.set_average_mem isCompact_densityMatrices.isClosed
+    (μ := volume) (t := Set.Ioc 0 T) (by simp [hT]) (by simp)
+    ((ae_restrict_iff' measurableSet_Ioc).mpr (Eventually.of_forall fun t ht =>
+      mapsTo_densityMatrices (h t ht.1.le).1 (h t ht.1.le).2 hρ))
+    (hc.integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self)
+  rwa [setAverage_eq, measureReal_def, Real.volume_Ioc, ENNReal.toReal_ofReal (by linarith),
+    sub_zero, ← intervalIntegral.integral_of_le hT.le] at hmem
+
+end Derivative
+
+/-! ## C. Stationarity from the kernel -/
+
+/-- A state annihilated by the generator is fixed by the semigroup at every time. -/
+lemma evolution_apply_eq_self {L : MatrixMap d d ℂ} {ρ : Matrix d d ℂ} (hρ : L ρ = 0)
+    (t : ℝ) : evolution L t ρ = ρ := by
+  refine exp_mem_of_one_add_smul_add_smul_mem (S := {X | (toMatrix.symm X : MatrixMap d d ℂ) ρ = ρ})
+    ?_ ?_ ?_ _ (t ^ 2 • toMatrix (0 : MatrixMap d d ℂ)) fun N => ?_
+  · exact isClosed_eq (LinearMap.continuous_of_finiteDimensional ((LinearMap.applyₗ ρ) ∘ₗ
+      (toMatrix : MatrixMap d d ℂ ≃ₗ[ℂ] _).symm.toLinearMap)) continuous_const
+  · simp [toMatrix_symm_one]
+  · intro x hx y hy
+    simp only [Set.mem_ofPred_eq, toMatrix_symm_mul, LinearMap.comp_apply] at *
+    rw [hy, hx]
+  · rw [Set.mem_ofPred_eq, toMatrix_symm_step]
+    simp [hρ]
+
+/-! ## D. Existence of a stationary state -/
+
+section Existence
+
+attribute [local instance] Matrix.linftyOpNormedAddCommGroup Matrix.linftyOpNormedSpace
+  Matrix.linftyOpNormedRing Matrix.linftyOpNormedAlgebra
+
+/-- The generator maps time averages into a ball of radius `2 B / T`. -/
+lemma norm_apply_average_le {L : MatrixMap d d ℂ}
+    (h : ∀ t : ℝ, 0 ≤ t → (evolution L t).IsCompletelyPositive ∧
+      (evolution L t).IsTracePreserving)
+    {B : ℝ} (hB : ∀ σ ∈ densityMatrices d, ‖σ‖ ≤ B) {ρ : Matrix d d ℂ}
+    (hρ : ρ ∈ densityMatrices d) {T : ℝ} (hT : 0 < T) :
+    ‖L (T⁻¹ • ∫ t in (0 : ℝ)..T, evolution L t ρ)‖ ≤ T⁻¹ * (2 * B) := by
+  rw [← Complex.coe_smul, map_smul, apply_integral_evolution, norm_smul, Complex.norm_real,
+    Real.norm_eq_abs, abs_inv, abs_of_pos hT]
+  gcongr
+  calc ‖evolution L T ρ - ρ‖ ≤ ‖evolution L T ρ‖ + ‖ρ‖ := norm_sub_le _ _
+    _ ≤ B + B := add_le_add (hB _ (mapsTo_densityMatrices (h T hT.le).1 (h T hT.le).2 hρ))
+        (hB _ hρ)
+    _ = 2 * B := by ring
+
+/-- **Existence of a stationary state.** If `e^{tL}` is completely positive and trace
+preserving for all `t ≥ 0`, there is a density matrix `ρ` with `L ρ = 0`, hence
+`e^{tL} ρ = ρ` for all `t`. -/
+theorem exists_stationary [Nonempty d] {L : MatrixMap d d ℂ}
+    (h : ∀ t : ℝ, 0 ≤ t → (evolution L t).IsCompletelyPositive ∧
+      (evolution L t).IsTracePreserving) :
+    ∃ ρ ∈ densityMatrices d, L ρ = 0 ∧ ∀ t, evolution L t ρ = ρ := by
+  obtain ⟨B, hB⟩ := isCompact_densityMatrices.isBounded.exists_norm_le (E := Matrix d d ℂ)
+  have hρ₀ : (MState.uniform (d := d)).m ∈ densityMatrices d := by
+    rw [densityMatrices_eq_range]
+    exact ⟨_, rfl⟩
+  set a : ℕ → Matrix d d ℂ := fun n =>
+    ((n : ℝ) + 1)⁻¹ • ∫ t in (0 : ℝ)..((n : ℝ) + 1), evolution L t (MState.uniform (d := d)).m
+  have ha (n : ℕ) : a n ∈ densityMatrices d := average_mem_densityMatrices h hρ₀ (by positivity)
+  have : FirstCountableTopology (Matrix d d ℂ) :=
+    inferInstanceAs (FirstCountableTopology (d → d → ℂ))
+  have hK : IsCompact (densityMatrices d) := isCompact_densityMatrices
+  obtain ⟨ρ, hρ, φ, hφ, hlim⟩ := hK.tendsto_subseq ha
+  have hL : L ρ = 0 := by
+    have hcL : Continuous L := LinearMap.continuous_of_finiteDimensional L
+    refine tendsto_nhds_unique ((hcL.tendsto ρ).comp hlim) ?_
+    refine squeeze_zero_norm (fun n => norm_apply_average_le h hB hρ₀ (by positivity)) ?_
+    have h1 : Tendsto (fun n : ℕ => ((φ n : ℝ) + 1)⁻¹) atTop (𝓝 0) :=
+      tendsto_inv_atTop_zero.comp ((tendsto_natCast_atTop_atTop.comp hφ.tendsto_atTop).atTop_add
+        tendsto_const_nhds)
+    simpa using h1.mul_const (2 * B)
+  exact ⟨ρ, hρ, hL, evolution_apply_eq_self hL⟩
+
+end Existence
+
+end MatrixMap
