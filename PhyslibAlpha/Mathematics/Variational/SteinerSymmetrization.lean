@@ -105,6 +105,53 @@ lemma rieszSet_le_symmIcc {X Y Z : Set ℝ} (hX : IsCompact X) (hY : IsCompact Y
     (symmSet_ae_eq_symmIcc hX.measure_lt_top.ne) (symmSet_ae_eq_symmIcc hY.measure_lt_top.ne)
     (symmSet_ae_eq_symmIcc hZ.measure_lt_top.ne)
 
+/-- A closed subset of `[-a, a]` missing a point of `[-a, a]` is shorter than `2a`, so the
+endpoints `±a` are not in its centered interval. -/
+lemma not_mem_symmIcc_of_not_mem {X : Set ℝ} {a s t : ℝ} (hX : IsClosed X)
+    (hXa : X ⊆ Icc (-a) a) (hs : s ∈ Icc (-a) a) (hsX : s ∉ X) (ht : |t| = a) :
+    t ∉ symmIcc X := by
+  rw [mem_symmIcc]
+  rintro ⟨⟨x, hx⟩, hle⟩
+  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 hX.isOpen_compl s hsX
+  have hs' := mem_Icc.1 hs
+  have hx' := mem_Icc.1 (hXa hx)
+  rcases eq_or_lt_of_le (abs_nonneg t) with h0 | hpos
+  · have ha : a = 0 := by rw [← ht, ← h0]
+    exact hsX (show x = s by linarith [hs'.1, hs'.2, hx'.1, hx'.2] ▸ hx)
+  have hlohi : max (-a) (s - δ) < min a (s + δ) := by
+    simp only [max_lt_iff, lt_min_iff]
+    refine ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩
+  have hdisj : Disjoint X (Ioo (max (-a) (s - δ)) (min a (s + δ))) := by
+    refine Set.disjoint_left.2 fun y hy hy' => hball ?_ hy
+    rw [Real.ball_eq_Ioo]
+    exact ⟨lt_of_le_of_lt (le_max_right _ _) hy'.1, lt_of_lt_of_le hy'.2 (min_le_right _ _)⟩
+  have hsub : X ∪ Ioo (max (-a) (s - δ)) (min a (s + δ)) ⊆ Icc (-a) a :=
+    union_subset hXa fun y hy => ⟨(le_max_left _ _).trans hy.1.le, hy.2.le.trans (min_le_left _ _)⟩
+  have hm := measure_mono (μ := volume) hsub
+  rw [measure_union hdisj measurableSet_Ioo, Real.volume_Icc, Real.volume_Ioo] at hm
+  have hfin : volume X ≠ ⊤ := ((measure_mono hXa).trans_lt measure_Icc_lt_top).ne
+  have := ENNReal.toReal_mono ENNReal.ofReal_ne_top hm
+  rw [ENNReal.toReal_add hfin ENNReal.ofReal_ne_top, ENNReal.toReal_ofReal (by linarith),
+    ENNReal.toReal_ofReal (by linarith)] at this
+  linarith
+
+/-- Fattening a nonempty compact set on the line by `ρ` adds at least `2ρ` to its length. -/
+lemma volume_add_le_volume_thicken {X : Set ℝ} (hX : IsCompact X) (hne : X.Nonempty) {ρ : ℝ}
+    (hρ : 0 ≤ ρ) : volume X + ENNReal.ofReal (2 * ρ) ≤ volume {u | ∃ x ∈ X, |u - x| ≤ ρ} := by
+  have hm := hX.sSup_mem hne
+  have hdisj : Disjoint ((· + ρ) ⁻¹' X) (Ioc (sSup X - ρ) (sSup X + ρ)) := by
+    refine Set.disjoint_left.2 fun u hu hu' => ?_
+    have := le_csSup hX.bddAbove hu
+    linarith [hu'.1]
+  have hsub : (· + ρ) ⁻¹' X ∪ Ioc (sSup X - ρ) (sSup X + ρ) ⊆ {u | ∃ x ∈ X, |u - x| ≤ ρ} := by
+    refine union_subset (fun u hu => ⟨u + ρ, hu, by simp [abs_of_nonneg hρ]⟩) fun u hu => ?_
+    exact ⟨sSup X, hm, abs_le.2 ⟨by linarith [hu.1], by linarith [hu.2]⟩⟩
+  calc volume X + ENNReal.ofReal (2 * ρ)
+      = volume ((· + ρ) ⁻¹' X ∪ Ioc (sSup X - ρ) (sSup X + ρ)) := by
+        rw [measure_union hdisj measurableSet_Ioc, measure_preimage_add_right, Real.volume_Ioc]
+        ring_nf
+    _ ≤ _ := measure_mono hsub
+
 /-! ## B. Steiner symmetrization on a product -/
 
 section Product
@@ -180,6 +227,27 @@ lemma isClosed_steinerProd [T2Space α] {N : Set (α × ℝ)} (hN : IsCompact N)
     have h3 := (mem_steinerProd.1 hzS).2
     have : (volume (Prod.mk z.1 ⁻¹' N)).toReal < y := ENNReal.toReal_lt_of_lt_ofReal hz1
     exact absurd (h3.trans_lt this) (not_lt.2 (le_of_lt hz2))
+
+/-- The Steiner symmetrization of a compact set is compact. -/
+lemma isCompact_steinerProd [T2Space α] {N : Set (α × ℝ)} (hN : IsCompact N) :
+    IsCompact (steinerProd N) := by
+  set m := (volume (Prod.snd '' N)).toReal / 2
+  refine ((hN.image continuous_fst).prod (isCompact_Icc (a := -m) (b := m))).of_isClosed_subset
+    (isClosed_steinerProd hN) fun ⟨k, t⟩ hz => ?_
+  obtain ⟨⟨s, hs⟩, ht⟩ := mem_steinerProd.1 hz
+  refine ⟨⟨(k, s), hs, rfl⟩, ?_⟩
+  have hsub : Prod.mk k ⁻¹' N ⊆ Prod.snd '' N := fun u hu => ⟨(k, u), hu, rfl⟩
+  have hle := ENNReal.toReal_mono ((hN.image continuous_snd).measure_lt_top (μ := volume)).ne
+    (measure_mono hsub)
+  rw [mem_Icc, ← abs_le]
+  change |t| ≤ (volume (Prod.snd '' N)).toReal / 2
+  linarith
+
+omit [TopologicalSpace α] in
+/-- Steiner symmetrization keeps a set nonempty. -/
+lemma steinerProd_nonempty {N : Set (α × ℝ)} (hN : N.Nonempty) : (steinerProd N).Nonempty := by
+  obtain ⟨⟨k, s⟩, hz⟩ := hN
+  exact ⟨(k, 0), mem_steinerProd.2 ⟨⟨s, hz⟩, by simp⟩⟩
 
 omit [TopologicalSpace α] in
 lemma preimage_steinerProd (N : Set (α × ℝ)) (k : α) :
