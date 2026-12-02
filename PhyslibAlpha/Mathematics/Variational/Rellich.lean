@@ -255,4 +255,46 @@ lemma norm_fourier_sub_le {f : E → ℂ} (hf : Integrable f) {R : ℝ}
     linarith
   · rw [hR x (not_le.1 hx)]; simp
 
+/-- An integrable square-integrable function has square-integrable Fourier transform. -/
+lemma integrable_norm_sq_fourier {f : E → ℂ} (h1 : Integrable f) (h2 : MemLp f 2) :
+    Integrable fun ξ => ‖𝓕 f ξ‖ ^ 2 := by
+  have hL := Lp.memLp (𝓕 (h2.toLp f) : Lp ℂ 2 (volume : Measure E))
+  refine ((memLp_two_iff_integrable_sq_norm hL.aestronglyMeasurable).1 hL).congr ?_
+  exact (coeFn_fourier_toLp h1 h2).mono fun x hx => by simp only [hx]
+
+/-- The weighted Plancherel identity: for `u ∈ H¹` vanishing outside a ball, together with
+its weak gradient, `∫ ‖ξ‖² |û|² = (2π)⁻² ∫ ‖∇u‖²`. -/
+theorem HasWeakGrad.integral_norm_sq_mul_fourier (h : HasWeakGrad u g) {R : ℝ}
+    (hu : ∀ x, R < ‖x‖ → u x = 0) (hg : ∀ x, R < ‖x‖ → g x = 0) :
+    Integrable (fun ξ => ‖ξ‖ ^ 2 * ‖𝓕 (fun x => (u x : ℂ)) ξ‖ ^ 2) ∧
+    ∫ ξ, ‖ξ‖ ^ 2 * ‖𝓕 (fun x => (u x : ℂ)) ξ‖ ^ 2 =
+      (∫ x, ‖g x‖ ^ 2) / (2 * Real.pi) ^ 2 := by
+  set b := stdOrthonormalBasis ℝ E
+  set G : _ → E → ℂ := fun i x => ((⟪g x, b i⟫ : ℝ) : ℂ)
+  have hG2 : ∀ i, MemLp (G i) 2 := fun i => (h.memLp_grad.inner_const (b i)).ofReal
+  have hG1 : ∀ i, Integrable (G i) := fun i =>
+    integrable_of_memLp_two_of_vanishing (R := R) (hG2 i) fun x hx => by simp [G, hg x hx]
+  have hpi : (0 : ℝ) < (2 * Real.pi) ^ 2 := by positivity
+  have hpt : ∀ ξ, ‖ξ‖ ^ 2 * ‖𝓕 (fun x => (u x : ℂ)) ξ‖ ^ 2 =
+      (∑ i, ‖𝓕 (G i) ξ‖ ^ 2) / (2 * Real.pi) ^ 2 := fun ξ => by
+    have : ∀ i, ‖𝓕 (G i) ξ‖ ^ 2 =
+        (2 * Real.pi) ^ 2 * (⟪ξ, b i⟫ ^ 2 * ‖𝓕 (fun x => (u x : ℂ)) ξ‖ ^ 2) := fun i => by
+      rw [show G i = fun x => ((⟪g x, b i⟫ : ℝ) : ℂ) from rfl, h.fourier_inner hu hg]
+      simp only [norm_mul, Complex.norm_ofNat, Complex.norm_real, Complex.norm_I,
+        Real.norm_eq_abs, abs_of_pos Real.pi_pos, real_inner_comm (b i) ξ, mul_one]
+      rw [mul_pow, mul_pow, sq_abs]; ring
+    simp_rw [this, ← Finset.mul_sum, ← Finset.sum_mul, b.sum_sq_inner_left]
+    field_simp
+  have hint : Integrable fun ξ => (∑ i, ‖𝓕 (G i) ξ‖ ^ 2) / (2 * Real.pi) ^ 2 :=
+    (integrable_finsetSum _ fun i _ => integrable_norm_sq_fourier (hG1 i) (hG2 i)).div_const _
+  refine ⟨hint.congr (Filter.Eventually.of_forall fun ξ => (hpt ξ).symm), ?_⟩
+  simp_rw [hpt]
+  rw [integral_div, integral_finsetSum _ fun i _ => integrable_norm_sq_fourier (hG1 i) (hG2 i)]
+  congr 1
+  simp_rw [fun i => integral_norm_sq_fourier (hG1 i) (hG2 i)]
+  rw [← integral_finsetSum _ fun i _ =>
+    (memLp_two_iff_integrable_sq_norm (hG2 i).aestronglyMeasurable).1 (hG2 i)]
+  congr 1; funext x
+  simp only [G, Complex.norm_real, Real.norm_eq_abs, sq_abs, b.sum_sq_inner_left]
+
 end ConcentrationCompactness
