@@ -236,6 +236,7 @@ public import PhyslibAlpha.CondensedMatter.IsingModel.Basic
 public import PhyslibAlpha.CondensedMatter.IsingModel.Examples
 public import PhyslibAlpha.CondensedMatter.QuasiLocal.Gibbs
 public import PhyslibAlpha.CondensedMatter.QuasiLocal.GibbsSymmetry
+public import PhyslibAlpha.CondensedMatter.QuasiLocal.GibbsVariational
 public import PhyslibAlpha.CondensedMatter.QuasiLocal.Instances
 public import PhyslibAlpha.CondensedMatter.QuasiLocal.Interaction
 public import PhyslibAlpha.CondensedMatter.QuasiLocal.InvariantLimit
@@ -816,6 +817,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoseHubbardMeanField
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoseHubbardThermodynamic
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoundedHierarchy
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoundedHierarchyLimit
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.ClassicalDeFinetti
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarMagnetostriction
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSpheroid
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DopplerCooling
@@ -827,6 +829,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.EfimovThreeBody
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.EfimovWall
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.Evaporation
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.FeshbachResonance
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.FockCorrespondence
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.FockSpace
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskii
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskiiScaling
