@@ -272,6 +272,7 @@ public import PhyslibAlpha.Mathematics.Analysis.AnalyticEvolution
 public import PhyslibAlpha.Mathematics.Analysis.BirmanSchwinger
 public import PhyslibAlpha.Mathematics.Analysis.IsometricEvolution
 public import PhyslibAlpha.Mathematics.Analysis.LocalOperator
+public import PhyslibAlpha.Mathematics.Analysis.MinimalResolvent
 public import PhyslibAlpha.Mathematics.Analysis.Normed.HolderDual
 public import PhyslibAlpha.Mathematics.Analysis.RealBounds
 public import PhyslibAlpha.Mathematics.Analysis.SemilinearEvolution
