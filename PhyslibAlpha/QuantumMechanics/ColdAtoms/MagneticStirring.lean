@@ -42,6 +42,12 @@ and the flow is `α x y + β y z`. Continuity gives two linear conditions; witho
 to the irrotational quadrupole flow. The angular momentum of that flow, spread over vortices
 each carrying on average `2/7` quanta per atom, bounds the number of vortices that enter.
 
+The Thomas–Fermi ellipsoid with a linear velocity field evolves exactly by
+`Ṡ = -(B S + S B)`. Near resonance the deformation obeys a swept cubic oscillator; rescaling it
+to the standard form of autoresonance gives a capture threshold on the sweep rate that scales as
+the `4/3` power of the drive. At the cloud edge a universal boundary layer sets the minimal
+surface phase velocity; dipoles enter only through the edge gradient.
+
 The index integrals enter through their closed forms. Their relations to the integral
 representation, the onset frequency, the growth-rate constant and the seed amplification are
 inputs.
@@ -59,6 +65,9 @@ inputs.
 - `advection_eq_zero_iff` and `bernoulli_kinetic` give the stationary equations with tilt.
 - `vortex_average` and `vortex_number` estimate the number of nucleated vortices.
 - `seed_amplification` estimates the amplification needed from the seed.
+- `continuity_shape` gives the exact Thomas–Fermi shape evolution `Ṡ = -(B S + S B)`.
+- `autoresonance_parameter` and `capture_iff` give the capture threshold of a sweep.
+- `landau_eq`, `landau_contact` and `edgeGradient_eq` give the Landau frequency at the surface.
 
 ## iii. Table of contents
 
@@ -69,6 +78,8 @@ inputs.
 - E. Delayed onset under a sweep
 - F. Surface modes
 - G. Tilted stationary states and the vortex budget
+- H. Thomas–Fermi evolution and autoresonant capture
+- I. Landau criterion at the surface
 
 ## iv. References
 
@@ -523,5 +534,128 @@ lemma seed_amplification {Nμ E aObs : ℝ} (hN : 0 < Nμ) (hE : 0 < E) (ha : 0 
     log_div (by positivity) hE.ne', log_mul hN.ne' (by positivity), log_pow]
   push_cast
   ring
+
+/-! ## H. Thomas–Fermi evolution and autoresonant capture -/
+
+/-- **Continuity of the Thomas–Fermi ellipsoid.** For `n = n₀ (1 - rᵀ S r)` and `v = B r`, the
+constant part of the continuity equation gives `ṅ₀ = -n₀ tr B`; its quadratic part
+`-n₀ Ṡ - n₀ (B S + S B) - n₀ (tr B) S - ṅ₀ S = 0` then reduces to `Ṡ = -(B S + S B)`. -/
+lemma continuity_shape {S S' B : Matrix (Fin 3) (Fin 3) ℝ} {n₀ n₀' : ℝ} (hn : n₀ ≠ 0)
+    (h0 : n₀' = -n₀ * B.trace)
+    (h2 : -n₀ • S' - n₀ • (B * S + S * B) - (n₀ * B.trace) • S - n₀' • S = 0) :
+    S' = -(B * S + S * B) := by
+  subst h0
+  have h3 : n₀ • (S' + (B * S + S * B)) = 0 := by
+    linear_combination (norm := module) -h2
+  have h4 := (smul_eq_zero.1 h3).resolve_left hn
+  exact eq_neg_of_add_eq_zero_left h4
+
+/-- Near the resonance the linear coefficient of the stationary cubic factorizes exactly. -/
+lemma detuning_factor (ωQ Ω : ℝ) :
+    (ωQ ^ 2 - 4 * Ω ^ 2) / 2 = (ωQ - 2 * Ω) * (ωQ + 2 * Ω) / 2 := by
+  ring
+
+/-- With the drive `F = ε / ω_Q` and nonlinearity `κ = ω_Q / 4` the capture parameter
+`F κ^{1/2}` is `ε / (2 √ω_Q)`. -/
+lemma drive_mul_sqrt_nonlinearity {ωQ : ℝ} (hω : 0 < ωQ) (ε : ℝ) :
+    ε / ωQ * √(ωQ / 4) = ε / (2 * √ωQ) := by
+  rw [sqrt_div hω.le, show (4 : ℝ) = 2 ^ 2 by norm_num, sqrt_sq (by norm_num)]
+  have hs : 0 < √ωQ := sqrt_pos.2 hω
+  field_simp
+  rw [sq_sqrt hω.le]
+
+/-- **Autoresonance scaling.** With `t = T τ`, `a = A Ψ`, `2 Ω̇ T² = 1` and `κ A² T = 1`, the
+swept oscillator `i ȧ = -2 Ω̇ t a + κ |a|² a - F` becomes `i Ψ_τ + (τ - |Ψ|²) Ψ = μ` with
+`μ = F T / A = F κ^{1/2} (2 Ω̇)^{-3/4}`. -/
+lemma autoresonance_parameter {F κ T A sweep : ℝ} (hκ : 0 < κ) (hT : 0 < T) (hA : 0 < A)
+    (hs : 0 < sweep) (hTs : 2 * sweep * T ^ 2 = 1) (hAκ : κ * A ^ 2 * T = 1) :
+    F * T / A = F * √κ * (2 * sweep) ^ (-(3 / 4) : ℝ) := by
+  have hT' : T = (2 * sweep) ^ (-(1 / 2) : ℝ) := by
+    have : T ^ 2 = (2 * sweep)⁻¹ := by field_simp; linarith
+    rw [← sqrt_sq hT.le, this, sqrt_eq_rpow, inv_rpow (by positivity), ← rpow_neg (by positivity)]
+  have hA' : A = (κ * T) ^ (-(1 / 2) : ℝ) := by
+    have : A ^ 2 = (κ * T)⁻¹ := by field_simp; linarith
+    rw [← sqrt_sq hA.le, this, sqrt_eq_rpow, inv_rpow (by positivity), ← rpow_neg (by positivity)]
+  rw [hA', mul_rpow hκ.le hT.le, hT', ← rpow_mul (by positivity), sqrt_eq_rpow]
+  rw [div_eq_mul_inv, mul_inv, ← rpow_neg hκ.le, ← rpow_neg (by positivity)]
+  rw [mul_assoc F, mul_comm ((2 * sweep) ^ _), mul_assoc, ← rpow_add (by positivity)]
+  norm_num
+  ring
+
+/-- The critical sweep rate `½ (F κ^{1/2} / μ_c)^{4/3}` of autoresonant capture. -/
+def criticalSweep (Fκ μc : ℝ) : ℝ := 1 / 2 * (Fκ / μc) ^ (4 / 3 : ℝ)
+
+/-- **Capture threshold.** The swept condensate is captured on the upper branch, `μ > μ_c`,
+exactly for sweep rates below `criticalSweep`. -/
+lemma capture_iff {Fκ μc sweep : ℝ} (hF : 0 < Fκ) (hμ : 0 < μc) (hs : 0 < sweep) :
+    μc < Fκ * (2 * sweep) ^ (-(3 / 4) : ℝ) ↔ sweep < criticalSweep Fκ μc := by
+  have h2s : 0 < 2 * sweep := by positivity
+  have hq : 0 < Fκ / μc := div_pos hF hμ
+  rw [criticalSweep, ← div_lt_iff₀' hF, show μc / Fκ = (Fκ / μc)⁻¹ by rw [inv_div],
+    rpow_neg h2s.le, inv_lt_inv₀ hq (rpow_pos_of_pos h2s _)]
+  rw [show (2 * sweep) ^ (3 / 4 : ℝ) < Fκ / μc ↔
+      2 * sweep < (Fκ / μc) ^ (4 / 3 : ℝ) by
+    rw [← rpow_lt_rpow_iff (rpow_nonneg h2s.le _) hq.le (show (0 : ℝ) < 4 / 3 by norm_num),
+      ← rpow_mul h2s.le]
+    norm_num]
+  constructor <;> intro h <;> linarith
+
+/-! ## I. Landau criterion at the surface -/
+
+/-- **Boundary-layer scaling.** With `δ³ = ħ² / (2 m F)` the kinetic scale `ħ² / (2 m δ²)` equals
+the potential scale `F δ`, so the Thomas–Fermi edge reduces to `-u'' + ξ u + u³ = 0`. -/
+lemma boundaryLayer_scale {ħ m F δ : ℝ} (hm : m ≠ 0) (hδ : δ ≠ 0)
+    (h : δ ^ 3 = ħ ^ 2 / (2 * m * F)) (hF : F ≠ 0) :
+    ħ ^ 2 / (2 * m * δ ^ 2) = F * δ := by
+  have : ħ ^ 2 = 2 * m * F * δ ^ 3 := by rw [h]; field_simp
+  rw [this]
+  field_simp
+
+/-- In boundary-layer units the long-wavelength limit `Ω² = 2 q` is the Thomas–Fermi surface
+wave `ω² = F k / m`. -/
+lemma surfaceWave_units {ħ m F δ ω Ω k q : ℝ} (hm : m ≠ 0) (hδ : δ ≠ 0) (hF : F ≠ 0)
+    (hħ : ħ ≠ 0) (h : δ ^ 3 = ħ ^ 2 / (2 * m * F)) (hω : ω ^ 2 = F * k / m)
+    (hΩ : ω = F * δ * Ω / ħ) (hk : k = q / δ) : Ω ^ 2 = 2 * q := by
+  have hħ2 : ħ ^ 2 = 2 * m * F * δ ^ 3 := by rw [h]; field_simp
+  have : (F * δ * Ω / ħ) ^ 2 = F * (q / δ) / m := by rw [← hΩ, ← hk]; exact hω
+  field_simp at this
+  rw [hħ2] at this
+  have hc : 2 * m ^ 2 * F ^ 2 * δ ^ 3 ≠ 0 := by positivity
+  apply mul_left_cancel₀ hc
+  linear_combination (2 * m * F) * this
+
+/-- The Landau frequency `Ω_L = E₀ δ ν / (ħ R)` of the minimal surface phase velocity `ν`
+equals `ħ ν / (2 m δ R)`. -/
+lemma landau_eq {ħ m F δ R ν : ℝ} (hm : m ≠ 0) (hδ : δ ≠ 0) (hF : F ≠ 0) (hħ : ħ ≠ 0)
+    (hR : R ≠ 0) (h : δ ^ 3 = ħ ^ 2 / (2 * m * F)) :
+    F * δ * δ * ν / (ħ * R) = ħ * ν / (2 * m * δ * R) := by
+  have hħ2 : ħ ^ 2 = 2 * m * F * δ ^ 3 := by rw [h]; field_simp
+  field_simp
+  linear_combination (-ν) * hħ2
+
+/-- **Landau criterion without dipoles.** For the edge gradient `F = m ω⊥² R` and
+`a⊥² = ħ / (m ω⊥)` the Landau frequency obeys `(Ω_L / ω⊥)³ = 2 (ν / 2)³ (a⊥ / R)²`, that is
+`Ω_L / ω⊥ = (ν / 2) 2^{1/3} (a⊥ / R)^{2/3}`. -/
+lemma landau_contact {ħ m ω R δ a ν : ℝ} (hm : 0 < m) (hω : 0 < ω) (hR : 0 < R)
+    (ha : a ^ 2 = ħ / (m * ω)) (h : δ ^ 3 = ħ ^ 2 / (2 * m * (m * ω ^ 2 * R))) :
+    (ħ * ν / (2 * m * δ * R) / ω) ^ 3 = 2 * (ν / 2) ^ 3 * (a / R) ^ 2 := by
+  have hħ : ħ = a ^ 2 * m * ω := by rw [ha]; field_simp
+  rw [hħ] at h ⊢
+  have hδ3 : δ ^ 3 = a ^ 4 / (2 * R) := by rw [h]; field_simp
+  rw [div_pow, div_pow, show (2 * m * δ * R) ^ 3 = 8 * m ^ 3 * δ ^ 3 * R ^ 3 by ring, hδ3]
+  field_simp
+  ring
+
+/-- **Dipolar edge.** The local part of the static dipolar potential renormalizes the contact
+coupling, so the edge gradient is `(1 - ε̄) 2 g n₀ / R = m ω⊥² R η` with
+`η = (1 - ε̄) / (1 - ε̄ + (3/2) ε̄ j₁)`. -/
+lemma edgeGradient_eq {m g n₀ R ω ω₀ ε j₁ : ℝ} (hm : m ≠ 0) (hR : R ≠ 0)
+    (hd : 1 - ε + 3 / 2 * ε * j₁ ≠ 0) (h₀ : ω₀ ^ 2 = 2 * g * n₀ / (m * R ^ 2))
+    (heq : ω ^ 2 = ω₀ ^ 2 * (1 - ε + 3 / 2 * ε * j₁)) :
+    (1 - ε) * (2 * g * n₀ / R) = m * ω ^ 2 * R * ((1 - ε) / (1 - ε + 3 / 2 * ε * j₁)) := by
+  have hd' : (1 - ε) * 2 + ε * 3 * j₁ ≠ 0 := by
+    intro h; apply hd; linarith
+  rw [heq, h₀]
+  field_simp
 
 end ColdAtoms.MagneticStirring
