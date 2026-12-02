@@ -826,12 +826,16 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.EfimovThreeBody
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.EfimovWall
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.Evaporation
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.FeshbachResonance
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.FockSpace
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskii
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskiiScaling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeProduct
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeUniqueness
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeWellPosedness
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MagneticStirring
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.ManyBodyOperators
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MeanFieldEstimate
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MeanFieldLimit
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MicroscopicCollision
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MicroscopicContact
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MicroscopicHamiltonian
