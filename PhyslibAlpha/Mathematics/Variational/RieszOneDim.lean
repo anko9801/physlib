@@ -532,7 +532,8 @@ lemma rieszSet_le_symmSet_of_isCompact_real {A B C : Set ℝ} (hA : IsCompact A)
   have hA' : volume (symmSet volume (unionIvl sa)) ≤ volume A + 1 := by
     rw [measure_symmSet]; exact ha.le.trans (add_le_add le_rfl hδ1)
   refine ((rieszSet_mono hAa hBb hCc).trans (rieszSet_unionIvl_le sa sb sc)).trans
-    ((rieszSet_le_add_of_subset (C := symmSet volume C) (symmSet_mono (measure_mono hAa)) (measurableSet_symmSet (ν := volume) B)
+    ((rieszSet_le_add_of_subset (C := symmSet volume C) (symmSet_mono (measure_mono hAa))
+      (measurableSet_symmSet (ν := volume) B)
       (measurableSet_symmSet (ν := volume) (unionIvl sb))).trans ?_)
   rw [add_assoc]
   refine add_le_add le_rfl ?_

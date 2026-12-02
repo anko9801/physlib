@@ -285,7 +285,8 @@ lemma rieszSet_prod_eq {A B C : Set (α × ℝ)} (hA : MeasurableSet A) (hB : Me
   calc ∫⁻ s, ∫⁻ y, f (k, s) y ∂(ν.prod volume)
       = ∫⁻ s, ∫⁻ k', ∫⁻ t, f (k, s) (k', t) ∂volume ∂ν ∂volume := lintegral_congr fun s =>
         lintegral_prod _ (hf.comp (measurable_const.prodMk measurable_id)).aemeasurable
-    _ = ∫⁻ k', ∫⁻ s, ∫⁻ t, f (k, s) (k', t) ∂volume ∂volume ∂ν := lintegral_lintegral_swap hG.aemeasurable
+    _ = ∫⁻ k', ∫⁻ s, ∫⁻ t, f (k, s) (k', t) ∂volume ∂volume ∂ν :=
+        lintegral_lintegral_swap hG.aemeasurable
     _ = _ := by
         refine lintegral_congr fun k' => ?_
         rw [rieszSet_eq_lintegral (measurable_prodMk_left hA) (measurable_prodMk_left hB)
