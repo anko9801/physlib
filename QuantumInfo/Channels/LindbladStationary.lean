@@ -27,13 +27,14 @@ form a compact set, so a subsequence of the averages converges to a density matr
 
 - `MatrixMap.evolution_apply_eq_self` : a state annihilated by `L` is stationary.
 - `MatrixMap.exists_stationary` : existence of a stationary density matrix.
+- `MatrixMap.tendsto_average_of_unique` : time averages converge to a unique stationary state.
 
 ## iii. Table of contents
 
 - A. Density matrices
 - B. Differentiating the semigroup
 - C. Stationarity from the kernel
-- D. Existence of a stationary state
+- D. Existence of a stationary state and ergodic averages
 
 ## iv. References
 
@@ -169,7 +170,7 @@ lemma evolution_apply_eq_self {L : MatrixMap d d ℂ} {ρ : Matrix d d ℂ} (hρ
   · rw [Set.mem_ofPred_eq, toMatrix_symm_step]
     simp [hρ]
 
-/-! ## D. Existence of a stationary state -/
+/-! ## D. Existence of a stationary state and ergodic averages -/
 
 section Existence
 
@@ -218,6 +219,26 @@ theorem exists_stationary [Nonempty d] {L : MatrixMap d d ℂ}
         tendsto_const_nhds)
     simpa using h1.mul_const (2 * B)
   exact ⟨ρ, hρ, hL, evolution_apply_eq_self hL⟩
+
+/-- **Mean ergodic theorem.** If `ρₛ` is the only density matrix annihilated by `L`, the time
+averages `T⁻¹ ∫₀ᵀ e^{tL} ρ dt` of every initial density matrix converge to `ρₛ`. -/
+lemma tendsto_average_of_unique {L : MatrixMap d d ℂ}
+    (h : ∀ t : ℝ, 0 ≤ t → (evolution L t).IsCompletelyPositive ∧
+      (evolution L t).IsTracePreserving)
+    {ρₛ : Matrix d d ℂ} (hu : ∀ σ ∈ densityMatrices d, L σ = 0 → σ = ρₛ)
+    {ρ : Matrix d d ℂ} (hρ : ρ ∈ densityMatrices d) :
+    Tendsto (fun T : ℝ => T⁻¹ • ∫ t in (0 : ℝ)..T, evolution L t ρ) atTop (𝓝 ρₛ) := by
+  obtain ⟨B, hB⟩ := isCompact_densityMatrices.isBounded.exists_norm_le (E := Matrix d d ℂ)
+  have hK : IsCompact (densityMatrices d) := isCompact_densityMatrices
+  refine hK.tendsto_nhds_of_unique_mapClusterPt ((eventually_gt_atTop 0).mono fun T hT =>
+    average_mem_densityMatrices h hρ hT) fun σ hσ hc => hu σ hσ ?_
+  have hL0 : Tendsto (fun T : ℝ => L (T⁻¹ • ∫ t in (0 : ℝ)..T, evolution L t ρ)) atTop (𝓝 0) :=
+    squeeze_zero_norm' ((eventually_gt_atTop 0).mono fun T hT =>
+      norm_apply_average_le h hB hρ hT) (by simpa using tendsto_inv_atTop_zero.mul_const (2 * B))
+  have hcL : Continuous L := LinearMap.continuous_of_finiteDimensional L
+  have hcl : ClusterPt (L σ) (𝓝 0) :=
+    ClusterPt.mono (hc.tendsto_comp (hcL.tendsto σ)) hL0
+  exact eq_of_nhds_neBot hcl
 
 end Existence
 
