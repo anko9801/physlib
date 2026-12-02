@@ -5,7 +5,8 @@ Authors: anko9801
 -/
 module
 
-public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarMagnetostriction
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSpheroid
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingFieldSpin
 public import Physlib.QuantumMechanics.HarmonicOscillator.OneDimension.TISE
 
 /-!
@@ -50,7 +51,7 @@ centre, `ε_dd g n₀ (1 - f) / (6 g_F μ_B)`.
 - `effectiveFrequency_resonantLarmor` and `resonantField_sub` give the core resonance in a
   rotating tilted field and its splitting `2 B_Ω cos θ` between the senses of rotation.
 - `haloLength` and `haloStrength` set the scale of the flipped halo around a core.
-- `center_curvature` and `criticalField_eq` give the field below which the polarized state
+- `criticalField_eq` gives the field below which the polarized state
   loses stability, and `precession_average` the factor `3/2` of a non-adiabatic release.
 
 ## iii. Table of contents
@@ -74,15 +75,14 @@ centre, `ε_dd g n₀ (1 - f) / (6 g_F μ_B)`.
 
 namespace ColdAtoms.VortexCoreBarnett
 
-open Real DipolarMagnetostriction QuantumMechanics.OneDimension
+open Real QuantumMechanics.OneDimension
 
 /-! ## A. Transverse dipolar coupling and selection rules -/
 
 /-- The lowering combination `∂_z (∂ₓ - i ∂ᵧ) φ` of the Thomas–Fermi potential. -/
-lemma lowering_eq (n₀ R Rz f x y z : ℝ) :
-    (φxz n₀ R Rz f x z : ℂ) - Complex.I * φyz n₀ R Rz f y z =
-      4 * a₄ n₀ R Rz f * z * (x - Complex.I * y) := by
-  simp only [φxz, φyz]
+lemma lowering_eq (S : Spheroid) (n₀ x y z : ℝ) :
+    (S.φxz n₀ x z : ℂ) - Complex.I * S.φyz n₀ y z = 4 * S.a₄ n₀ * z * (x - Complex.I * y) := by
+  simp only [Spheroid.φxz, Spheroid.φyz]
   push_cast
   ring
 
@@ -97,26 +97,24 @@ lemma sub_I_mul_eq (ρ φ : ℝ) :
 /-- Coupling `ħ Ω_c` of `m = -F` to `m = -F + 1` by the transverse dipolar field, for `F = 6`.
 The prefactor `√12 / 2` is the matrix element of the raising operator and `κ` is
 `g_F μ_B μ₀ μ`. -/
-def coupling (κ n₀ R Rz f ρ φ z : ℝ) : ℂ :=
-  √12 / 2 * κ * (4 * a₄ n₀ R Rz f * z * (ρ * Complex.exp (-Complex.I * φ)))
+def coupling (S : Spheroid) (κ n₀ ρ φ z : ℝ) : ℂ :=
+  √12 / 2 * κ * (4 * S.a₄ n₀ * z * (ρ * Complex.exp (-Complex.I * φ)))
 
 /-- With `g_F μ_B μ₀ μ n₀ = ε_dd g n₀ / 2` the coupling is
 `-(√3 / 2) ε_dd g n₀ f z ρ e^{-iφ} / (R² - R_z²)`. -/
-lemma coupling_eq {κ ε g n₀ R Rz : ℝ} (hD : R ^ 2 - Rz ^ 2 ≠ 0) (hκ : κ = ε * g / 2)
-    (f ρ φ z : ℝ) :
-    coupling κ n₀ R Rz f ρ φ z =
-      -(√3 / 2) * ε * g * n₀ * f * (z * ρ * Complex.exp (-Complex.I * φ)) /
-        (R ^ 2 - Rz ^ 2) := by
+lemma coupling_eq (S : Spheroid) {κ ε g n₀ : ℝ} (hκ : κ = ε * g / 2) (ρ φ z : ℝ) :
+    coupling S κ n₀ ρ φ z =
+      -(√3 / 2) * ε * g * n₀ * S.f * (z * ρ * Complex.exp (-Complex.I * φ)) / S.D := by
   have h12 : √12 = 2 * √3 := by
     rw [show (12 : ℝ) = 2 ^ 2 * 3 by norm_num, sqrt_mul (by norm_num), sqrt_sq (by norm_num)]
-  have hD' : ((R ^ 2 - Rz ^ 2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hD
-  simp only [coupling, a₄, h12, hκ]
+  have hD' : ((S.D : ℝ) : ℂ) ≠ 0 := by exact_mod_cast S.D_ne_zero
+  simp only [coupling, Spheroid.a₄, Spheroid.Ixz, h12, hκ]
   push_cast
   field_simp
 
 /-- The coupling is odd under `z ↦ -z`, so the flipped state is odd along the core. -/
-lemma coupling_neg_z (κ n₀ R Rz f ρ φ z : ℝ) :
-    coupling κ n₀ R Rz f ρ φ (-z) = -coupling κ n₀ R Rz f ρ φ z := by
+lemma coupling_neg_z (S : Spheroid) (κ n₀ ρ φ z : ℝ) :
+    coupling S κ n₀ ρ φ (-z) = -coupling S κ n₀ ρ φ z := by
   simp only [coupling]
   push_cast
   ring
@@ -290,17 +288,12 @@ def haloStrength (ε : ℝ) : ℝ := (1 - 5 * ε / 6) / (1 - ε)
 lemma haloStrength_europium : 1.19 < haloStrength 0.544 ∧ haloStrength 0.544 < 1.2 := by
   norm_num [haloStrength]
 
-/-- At the centre of a cloud polarized along `z` the dipolar curvature `-∂_z² φ` is
-`n₀ (1 - f) / 3`. -/
-lemma center_curvature (n₀ R Rz f : ℝ) :
-    -DipolarMagnetostriction.φzz n₀ R Rz f 0 0 0 = n₀ * (1 - f) / 3 := by
-  simp only [DipolarMagnetostriction.φzz, DipolarMagnetostriction.a₂]
-  ring
-
-/-- **Polarization limit.** The internal field at the centre reverses below
-`B_c = E_d (1 - f) / (3 g_F μ_B)` with `E_d = ε_dd g n₀ / 2`. -/
-lemma criticalField_eq {gμ : ℝ} (hgμ : gμ ≠ 0) (ε g n₀ f : ℝ) :
-    ε * g * n₀ / 2 * (1 - f) / 3 / gμ = ε * g * n₀ * (1 - f) / (6 * gμ) := by
+/-- **Polarization limit.** The internal field `E_d (-∂_z² φ / n₀)` at the centre, with
+`E_d = ε_dd g n₀ / 2` and the curvature `Spheroid.center_curvature`, reverses below
+`B_c = E_d (1 - f) / (3 g_F μ_B)`. -/
+lemma criticalField_eq (S : Spheroid) {gμ n₀ : ℝ} (hgμ : gμ ≠ 0) (hn : n₀ ≠ 0) (ε g : ℝ) :
+    ε * g * n₀ / 2 * (-S.φzz n₀ 0 0 0 / n₀) / gμ = ε * g * n₀ * (1 - S.f) / (6 * gμ) := by
+  rw [S.center_curvature]
   field_simp
   ring
 

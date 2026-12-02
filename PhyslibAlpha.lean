@@ -807,6 +807,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoseHubbardThermodynamic
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoundedHierarchy
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.BoundedHierarchyLimit
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarMagnetostriction
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSpheroid
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DopplerCooling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.Efimov
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.EfimovContact
@@ -837,6 +838,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SidebandCooling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SigmaPolarizationCooling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SigmaPolarizationTemperature
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SpinorDynamics
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.StirringNucleation
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SubDoppler
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.TimeOfFlight
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.VortexCoreBarnett
