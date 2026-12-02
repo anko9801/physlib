@@ -820,6 +820,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskii
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskiiScaling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeProduct
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeUniqueness
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MagneticStirring
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MicroscopicCollision
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MicroscopicContact
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MicroscopicHamiltonian

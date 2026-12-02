@@ -22,9 +22,10 @@ potential of a cloud polarized along `z`. The shape function `f(κ)` of the aspe
 
 The dipolar potential of a polarization `(sin θ', 0, cos θ')` is
 `Φ_dd = -C_dd (n̂ᵢ n̂ⱼ ∂ᵢ ∂ⱼ φ + n / 3)`. The difference of its `x²` and `y²` coefficients is
-`-C_dd n₀ A(κ) sin² θ' / (2 R²)` with `A(κ) = 1 + κ² f / (2 (κ² - 1))`. With the Thomas–Fermi
-relation `g n₀ = m ω⊥² R² / 2` and `C_dd = 3 g ε_dd` this is an effective trap ellipticity
-`3 ε_dd A(κ) sin² θ' / 4`, to first order in `ε_dd`.
+`-C_dd n₀ A(κ) sin² θ' / (2 R²)` with `A(κ) = 1 + κ² f / (2 (κ² - 1))`. With
+`C_dd = 3 g ε_dd` and `ω₀` defined by `g n₀ = m ω₀² R² / 2` this is an effective trap
+ellipticity `3 ε_dd A(κ) sin² θ' ω₀² / (4 ω⊥²)` for a radial trap frequency `ω⊥`, to first order
+in the drive. Without dipolar interaction `ω₀ = ω⊥`.
 
 The polarization angle of a saturated spin in a field rotating at `Ω` depends on the sense of
 rotation. To first order in `Ω / ω_L` the ellipticities for the two senses differ by the
@@ -181,18 +182,19 @@ def sqFreqX (m ω C n₀ R Rz f s c : ℝ) : ℝ := ω ^ 2 + 2 / m * quadX C n�
 /-- Squared effective trap frequency along `y`. -/
 def sqFreqY (m ω C n₀ R Rz f s c : ℝ) : ℝ := ω ^ 2 + 2 / m * quadY C n₀ R Rz f s c
 
-/-- With `C_dd = 3 g ε_dd` and the Thomas–Fermi relation `g n₀ = m ω⊥² R² / 2`, the trap
-becomes elliptic in proportion to `ε_dd A(κ) sin² θ'`. -/
-lemma sq_freqY_sub_sq_freqX {m ω g ε n₀ R Rz f s c : ℝ} (hm : m ≠ 0) (hR : R ≠ 0)
-    (hRz : Rz ≠ 0) (hD : R ^ 2 - Rz ^ 2 ≠ 0) (hTF : g * n₀ = m * ω ^ 2 * R ^ 2 / 2) :
+/-- With `C_dd = 3 g ε_dd` and the Thomas–Fermi relation `g n₀ = m ω₀² R² / 2`, the trap
+becomes elliptic in proportion to `ε_dd A(κ) sin² θ'`. Without dipolar interaction `ω₀` is the
+radial trap frequency. -/
+lemma sq_freqY_sub_sq_freqX {m ω ω₀ g ε n₀ R Rz f s c : ℝ} (hm : m ≠ 0) (hR : R ≠ 0)
+    (hRz : Rz ≠ 0) (hD : R ^ 2 - Rz ^ 2 ≠ 0) (hTF : g * n₀ = m * ω₀ ^ 2 * R ^ 2 / 2) :
     sqFreqY m ω (3 * g * ε) n₀ R Rz f s c - sqFreqX m ω (3 * g * ε) n₀ R Rz f s c =
-      3 / 2 * ε * ω ^ 2 * anisotropy f (R / Rz) * s ^ 2 := by
+      3 / 2 * ε * ω₀ ^ 2 * anisotropy f (R / Rz) * s ^ 2 := by
   have h8 := a₃_eq_anisotropy hR hRz hD n₀ f
   have e : sqFreqY m ω (3 * g * ε) n₀ R Rz f s c - sqFreqX m ω (3 * g * ε) n₀ R Rz f s c =
       2 / m * (3 * g * ε) * (8 * a₃ n₀ R Rz f) * s ^ 2 := by
     simp only [sqFreqX, sqFreqY, quadX, quadY]; ring
   rw [e, h8]
-  have hgn : g * n₀ / (m * R ^ 2) = ω ^ 2 / 2 := by
+  have hgn : g * n₀ / (m * R ^ 2) = ω₀ ^ 2 / 2 := by
     rw [hTF]; field_simp
   calc 2 / m * (3 * g * ε) * (n₀ / (2 * R ^ 2) * anisotropy f (R / Rz)) * s ^ 2
       = 3 * ε * (g * n₀ / (m * R ^ 2)) * anisotropy f (R / Rz) * s ^ 2 := by
@@ -204,10 +206,11 @@ value to first order in `ε_dd`. -/
 def ellipticity (m ω C n₀ R Rz f s c : ℝ) : ℝ :=
   (sqFreqY m ω C n₀ R Rz f s c - sqFreqX m ω C n₀ R Rz f s c) / (2 * ω ^ 2)
 
-/-- The effective ellipticity `3 ε_dd A(κ) sin² θ' / 4`. -/
-lemma ellipticity_eq {m ω g ε n₀ R Rz f s c : ℝ} (hm : m ≠ 0) (hω : ω ≠ 0) (hR : R ≠ 0)
-    (hRz : Rz ≠ 0) (hD : R ^ 2 - Rz ^ 2 ≠ 0) (hTF : g * n₀ = m * ω ^ 2 * R ^ 2 / 2) :
-    ellipticity m ω (3 * g * ε) n₀ R Rz f s c = 3 / 4 * ε * anisotropy f (R / Rz) * s ^ 2 := by
+/-- The effective ellipticity `3 ε_dd A(κ) sin² θ' ω₀² / (4 ω⊥²)`. -/
+lemma ellipticity_eq {m ω ω₀ g ε n₀ R Rz f s c : ℝ} (hm : m ≠ 0) (hω : ω ≠ 0) (hR : R ≠ 0)
+    (hRz : Rz ≠ 0) (hD : R ^ 2 - Rz ^ 2 ≠ 0) (hTF : g * n₀ = m * ω₀ ^ 2 * R ^ 2 / 2) :
+    ellipticity m ω (3 * g * ε) n₀ R Rz f s c =
+      3 / 4 * ε * anisotropy f (R / Rz) * s ^ 2 * (ω₀ ^ 2 / ω ^ 2) := by
   rw [ellipticity, sq_freqY_sub_sq_freqX hm hR hRz hD hTF]
   field_simp
   ring
