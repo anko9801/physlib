@@ -142,6 +142,23 @@ lemma measurable_rieszInner [SFinite μ] {B C : Set E} (hB : MeasurableSet B)
     (hC : MeasurableSet C) : Measurable fun x => μ ({y | x - y ∈ B} ∩ C) :=
   measurable_measure_prodMk_left (measurableSet_rieszPairs hB hC)
 
+omit [μ.IsAddLeftInvariant] [μ.IsNegInvariant] in
+/-- `I(A, B, C)` as a double integral of indicator functions. -/
+lemma rieszSet_eq_lintegral [SFinite μ] {A B C : Set E} (hA : MeasurableSet A)
+    (hB : MeasurableSet B) (hC : MeasurableSet C) :
+    rieszSet μ A B C = ∫⁻ x, ∫⁻ y, A.indicator 1 x * (B.indicator 1 (x - y) * C.indicator 1 y)
+      ∂μ ∂μ := by
+  rw [rieszSet, ← lintegral_indicator hA]
+  refine lintegral_congr fun x => ?_
+  have hin : μ ({y | x - y ∈ B} ∩ C) = ∫⁻ y, B.indicator 1 (x - y) * C.indicator 1 y ∂μ := by
+    rw [← lintegral_indicator_one ((measurableSet_sub_mem hB x).inter hC)]
+    refine lintegral_congr fun y => ?_
+    by_cases h1 : x - y ∈ B <;> by_cases h2 : y ∈ C <;> simp [h1, h2]
+  by_cases hx : x ∈ A
+  · simp only [indicator_of_mem hx, Pi.one_apply, one_mul]
+    exact hin
+  · simp [hx]
+
 /-- `I(E, B, C) = μ(B) μ(C)`. -/
 lemma rieszSet_univ [SFinite μ] {B C : Set E} (hB : MeasurableSet B) (hC : MeasurableSet C) :
     rieszSet μ univ B C = μ B * μ C := by
