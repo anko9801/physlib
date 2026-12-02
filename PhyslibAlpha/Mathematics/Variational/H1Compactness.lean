@@ -386,4 +386,83 @@ lemma norm_le_of_tendsto_inner {x : ℕ → H} {y : H} {C : ℝ}
 
 end Weak
 
+/-! ## F. Closedness of the weak gradient and lower semicontinuity of the kinetic energy -/
+
+/-- The squared `L²` norm of a vector-valued function is the integral of its squared
+pointwise norm. -/
+lemma Lp.norm_sq_eq_integral_vec (f : Lp E 2 (volume : Measure E)) :
+    ‖f‖ ^ 2 = ∫ x, ‖(f : E → E) x‖ ^ 2 := by
+  rw [@norm_sq_eq_re_inner ℝ, MeasureTheory.L2.inner_def]
+  simp
+
+lemma norm_toLp_sq {f : E → E} (hf : MemLp f 2) : ‖hf.toLp f‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 := by
+  rw [Lp.norm_sq_eq_integral_vec]
+  exact integral_congr_ae (hf.coeFn_toLp.mono fun x hx => by simp only [hx])
+
+lemma inner_toLp_real {f a : E → ℝ} (hf : MemLp f 2) (ha : MemLp a 2) :
+    ⟪hf.toLp f, ha.toLp a⟫ = ∫ x, f x * a x := by
+  rw [MeasureTheory.L2.inner_def]
+  refine integral_congr_ae ((hf.coeFn_toLp.and ha.coeFn_toLp).mono fun x hx => ?_)
+  dsimp only; rw [hx.1, hx.2]; simp [mul_comm]
+
+lemma inner_toLp_vec {f a : E → E} (hf : MemLp f 2) (ha : MemLp a 2) :
+    ⟪hf.toLp f, ha.toLp a⟫ = ∫ x, ⟪f x, a x⟫ := by
+  rw [MeasureTheory.L2.inner_def]
+  exact integral_congr_ae ((hf.coeFn_toLp.and ha.coeFn_toLp).mono fun x hx => by
+    dsimp only; rw [hx.1, hx.2])
+
+/-- **Closedness of `H¹` under `L²` convergence.** If `u k → w` in `L²` while the weak
+gradients stay bounded in `L²`, then `w` has a weak gradient, and its kinetic energy is at
+most any eventual bound of the kinetic energies of `u k`. -/
+theorem HasWeakGrad.of_tendsto {u : ℕ → E → ℝ} {g : ℕ → E → E}
+    (h : ∀ k, HasWeakGrad (u k) (g k)) {w : Lp ℝ 2 (volume : Measure E)}
+    (hw : Tendsto (fun k => (h k).memLp.toLp (u k)) atTop (𝓝 w)) {B C : ℝ}
+    (hB : ∀ k, ∫ x, ‖g k x‖ ^ 2 ≤ B) (hC : ∀ᶠ k in atTop, ∫ x, ‖g k x‖ ^ 2 ≤ C) :
+    ∃ G : E → E, HasWeakGrad (w : E → ℝ) G ∧ ∫ x, ‖G x‖ ^ 2 ≤ C := by
+  set Gk : ℕ → Lp E 2 (volume : Measure E) := fun k => (h k).memLp_grad.toLp (g k)
+  have hGk : ∀ k, ‖Gk k‖ ^ 2 = ∫ x, ‖g k x‖ ^ 2 := fun k => norm_toLp_sq _
+  have hnorm : ∀ {D : ℝ} k, ∫ x, ‖g k x‖ ^ 2 ≤ D → ‖Gk k‖ ≤ Real.sqrt D := fun k hk =>
+    Real.le_sqrt_of_sq_le ((hGk k).le.trans hk)
+  obtain ⟨φ, hφ, y, hy⟩ := exists_subseq_tendsto_inner (x := Gk) (fun k => hnorm k (hB k))
+  have hwφ := hw.comp hφ.tendsto_atTop
+  refine ⟨y, ⟨Lp.memLp w, Lp.memLp y, fun ψ hψ hψc v => ?_⟩, ?_⟩
+  · have hψ1 : ContDiff ℝ 1 ψ := hψ.of_le (by exact_mod_cast le_top)
+    have hdψ : Continuous fun x => fderiv ℝ ψ x v :=
+      (hψ1.continuous_fderiv one_ne_zero).clm_apply continuous_const
+    have hdψc : HasCompactSupport fun x => fderiv ℝ ψ x v :=
+      (hψc.fderiv (𝕜 := ℝ)).comp_left (g := fun L : E →L[ℝ] ℝ => L v) (by simp)
+    have ha : MemLp (fun x => fderiv ℝ ψ x v) 2 := hdψ.memLp_of_hasCompactSupport hdψc
+    have hb : MemLp (fun x => ψ x • v) 2 :=
+      (hψ.continuous.smul continuous_const).memLp_of_hasCompactSupport
+        (hψc.smul_right (f' := fun _ => v))
+    -- both sides of the weak derivative identity are inner products in `L²`
+    have hl : Tendsto (fun k => ∫ x, u (φ k) x * fderiv ℝ ψ x v) atTop
+        (𝓝 ⟪w, ha.toLp _⟫) := by
+      have := (hwφ.inner (𝕜 := ℝ) (tendsto_const_nhds (x := ha.toLp _)))
+      refine this.congr fun k => ?_
+      exact inner_toLp_real (h (φ k)).memLp ha
+    have hr : Tendsto (fun k => -∫ x, ⟪g (φ k) x, v⟫ * ψ x) atTop
+        (𝓝 (-⟪y, hb.toLp _⟫)) := by
+      refine (hy (hb.toLp _)).neg.congr fun k => ?_
+      simp only [Gk, inner_toLp_vec, inner_smul_right, mul_comm]
+    have heq := tendsto_nhds_unique hl
+      (hr.congr fun k => ((h (φ k)).integral_eq ψ hψ hψc v).symm)
+    have e1 : ⟪w, ha.toLp _⟫ = ∫ x, (w : E → ℝ) x * fderiv ℝ ψ x v := by
+      rw [MeasureTheory.L2.inner_def]
+      refine integral_congr_ae (ha.coeFn_toLp.mono fun x hx => ?_)
+      dsimp only; rw [hx]; simp [mul_comm]
+    have e2 : ⟪y, hb.toLp _⟫ = ∫ x, ⟪(y : E → E) x, v⟫ * ψ x := by
+      rw [MeasureTheory.L2.inner_def]
+      refine integral_congr_ae (hb.coeFn_toLp.mono fun x hx => ?_)
+      dsimp only; rw [hx]; simp [inner_smul_right, mul_comm]
+    rw [← e1, heq, e2]
+  · have hC0 : 0 ≤ C := by
+      obtain ⟨k, hk⟩ := hC.exists
+      exact (integral_nonneg fun _ => sq_nonneg _).trans hk
+    have hyC : ‖y‖ ≤ Real.sqrt C := norm_le_of_tendsto_inner hy
+      ((hφ.tendsto_atTop.eventually hC).mono fun k hk => hnorm _ hk)
+    rw [← Lp.norm_sq_eq_integral_vec]
+    calc ‖y‖ ^ 2 ≤ Real.sqrt C ^ 2 := by gcongr
+      _ = C := Real.sq_sqrt hC0
+
 end ConcentrationCompactness
