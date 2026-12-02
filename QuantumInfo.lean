@@ -9,6 +9,7 @@ public import QuantumInfo.Capacity.Capacity
 public import QuantumInfo.Capacity.Capacity_doc
 public import QuantumInfo.Channels.Bundled
 public import QuantumInfo.Channels.CPTP
+public import QuantumInfo.Channels.DaviesGenerator
 public import QuantumInfo.Channels.DegradableOrder
 public import QuantumInfo.Channels.Dual
 public import QuantumInfo.Channels.Lindblad
