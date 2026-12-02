@@ -71,6 +71,7 @@ LinearPMap.IsSelfAdjoint.exists_unitaryGroup
 LinearPMap.IsSelfAdjoint.existsUnique_unitaryGroup
 LinearPMap.IsSelfAdjoint.unitaryGroup_vadd
 LinearPMap.IsSelfAdjoint.add_of_relBound
+SemiboundedForm.operator_isSelfAdjoint
 OneParameterUnitaryGroup.exists_isSelfAdjoint_eq_unitaryGroup
 
 [QuantumInfo]
