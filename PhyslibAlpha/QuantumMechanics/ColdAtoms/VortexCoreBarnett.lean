@@ -5,7 +5,7 @@ Authors: anko9801
 -/
 module
 
-public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSpheroid
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SpinCurling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingFieldSpin
 public import Physlib.QuantumMechanics.HarmonicOscillator.OneDimension.TISE
 
@@ -53,6 +53,8 @@ centre, `ε_dd g n₀ (1 - f) / (6 g_F μ_B)`.
 - `haloLength` and `haloStrength` set the scale of the flipped halo around a core.
 - `criticalField_eq` gives the field below which the polarized state
   loses stability, and `precession_average` the factor `3/2` of a non-adiabatic release.
+- `bindingEnergy_eq_level` and `coreThreshold` write every core threshold as a well depth
+  minus a harmonic level of `SpinCurling`.
 
 ## iii. Table of contents
 
@@ -60,6 +62,7 @@ centre, `ε_dd g n₀ (1 - f) / (6 g_F μ_B)`.
 - B. Energetics of the flipped core
 - C. Tilted rotating field
 - D. Bulk tilt and the stability of the polarized state
+- E. Azimuthal core channel
 
 ## iv. References
 
@@ -177,6 +180,16 @@ lemma eigenValue_one_le_of_odd (Q : HarmonicOscillator) {n : ℕ} (hn : Odd n) :
 
 /-- The binding energy of the core relative to the chemical potential. -/
 def bindingEnergy (c μ ωz : ℝ) : ℝ := c * μ - 3 / 2 * √c * Constants.ℏ * ωz
+
+/-- The binding energy is the core depth minus the first odd level of the axial well. -/
+lemma bindingEnergy_eq_level {m ωz c : ℝ} (hm : 0 < m) (hωz : 0 < ωz) (hc : 0 < c) (μ : ℝ) :
+    bindingEnergy c μ ωz = c * μ -
+      SpinCurling.oscillatorLevel ((Constants.ℏ : ℝ) ^ 2 / (2 * m)) (m * (√c * ωz) ^ 2 / 2) 1 := by
+  have h := SpinCurling.oscillatorLevel_eq_eigenValue (axialOscillator hm hωz hc) 1
+  rw [show (axialOscillator hm hωz hc).m = m from rfl,
+    show (axialOscillator hm hωz hc).ω = √c * ωz from rfl] at h
+  rw [h, axialOscillator_eigenValue_one, bindingEnergy]
+  ring
 
 /-- **Barnett threshold.** A flipped atom in the lowest mode odd along the core lies below the
 condensate exactly when `ħ ω_L` is below the binding energy `c μ - 3 ħ √c ω_z / 2`. -/
@@ -316,5 +329,32 @@ lemma precession_average (θ₀ : ℝ) :
     | exact (continuous_const.mul continuous_cos).intervalIntegrable _ _
     | exact (continuous_const.mul (continuous_cos.pow 2)).intervalIntegrable _ _
     | exact (continuous_const.sub (continuous_const.mul continuous_cos)).intervalIntegrable _ _
+
+/-! ## E. Azimuthal core channel -/
+
+/-- Threshold `c g' n₀ + E_d (1 - f) / 3 - (2 n_z + 1) √(D' K_φ)` of the azimuthal channel along
+a vortex of winding `+1`: the contact core depth plus the centre reversal of the internal field,
+minus the axial level of stiffness `K_φ = E_d β + c g' n₀ / R_z²`. -/
+def coreThreshold (S : Spheroid) (c gn Ed D' : ℝ) (nz : ℕ) : ℝ :=
+  c * gn + Ed * (1 - S.f) / 3 -
+    SpinCurling.oscillatorLevel D' (Ed * SpinCurling.curvatureZ S + c * gn / S.Rz ^ 2) nz
+
+/-- Successive axial levels of the core channel are spaced by `2 √(D' K_φ)`. -/
+lemma coreThreshold_succ (S : Spheroid) (c gn Ed D' : ℝ) (nz : ℕ) :
+    coreThreshold S c gn Ed D' nz - coreThreshold S c gn Ed D' (nz + 1) =
+      2 * √(D' * (Ed * SpinCurling.curvatureZ S + c * gn / S.Rz ^ 2)) := by
+  simp only [coreThreshold, SpinCurling.oscillatorLevel]
+  push_cast
+  ring
+
+/-- The azimuthal core channel exceeds the uniform curling threshold by the core depth, less
+the difference of the zero-point levels of the two wells. -/
+lemma coreThreshold_sub_curling (S : Spheroid) (c gn Ed D' : ℝ) :
+    coreThreshold S c gn Ed D' 0 - SpinCurling.curlingThreshold S Ed D' =
+      c * gn + SpinCurling.wellLevel D' (Ed * SpinCurling.curvatureρ S)
+          (Ed * SpinCurling.curvatureZ S) 1 0 0 -
+        SpinCurling.oscillatorLevel D' (Ed * SpinCurling.curvatureZ S + c * gn / S.Rz ^ 2) 0 := by
+  rw [coreThreshold, SpinCurling.curlingThreshold]
+  ring
 
 end ColdAtoms.VortexCoreBarnett

@@ -6,7 +6,7 @@ Authors: anko9801
 module
 
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSpheroid
-public import Physlib.QuantumMechanics.PlanckConstant
+public import Physlib.QuantumMechanics.HarmonicOscillator.OneDimension.TISE
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 
@@ -30,8 +30,9 @@ grows exponentially at `2 π √(|λ_φ| λ_r)` without dissipation. In the harm
 the internal-field well the threshold lies below the centre reversal `E_d (1 - f) / 3` by the
 zero-point energy of the stiffness.
 
-Around a vortex of winding `+1` the azimuthal channel of the flipped component sees the contact
-core well and the internal field, and is harmonic along the core.
+Every threshold of this kind is a well depth minus the zero-point level of a separable harmonic
+well, `(2 n + 1) √(D' K)` per axis. These levels are those of the Physlib harmonic oscillator, and
+the same form gives the vortex-core thresholds of `VortexCoreBarnett`.
 
 ## ii. Key results
 
@@ -39,14 +40,14 @@ core well and the internal field, and is harmonic along the core.
 - `precession_growth` gives the exponential growth of the curling mode.
 - `curlingThreshold_lt` places the curling threshold below the centre reversal.
 - `spinStiffness_eq` gives `D' = ħ / (4 π m)`.
-- `coreThreshold_succ` gives the ladder of azimuthal core thresholds along a vortex.
+- `oscillatorLevel_eq_eigenValue` identifies the well levels with the Physlib oscillator.
 
 ## iii. Table of contents
 
 - A. Internal field of the spheroid
 - B. Precession and growth
-- C. Curling threshold
-- D. Azimuthal core channel
+- C. Harmonic wells
+- D. Curling threshold
 
 ## iv. References
 
@@ -122,7 +123,37 @@ lemma precession_growth {hφ hr : ℝ} (hφ0 : hφ < 0) (hr0 : 0 < hr) (t : ℝ)
     have hsq' : √(-(hr * hφ)) ^ 2 = -(hr * hφ) := sq_sqrt (by nlinarith)
     linear_combination hsq'
 
-/-! ## C. Curling threshold -/
+/-! ## C. Harmonic wells -/
+
+/-- The `n`th level `(2 n + 1) √(D' K)` of `-D' ∂² + K x²`. -/
+def oscillatorLevel (D' K : ℝ) (n : ℕ) : ℝ := (2 * n + 1) * √(D' * K)
+
+/-- The levels are those of the Physlib oscillator, with `D' = ħ² / (2 m)` and `K = m ω² / 2`. -/
+lemma oscillatorLevel_eq_eigenValue (Q : QuantumMechanics.OneDimension.HarmonicOscillator)
+    (n : ℕ) :
+    oscillatorLevel ((Constants.ℏ : ℝ) ^ 2 / (2 * Q.m)) (Q.m * Q.ω ^ 2 / 2) n = Q.eigenValue n := by
+  have hm := Q.hm
+  have hω := Q.hω
+  have hℏ : (0 : ℝ) < Constants.ℏ := Constants.ℏ.2
+  have h : (Constants.ℏ : ℝ) ^ 2 / (2 * Q.m) * (Q.m * Q.ω ^ 2 / 2) =
+      (Constants.ℏ * Q.ω / 2) ^ 2 := by
+    field_simp
+  rw [oscillatorLevel, h, sqrt_sq (by positivity),
+    QuantumMechanics.OneDimension.HarmonicOscillator.eigenValue]
+  ring
+
+/-- Level of the separable well `-D' ∇² + K_ρ ρ² + K_z z²` in the state `(n_x, n_y, n_z)`. -/
+def wellLevel (D' Kρ Kz : ℝ) (nx ny nz : ℕ) : ℝ :=
+  oscillatorLevel D' Kρ nx + oscillatorLevel D' Kρ ny + oscillatorLevel D' Kz nz
+
+/-- The `l = 1` radial, axial-ground level `4 √(D' K_ρ) + √(D' K_z)` of the separable well. -/
+lemma wellLevel_one (D' Kρ Kz : ℝ) :
+    wellLevel D' Kρ Kz 1 0 0 = 4 * √(D' * Kρ) + √(D' * Kz) := by
+  simp only [wellLevel, oscillatorLevel]
+  push_cast
+  ring
+
+/-! ## D. Curling threshold -/
 
 /-- Spin stiffness `(ħ² / 2m) (F / 2) / (F h) = D' / 2` per atom of a spin-`F` coherent state,
 in frequency units, with `D' = ħ / (4 π m)`. -/
@@ -132,47 +163,33 @@ lemma spinStiffness_eq {ħ m F : ℝ} (hħ : ħ ≠ 0) (hm : m ≠ 0) (hF : F �
   field_simp
   ring
 
-/-- Curling threshold of the harmonic internal-field well: the centre reversal minus the
-zero-point energies of the `l = 1` radial and the axial ground state of
-`-D' ∇² + E_d α ρ² + E_d β z²`. -/
+/-- Curling threshold: the centre reversal `E_d (1 - f) / 3` of the internal field minus the
+`l = 1` level of the internal-field well `-D' ∇² + E_d α ρ² + E_d β z²`. -/
 def curlingThreshold (S : Spheroid) (Ed D' : ℝ) : ℝ :=
-  Ed * (1 - S.f) / 3 - 4 * √(D' * Ed * curvatureρ S) - √(D' * Ed * curvatureZ S)
+  Ed * (1 - S.f) / 3 - wellLevel D' (Ed * curvatureρ S) (Ed * curvatureZ S) 1 0 0
+
+/-- The closed form `E_d (1 - f) / 3 - 4 √(D' E_d α) - √(D' E_d β)`. -/
+lemma curlingThreshold_eq (S : Spheroid) (Ed D' : ℝ) :
+    curlingThreshold S Ed D' = Ed * (1 - S.f) / 3 - 4 * √(D' * (Ed * curvatureρ S)) -
+      √(D' * (Ed * curvatureZ S)) := by
+  rw [curlingThreshold, wellLevel_one]
+  ring
+
+/-- The radial curvature of the internal-field well is positive. -/
+lemma curvatureρ_pos (S : Spheroid) : 0 < curvatureρ S := by
+  have h := S.Ixz_pos
+  rw [Spheroid.Ixz] at h
+  rw [curvatureρ, mul_comm, ← div_div, neg_div]
+  rw [neg_div] at h
+  exact div_pos h two_pos
 
 /-- The curling mode goes soft only below the centre reversal of the internal field. -/
-lemma curlingThreshold_lt (S : Spheroid) {Ed D' : ℝ} (hE : 0 < Ed) (hD : 0 < D')
-    (hα : 0 < curvatureρ S) :
+lemma curlingThreshold_lt (S : Spheroid) {Ed D' : ℝ} (hE : 0 < Ed) (hD : 0 < D') :
     curlingThreshold S Ed D' < Ed * (1 - S.f) / 3 := by
-  have h1 : 0 < √(D' * Ed * curvatureρ S) := sqrt_pos.2 (by positivity)
-  have h2 : 0 ≤ √(D' * Ed * curvatureZ S) := sqrt_nonneg _
-  rw [curlingThreshold]
+  have h1 : 0 < √(D' * (Ed * curvatureρ S)) := sqrt_pos.2 (by
+    have := curvatureρ_pos S; positivity)
+  have h2 : 0 ≤ √(D' * (Ed * curvatureZ S)) := sqrt_nonneg _
+  rw [curlingThreshold_eq]
   linarith
-
-/-- The `n`th level `(2 n + 1) √(D' K)` of `-D' ∂² + K x²`; the zero-point term of the threshold
-is two quanta of the radial well and one of the axial well. -/
-def oscillatorLevel (D' K : ℝ) (n : ℕ) : ℝ := (2 * n + 1) * √(D' * K)
-
-lemma curlingThreshold_eq (S : Spheroid) (Ed D' : ℝ) :
-    curlingThreshold S Ed D' = Ed * (1 - S.f) / 3 -
-      2 * oscillatorLevel D' (Ed * curvatureρ S) 0 * 2 -
-        oscillatorLevel D' (Ed * curvatureZ S) 0 := by
-  simp only [curlingThreshold, oscillatorLevel, mul_assoc]
-  push_cast
-  ring
-
-/-! ## D. Azimuthal core channel -/
-
-/-- Threshold `c g' n₀ + E_d (1 - f) / 3 - (2 n_z + 1) √(D' K_φ)` of the azimuthal channel along
-a vortex of winding `+1`, with core depth `c` and axial stiffness
-`K_φ = E_d β + c g' n₀ / R_z²`. -/
-def coreThreshold (S : Spheroid) (c gn Ed D' : ℝ) (nz : ℕ) : ℝ :=
-  c * gn + Ed * (1 - S.f) / 3 - oscillatorLevel D' (Ed * curvatureZ S + c * gn / S.Rz ^ 2) nz
-
-/-- Successive axial levels of the core channel are spaced by `2 √(D' K_φ)`. -/
-lemma coreThreshold_succ (S : Spheroid) (c gn Ed D' : ℝ) (nz : ℕ) :
-    coreThreshold S c gn Ed D' nz - coreThreshold S c gn Ed D' (nz + 1) =
-      2 * √(D' * (Ed * curvatureZ S + c * gn / S.Rz ^ 2)) := by
-  simp only [coreThreshold, oscillatorLevel]
-  push_cast
-  ring
 
 end ColdAtoms.SpinCurling
