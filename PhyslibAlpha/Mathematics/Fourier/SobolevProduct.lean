@@ -367,4 +367,100 @@ lemma norm_productLp_le (σ : Index d) (F G : Profile d) :
   refine ENNReal.toReal_le_of_le_ofReal (by positivity [σ.const_nonneg]) ?_
   exact l2_product_le_const σ F G
 
+/-! ## E. Bilinearity -/
+
+lemma one_le_weight {s : ℝ} (hs : 0 ≤ s) (ξ : EuclideanSpace ℝ (Fin d)) : 1 ≤ weight s ξ :=
+  Real.one_le_rpow (by linarith [norm_nonneg ξ]) hs
+
+/-- The integrand of the profile product. -/
+private def integrand (s : ℝ) (F G : EuclideanSpace ℝ (Fin d) → ℂ) (ξ η : EuclideanSpace ℝ (Fin d)) :
+    ℂ :=
+  F η / weight s η * (G (ξ - η) / weight s (ξ - η))
+
+private lemma enorm_integrand (s : ℝ) (F G : EuclideanSpace ℝ (Fin d) → ℂ)
+    (ξ η : EuclideanSpace ℝ (Fin d)) :
+    ‖integrand s F G ξ η‖ₑ = quot s F η * quot s G (ξ - η) := by
+  rw [integrand, ← ofReal_norm, quot, quot, ← ENNReal.ofReal_mul (by positivity [weight_pos s η])]
+  congr 1
+  rw [norm_mul, norm_div, norm_div, Complex.norm_real, Complex.norm_real,
+    Real.norm_of_nonneg (weight_pos s η).le, Real.norm_of_nonneg (weight_pos s (ξ - η)).le]
+  ring
+
+private lemma l2_split_lt_top (σ : Index d) (F G : Profile d) : l2 (split σ.s F G) < ⊤ := by
+  refine (l2_split_le σ.s (Lp.stronglyMeasurable F) (Lp.stronglyMeasurable G)).trans_lt ?_
+  rw [l2_eq_ofReal_norm, l2_eq_ofReal_norm]
+  exact ENNReal.mul_lt_top (ENNReal.mul_lt_top (ENNReal.mul_lt_top (by norm_num)
+    (l1Const_lt_top σ.half_dim_lt)) ENNReal.ofReal_lt_top) ENNReal.ofReal_lt_top
+
+private lemma ae_kernel_lt_top (σ : Index d) (F G : Profile d) :
+    ∀ᵐ ξ, kernel σ.s F G ξ < ⊤ := by
+  have hS := measurable_split σ.s (Lp.stronglyMeasurable F) (Lp.stronglyMeasurable G)
+  have hfin : ∫⁻ ξ, split σ.s F G ξ ^ 2 ≠ ⊤ := by
+    have h := l2_split_lt_top σ F G
+    rw [l2, ENNReal.rpow_lt_top_iff_of_pos (by norm_num)] at h
+    exact h.ne
+  filter_upwards [ae_lt_top (hS.pow_const 2) hfin] with ξ hξ
+  have hsplit : split σ.s F G ξ < ⊤ :=
+    lt_top_iff_ne_top.2 fun h => by simp [h] at hξ
+  calc kernel σ.s F G ξ ≤ ENNReal.ofReal (weight σ.s ξ) * kernel σ.s F G ξ :=
+        le_mul_of_one_le_left zero_le (by simpa using one_le_weight σ.nonneg ξ)
+    _ ≤ ENNReal.ofReal (2 ^ σ.s) * split σ.s F G ξ :=
+        weight_mul_kernel_le σ.nonneg (Lp.stronglyMeasurable F) (Lp.stronglyMeasurable G) ξ
+    _ < ⊤ := ENNReal.mul_lt_top ENNReal.ofReal_lt_top hsplit
+
+private lemma ae_integrable (σ : Index d) (F G : Profile d) :
+    ∀ᵐ ξ, Integrable (integrand σ.s F G ξ) := by
+  filter_upwards [ae_kernel_lt_top σ F G] with ξ hξ
+  have hw : StronglyMeasurable fun ξ : EuclideanSpace ℝ (Fin d) => (weight σ.s ξ : ℂ) :=
+    (Complex.measurable_ofReal.comp (measurable_weight σ.s)).stronglyMeasurable
+  have hG : StronglyMeasurable fun η : EuclideanSpace ℝ (Fin d) => (G : _ → ℂ) (ξ - η) :=
+    (Lp.stronglyMeasurable G).comp_measurable (measurable_const.sub measurable_id)
+  refine ⟨((Lp.stronglyMeasurable F).div hw).mul (hG.div (hw.comp_measurable
+    (measurable_const.sub measurable_id))) |>.aestronglyMeasurable, ?_⟩
+  simpa only [HasFiniteIntegral, enorm_integrand, kernel] using hξ
+
+private lemma product_eq_integral (s : ℝ) (F G : EuclideanSpace ℝ (Fin d) → ℂ)
+    (ξ : EuclideanSpace ℝ (Fin d)) :
+    product s F G ξ = (weight s ξ : ℂ) * ∫ η, integrand s F G ξ η := rfl
+
+lemma productLp_sub_left (σ : Index d) (F F' G : Profile d) :
+    productLp σ (F - F') G = productLp σ F G - productLp σ F' G := by
+  rw [productLp, productLp, productLp, ← MemLp.toLp_sub]
+  refine MemLp.toLp_congr _ _ ?_
+  filter_upwards [ae_integrable σ F G, ae_integrable σ F' G] with ξ h₁ h₂
+  rw [Pi.sub_apply, product_eq_integral, product_eq_integral, product_eq_integral, ← mul_sub,
+    ← integral_sub h₁ h₂]
+  congr 1
+  refine integral_congr_ae ?_
+  filter_upwards [Lp.coeFn_sub F F'] with η hη
+  simp only [integrand, hη, Pi.sub_apply, Pi.sub_apply]
+  ring
+
+lemma productLp_sub_right (σ : Index d) (F G G' : Profile d) :
+    productLp σ F (G - G') = productLp σ F G - productLp σ F G' := by
+  rw [productLp, productLp, productLp, ← MemLp.toLp_sub]
+  refine MemLp.toLp_congr _ _ ?_
+  filter_upwards [ae_integrable σ F G, ae_integrable σ F G'] with ξ h₁ h₂
+  rw [Pi.sub_apply, product_eq_integral, product_eq_integral, product_eq_integral, ← mul_sub,
+    ← integral_sub h₁ h₂]
+  congr 1
+  refine integral_congr_ae ?_
+  filter_upwards [(Measure.measurePreserving_sub_left volume ξ).quasiMeasurePreserving.ae
+    (Lp.coeFn_sub G G')] with η hη
+  simp only [integrand, hη, Pi.sub_apply]
+  ring
+
+/-- The product is locally Lipschitz: `‖P(F, G) - P(F', G')‖ ≤ C (‖F - F'‖ ‖G‖ + ‖F'‖ ‖G - G'‖)`. -/
+lemma norm_productLp_sub_le (σ : Index d) (F F' G G' : Profile d) :
+    ‖productLp σ F G - productLp σ F' G'‖ ≤
+      σ.const * (‖F - F'‖ * ‖G‖ + ‖F'‖ * ‖G - G'‖) := by
+  have h : productLp σ F G - productLp σ F' G' =
+      productLp σ (F - F') G + productLp σ F' (G - G') := by
+    rw [productLp_sub_left, productLp_sub_right]
+    abel
+  rw [h, mul_add]
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+  · simpa [mul_assoc] using norm_productLp_le σ (F - F') G
+  · simpa [mul_assoc] using norm_productLp_le σ F' (G - G')
+
 end Sobolev
