@@ -153,7 +153,8 @@ lemma SeqGammaTendsto.exists_subseq_tendsto {F : ℕ → X → EReal} {G : X →
 /-- Along any sequence, the liminf of the energies of an equi-coercive family is at least
 the infimum of the Γ-limit. -/
 lemma SeqGammaTendsto.iInf_le_liminf {F : ℕ → X → EReal} {G : X → EReal}
-    (hF : SeqGammaTendsto F G) (hc : EquiCoercive F) (x : ℕ → X) : ⨅ y, G y ≤ liminf (fun n => F n (x n)) atTop := by
+    (hF : SeqGammaTendsto F G) (hc : EquiCoercive F) (x : ℕ → X) :
+    ⨅ y, G y ≤ liminf (fun n => F n (x n)) atTop := by
   by_contra hlt
   obtain ⟨c, hc₁, hc₂⟩ := EReal.exists_between_coe_real (not_le.1 hlt)
   obtain ⟨K, hK, hFK⟩ := hc c
