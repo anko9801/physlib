@@ -149,6 +149,122 @@ lemma continuous_phaseMul (hω : Measurable ω) (v : Lp E 2 μ) :
   have hS := Real.continuous_sqrt.continuousAt.tendsto.comp hD
   simpa only [Function.comp_def, ← he, Real.sqrt_sq dist_nonneg, Real.sqrt_zero] using hS
 
+omit [MeasurableSpace X] in
+/-- The phase `e^{-itω}` has derivative `-iω e^{-itω}` in time. -/
+private lemma hasDerivAt_wavePhase (x : X) (t : ℝ) :
+    HasDerivAt (fun r => wavePhase ω r x) (-Complex.I * ω x * wavePhase ω t x) t := by
+  have h : HasDerivAt (fun r : ℝ => -Complex.I * ((r : ℂ) * ω x))
+      (-Complex.I * ((1 : ℂ) * ω x)) t :=
+    (((hasDerivAt_id t).ofReal_comp).mul_const (ω x : ℂ)).const_mul (-Complex.I)
+  convert h.cexp using 1
+  · rfl
+  · show -Complex.I * ↑(ω x) * Complex.exp (-Complex.I * (↑t * ↑(ω x))) = _
+    ring
+
+omit [MeasurableSpace X] in
+private lemma norm_wavePhase_slope_sub_le (x : X) (t : ℝ) {h : ℝ} (hh : h ≠ 0) :
+    ‖(h : ℂ)⁻¹ * (wavePhase ω (t + h) x - wavePhase ω t x) -
+      -Complex.I * ω x * wavePhase ω t x‖ ≤ 2 * |ω x| := by
+  have he : wavePhase ω (t + h) x = wavePhase ω t x * Complex.exp (Complex.I * ((-(h * ω x) : ℝ))) := by
+    simp only [wavePhase, ← Complex.exp_add]
+    congr 1
+    push_cast
+    ring
+  have hrw : (h : ℂ)⁻¹ * (wavePhase ω (t + h) x - wavePhase ω t x) -
+      -Complex.I * ω x * wavePhase ω t x = wavePhase ω t x *
+        ((h : ℂ)⁻¹ * (Complex.exp (Complex.I * ((-(h * ω x) : ℝ))) - 1) + Complex.I * ω x) := by
+    rw [he]
+    ring
+  rw [hrw, norm_mul, norm_wavePhase, one_mul]
+  refine (norm_add_le _ _).trans ?_
+  have h1 := Real.norm_exp_I_mul_ofReal_sub_one_le (x := -(h * ω x))
+  rw [Real.norm_eq_abs, abs_neg, abs_mul] at h1
+  have hpos : 0 < |h| := abs_pos.2 hh
+  have hA : ‖(h : ℂ)⁻¹ * (Complex.exp (Complex.I * ((-(h * ω x) : ℝ))) - 1)‖ ≤ |ω x| := by
+    rw [norm_mul, norm_inv, Complex.norm_real, Real.norm_eq_abs, inv_mul_le_iff₀ hpos]
+    exact h1
+  have hB : ‖Complex.I * (ω x : ℂ)‖ = |ω x| := by
+    rw [norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs]
+  linarith
+
+/-- **The free flow is differentiable in a weaker norm.** If `ρ` and `ωρ` are bounded, then
+`t ↦ ρ e^{-itω} v` is differentiable in `L²` with derivative `-iωρ e^{-itω} v`, for every
+`v ∈ L²`. -/
+lemma hasDerivAt_scalarMultiplier_phaseMul (hω : Measurable ω) {ρ ρ' : X → ℂ}
+    (hρ : MemLp ρ ⊤ μ) (hρ' : MemLp ρ' ⊤ μ) (hρρ' : ∀ x, ρ' x = -Complex.I * ω x * ρ x)
+    {C : ℝ} (hC : ∀ x, ‖ω x * ρ x‖ ≤ C) (v : Lp E 2 μ) (t : ℝ) :
+    HasDerivAt (fun r => scalarMultiplier hρ (phaseMul μ hω r v))
+      (scalarMultiplier hρ' (phaseMul μ hω t v)) t := by
+  rw [hasDerivAt_iff_tendsto_slope_zero]
+  apply tendsto_iff_dist_tendsto_zero.2
+  let g := fun (h : ℝ) (x : X) => ((h : ℂ)⁻¹ * (wavePhase ω (t + h) x - wavePhase ω t x) -
+      -Complex.I * ω x * wavePhase ω t x) * ρ x
+  let f := fun (h : ℝ) (x : X) => ‖g h x • v x‖ ^ 2
+  have he (h : ℝ) : dist ((h : ℝ)⁻¹ • (scalarMultiplier hρ (phaseMul μ hω (t + h) v) -
+      scalarMultiplier hρ (phaseMul μ hω t v))) (scalarMultiplier hρ' (phaseMul μ hω t v)) ^ 2 =
+      ∫ x, f h x ∂μ := by
+    rw [dist_eq_norm, norm_sq_eq_integral]
+    apply integral_congr_ae
+    filter_upwards [Lp.coeFn_sub ((h : ℝ)⁻¹ • (scalarMultiplier hρ (phaseMul μ hω (t + h) v) -
+        scalarMultiplier hρ (phaseMul μ hω t v))) (scalarMultiplier hρ' (phaseMul μ hω t v)),
+      Lp.coeFn_smul (h : ℝ)⁻¹ (scalarMultiplier hρ (phaseMul μ hω (t + h) v) -
+        scalarMultiplier hρ (phaseMul μ hω t v)),
+      Lp.coeFn_sub (scalarMultiplier hρ (phaseMul μ hω (t + h) v))
+        (scalarMultiplier hρ (phaseMul μ hω t v)),
+      scalarMultiplier_apply_ae hρ (phaseMul μ hω (t + h) v),
+      scalarMultiplier_apply_ae hρ (phaseMul μ hω t v),
+      scalarMultiplier_apply_ae hρ' (phaseMul μ hω t v),
+      phaseMul_apply_ae (μ := μ) hω (t + h) v, phaseMul_apply_ae (μ := μ) hω t v]
+      with x h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈
+    rw [h₁, Pi.sub_apply, h₂, Pi.smul_apply, h₃, Pi.sub_apply, h₄, h₅, h₆, h₇, h₈, hρρ' x]
+    show ‖_‖ ^ 2 = ‖g h x • v x‖ ^ 2
+    rw [smul_smul, smul_smul, smul_smul, ← sub_smul, RCLike.real_smul_eq_coe_smul (K := ℂ),
+      smul_smul, ← sub_smul]
+    congr 3
+    simp only [g, wavePhase, Complex.ofReal_add, map_inv₀, Complex.coe_algebraMap]
+    ring
+  have hD : Tendsto (fun h => ∫ x, f h x ∂μ) (𝓝[≠] 0) (𝓝 0) := by
+    suffices hT : Tendsto (fun h => ∫ x, f h x ∂μ) (𝓝[≠] 0) (𝓝 (∫ _ : X, (0 : ℝ) ∂μ)) by
+      simpa using hT
+    refine tendsto_integral_filter_of_dominated_convergence
+      (μ := μ) (F := f) (f := fun _ => 0) (fun x => (2 * C) ^ 2 * ‖v x‖ ^ 2) ?_ ?_ ?_ ?_
+    · have hw (s : ℝ) : Measurable fun x => wavePhase ω s x := by
+        unfold wavePhase
+        fun_prop
+      refine .of_forall fun h => ?_
+      have hg : Measurable fun x => (h : ℂ)⁻¹ * (wavePhase ω (t + h) x - wavePhase ω t x) -
+          -Complex.I * ω x * wavePhase ω t x :=
+        (measurable_const.mul ((hw (t + h)).sub (hw t))).sub
+          ((measurable_const.mul hω.complex_ofReal).mul (hw t))
+      exact ((hg.aestronglyMeasurable.mul hρ.aestronglyMeasurable).smul
+        (Lp.aestronglyMeasurable v)).norm.pow 2
+    · filter_upwards [self_mem_nhdsWithin] with h hh
+      refine ae_of_all _ fun x => ?_
+      rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+      simp only [f]
+      rw [norm_smul, mul_pow]
+      refine mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) ?_ 2) (by positivity)
+      rw [norm_mul]
+      calc _ ≤ 2 * |ω x| * ‖ρ x‖ :=
+            mul_le_mul_of_nonneg_right (norm_wavePhase_slope_sub_le x t (by simpa using hh))
+              (norm_nonneg _)
+        _ = 2 * ‖ω x * ρ x‖ := by rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]; ring
+        _ ≤ 2 * C := by linarith [hC x]
+    · have h : Integrable (fun x => ‖v x‖ ^ 2) μ :=
+        (show MemLp (v : X → E) (2 : ℕ) μ by simpa using Lp.memLp v).integrable_norm_pow (by decide)
+      exact h.const_mul _
+    · refine ae_of_all _ fun x => ?_
+      have hs := (hasDerivAt_iff_tendsto_slope_zero.1 (hasDerivAt_wavePhase (ω := ω) x t))
+      have hg : Tendsto (fun h => g h x) (𝓝[≠] 0) (𝓝 0) := by
+        have := (tendsto_iff_norm_sub_tendsto_zero.1 hs).mul_const ‖ρ x‖
+        rw [zero_mul] at this
+        refine tendsto_zero_iff_norm_tendsto_zero.2 (this.congr fun h => ?_)
+        simp only [g, norm_mul, Complex.real_smul, Complex.ofReal_inv]
+      have := ((continuous_norm.tendsto 0).comp hg).pow 2 |>.mul_const (‖v x‖ ^ 2)
+      simpa [f, norm_smul, mul_pow] using this
+  have hS := Real.continuous_sqrt.continuousAt.tendsto.comp hD
+  simpa only [Function.comp_def, ← he, Real.sqrt_sq dist_nonneg, Real.sqrt_zero] using hS
+
 /-! ## B. Phase evolution in another representation -/
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
