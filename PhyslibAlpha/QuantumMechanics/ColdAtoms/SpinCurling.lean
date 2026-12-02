@@ -6,6 +6,7 @@ Authors: anko9801
 module
 
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.DipolarSpheroid
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingFieldSpin
 public import Physlib.QuantumMechanics.HarmonicOscillator.OneDimension.TISE
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -34,6 +35,12 @@ Every threshold of this kind is a well depth minus the zero-point level of a sep
 well, `(2 n + 1) √(D' K)` per axis. These levels are those of the Physlib harmonic oscillator, and
 the same form gives the vortex-core thresholds of `VortexCoreBarnett`.
 
+In a rotating condensate the spin sees the local angular velocity `v_φ / ρ` of the superfluid:
+every Larmor frequency shifts by it. A single vortex gives the centrifugal term of the core
+channel; a vortex lattice, coarse-grained to rigid rotation, gives the Barnett field. Without
+circulation nothing shifts. In a field tilted from the rotation axis the uniform magnetization
+lags the field, through the Barnett field and the shape anisotropy `-(2/7) E_d f` of the cloud.
+
 ## ii. Key results
 
 - `demagnetizingCurvature_eq` gives `Φ_zz = (1 - f) / 3 - α ρ² - β z²` from the spheroid.
@@ -41,6 +48,10 @@ the same form gives the vortex-core thresholds of `VortexCoreBarnett`.
 - `curlingThreshold_lt` places the curling threshold below the centre reversal.
 - `spinStiffness_eq` gives `D' = ħ / (4 π m)`.
 - `oscillatorLevel_eq_eigenValue` identifies the well levels with the Physlib oscillator.
+- `vortexShift_eq` and `threshold_split` give the Barnett shift of the thresholds through the
+  superfluid circulation.
+- `averageCurvature_eq`, `shapeAnisotropy_eq` and `uniform_lag` give the lag of a uniform
+  magnetization behind a tilted rotating field.
 
 ## iii. Table of contents
 
@@ -48,6 +59,8 @@ the same form gives the vortex-core thresholds of `VortexCoreBarnett`.
 - B. Precession and growth
 - C. Harmonic wells
 - D. Curling threshold
+- E. Rotation and the Barnett shift
+- F. Uniform magnetization in a tilted rotating field
 
 ## iv. References
 
@@ -190,6 +203,85 @@ lemma curlingThreshold_lt (S : Spheroid) {Ed D' : ℝ} (hE : 0 < Ed) (hD : 0 < D
     have := curvatureρ_pos S; positivity)
   have h2 : 0 ≤ √(D' * (Ed * curvatureZ S)) := sqrt_nonneg _
   rw [curlingThreshold_eq]
+  linarith
+
+/-! ## E. Rotation and the Barnett shift -/
+
+/-- **Flow shift.** Writing the flipped amplitude as `ψ₀ u` over a condensate with superfluid
+velocity `v_s`, the cross term `ħ n v_s · Im(u* ∇u)` of a mode with `u ∝ e^{-iφ}` shifts the
+Larmor frequency by the local angular velocity `v_φ / ρ`. A vortex of winding `w`, with
+`v_φ = ħ w / (m ρ)`, gives `2 w D' / ρ²` in hertz. -/
+lemma vortexShift_eq {ħ m ρ : ℝ} (hm : m ≠ 0) (hρ : ρ ≠ 0) (w : ℝ) :
+    ħ * w / (m * ρ) / ρ / (2 * π) = 2 * w * (ħ / (4 * π * m)) / ρ ^ 2 := by
+  have hπ : π ≠ 0 := pi_ne_zero
+  field_simp
+  ring
+
+/-- A vortex lattice coarse-grained to rigid rotation, `v_φ = Ω ρ`, shifts every mode by the
+rotation frequency itself. -/
+lemma rigidShift_eq {ρ : ℝ} (hρ : ρ ≠ 0) (Ω : ℝ) : Ω * ρ / ρ = Ω := by
+  field_simp
+
+/-- In the rotating frame the shift is counted as `+Ω` from `-Ω F_z`, `-Ω` from `-Ω L_z` (the
+flipped component winds once less) and `-Ω` from the flow, in total `-Ω`. -/
+lemma rotatingFrame_count (Ω : ℝ) : Ω + -Ω + -Ω = -Ω := by ring
+
+/-- **Barnett shift of the threshold.** With the threshold `B_eff` of the rigidly rotating cloud,
+the laboratory thresholds for rotation parallel and antiparallel to the field differ by twice the
+Barnett field. -/
+lemma threshold_split {gμ : ℝ} (Beff Ω : ℝ) :
+    (Beff + RotatingFieldSpin.barnettField gμ Ω) - (Beff - RotatingFieldSpin.barnettField gμ Ω) =
+      2 * (Constants.ℏ : ℝ) / gμ * Ω := by
+  rw [RotatingFieldSpin.barnettField]
+  ring
+
+/-! ## F. Uniform magnetization in a tilted rotating field -/
+
+/-- **Averaged demagnetizing factor.** With the Thomas–Fermi moments `⟨ρ²⟩ = 2 R² / 7` and
+`⟨z²⟩ = R_z² / 7`, the density-weighted mean of `Φ_zz` is `(4/7) (1 - f) / 3`. -/
+lemma averageCurvature_eq (S : Spheroid) :
+    (1 - S.f) / 3 - curvatureρ S * (2 * S.R ^ 2 / 7) - curvatureZ S * (S.Rz ^ 2 / 7) =
+      4 / 7 * ((1 - S.f) / 3) := by
+  have := S.Rz_ne_zero; have hD := S.D_ne_zero
+  simp only [curvatureρ, curvatureZ]
+  rw [Spheroid.D] at *
+  field_simp
+  ring
+
+/-- Shape anisotropy `K_s = E_d (τ_zz - τ_xx)` of a uniformly magnetized cloud, with
+`τ_xx = (4/7 - τ_zz) / 2` from `Σ Φ_aa = n` and `⟨n⟩ = 4/7`. -/
+def shapeAnisotropy (S : Spheroid) (Ed : ℝ) : ℝ :=
+  Ed * (4 / 7 * ((1 - S.f) / 3) - (4 / 7 - 4 / 7 * ((1 - S.f) / 3)) / 2)
+
+/-- The shape anisotropy is `-(2/7) E_d f`: an easy axis for prolate clouds and an easy plane
+for oblate ones. -/
+lemma shapeAnisotropy_eq (S : Spheroid) (Ed : ℝ) : shapeAnisotropy S Ed = -(2 / 7) * Ed * S.f := by
+  rw [shapeAnisotropy]; ring
+
+/-- Energy per atom, in hertz, of a uniform magnetization `(sin ψ, 0, cos ψ)` in the rotating
+frame, with the rotating-frame Larmor vector `(ω_L sin θ, 0, ω_L cos θ - Ω)` and shape
+anisotropy `K_s`. -/
+def uniformEnergy (ωL Ω θ Ks ψ : ℝ) : ℝ :=
+  -(ωL * sin θ) * sin ψ - (ωL * cos θ - Ω) * cos ψ + Ks / 2 * cos ψ ^ 2
+
+lemma hasDerivAt_uniformEnergy (ωL Ω θ Ks ψ : ℝ) :
+    HasDerivAt (uniformEnergy ωL Ω θ Ks)
+      (ωL * sin (ψ - θ) - Ω * sin ψ - Ks / 2 * sin (2 * ψ)) ψ := by
+  have h := (((hasDerivAt_sin ψ).const_mul (-(ωL * sin θ))).sub
+    ((hasDerivAt_cos ψ).const_mul (ωL * cos θ - Ω))).add
+    (((hasDerivAt_cos ψ).pow 2).const_mul (Ks / 2))
+  convert h using 1
+  · funext x; simp [uniformEnergy]
+  · rw [sin_sub, sin_two_mul]
+    simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one]
+    ring
+
+/-- **Lag of the magnetization.** A stationary uniform magnetization lags the field by
+`ψ - θ` with `ω_L sin (ψ - θ) = Ω sin ψ + (K_s / 2) sin 2ψ`: the Barnett field and the shape
+anisotropy add for an oblate cloud rotating along the field and cancel against it. -/
+lemma uniform_lag {ωL Ω θ Ks ψ : ℝ} (h : IsLocalMin (uniformEnergy ωL Ω θ Ks) ψ) :
+    ωL * sin (ψ - θ) = Ω * sin ψ + Ks / 2 * sin (2 * ψ) := by
+  have := IsLocalMin.hasDerivAt_eq_zero h (hasDerivAt_uniformEnergy ωL Ω θ Ks ψ)
   linarith
 
 end ColdAtoms.SpinCurling
