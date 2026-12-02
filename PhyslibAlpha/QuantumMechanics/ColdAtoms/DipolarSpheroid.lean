@@ -20,8 +20,9 @@ A Thomas–Fermi spheroid has radial and axial radii `R`, `R_z`, aspect ratio `�
 `D = R² - R_z²`. The solution of `∇² φ = -n` inside the cloud is
 `φ = (n₀ / 4) (I₀ / 2 - Σ Iᵢ xᵢ² + (1/2) Σ Iᵢⱼ xᵢ² xⱼ²)`. For a spheroid every index integral
 `Iᵢ`, `Iᵢⱼ` is elementary in the shape function `f(κ)`, which also fixes the dipolar potential of
-a cloud polarized along the axis. The shape function is kept as a field of the structure; its
-closed form in `artanh √(1 - κ²)` is not used. The sphere `R = R_z`, a removable singularity of
+a cloud polarized along the axis. The shape function is kept as a field of the structure, with
+only its sign recorded: positive for prolate and negative for oblate clouds. Its closed form in
+`artanh √(1 - κ²)` is not used. The sphere `R = R_z`, a removable singularity of
 these formulas, is excluded.
 
 Everything the cold-atom modules need about the spheroid is collected here: the index integrals
@@ -70,6 +71,8 @@ structure Spheroid where
   R_pos : 0 < R
   Rz_pos : 0 < Rz
   R_ne_Rz : R ≠ Rz
+  /-- The shape function is positive for prolate and negative for oblate clouds. -/
+  f_div_neg : f / (R ^ 2 - Rz ^ 2) < 0
 
 namespace Spheroid
 
@@ -128,6 +131,17 @@ def Ixxz : ℝ := (S.Ixz - S.Ixx) / S.D
 /-- The quadratic Poisson relations `2 I_x + I_z = 2` and `I_x - I_z = f`. -/
 lemma Ix_Iz : 2 * S.Ix + S.Iz = 2 ∧ S.Ix - S.Iz = S.f := by
   constructor <;> simp only [Ix, Iz] <;> ring
+
+/-- The mixed index integral is positive. -/
+lemma Ixz_pos : 0 < S.Ixz := by
+  rw [Ixz, neg_div]; exact neg_pos.2 S.f_div_neg
+
+/-- The in-plane anisotropy factor never exceeds one: `A(κ) = 1 - R² I_xz / 2`. -/
+lemma two_mul_R_sq_mul_Ixx : 2 * S.R ^ 2 * S.Ixx = 1 - S.R ^ 2 * S.Ixz / 2 := by
+  have := S.R_ne_zero; have := S.D_ne_zero
+  simp only [Ixx, Ixz]
+  field_simp
+  ring
 
 /-- The radial quartic Poisson relation `2 I_xx + I_xz / 2 = 1 / R²`. -/
 lemma poisson_radial : 2 * S.Ixx + S.Ixz / 2 = 1 / S.R ^ 2 := by
@@ -209,6 +223,12 @@ lemma center_curvature (n₀ : ℝ) : -S.φzz n₀ 0 0 0 = n₀ * (1 - S.f) / 3 
 
 /-- The in-plane anisotropy factor `A(κ) = 2 R² I_xx`. -/
 def anisotropy : ℝ := 2 * S.R ^ 2 * S.Ixx
+
+/-- The anisotropy is strictly below its contact value `1`. -/
+lemma anisotropy_lt_one : S.anisotropy < 1 := by
+  rw [anisotropy, two_mul_R_sq_mul_Ixx]
+  have := mul_pos (pow_pos S.R_pos 2) S.Ixz_pos
+  linarith
 
 lemma anisotropy_eq : S.anisotropy = 1 + S.κ ^ 2 * S.f / (2 * (S.κ ^ 2 - 1)) := by
   have hD : S.R ^ 2 - S.Rz ^ 2 ≠ 0 := S.D_ne_zero
