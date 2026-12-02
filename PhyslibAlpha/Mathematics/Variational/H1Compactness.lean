@@ -18,6 +18,7 @@ namespace ConcentrationCompactness
 
 open MeasureTheory Filter Topology
 open scoped ContDiff RealInnerProductSpace Gradient
+open InnerProductSpace
 
 /-! ## A. Diagonal subsequences -/
 
@@ -103,6 +104,15 @@ lemma cutoff_eq_zero {R : ℝ} (hR : 0 < R) {x : E} (hx : 2 * R ≤ ‖x‖) : c
   linarith
 
 omit [MeasurableSpace E] [BorelSpace E] in
+lemma gradient_cutoff_eq_zero {R : ℝ} (hR : 0 < R) {x : E} (hx : 2 * R < ‖x‖) :
+    ∇ (cutoff R) x = 0 := by
+  have hev : cutoff (E := E) R =ᶠ[𝓝 x] fun _ => 0 := by
+    filter_upwards [(isOpen_lt continuous_const continuous_norm).mem_nhds hx] with y hy
+    exact cutoff_eq_zero hR (le_of_lt hy)
+  rw [← (toDual ℝ E).map_eq_zero_iff, toDual_gradient, hev.fderiv_eq]
+  simp
+
+omit [MeasurableSpace E] [BorelSpace E] in
 lemma norm_gradient_eq_norm_fderiv (f : E → ℝ) (x : E) : ‖∇ f x‖ = ‖fderiv ℝ f x‖ := by
   rw [← toDual_gradient (f := f) (x := x), LinearIsometryEquiv.norm_map]
 
@@ -177,5 +187,108 @@ lemma integral_norm_sq_grad_cutoff_le (h : HasWeakGrad u g) {R L : ℝ} (hR : 0 
   have : (‖g x‖ + |u x| * (L / R)) ^ 2 ≤ 2 * ‖g x‖ ^ 2 + 2 * (L / R) ^ 2 * u x ^ 2 := by
     nlinarith [sq_nonneg (‖g x‖ - |u x| * (L / R)), sq_abs (u x)]
   linarith
+
+/-! ## D. Compactness of tight sequences -/
+
+/-- The `L²` norm of `(1 - χ_R) u` is controlled by the mass of `u` outside the ball of
+radius `R`. -/
+lemma integral_sq_one_sub_cutoff_mul_le (h : HasWeakGrad u g) {R : ℝ} (hR : 0 < R) :
+    ∫ x, ((1 - cutoff R x) * u x) ^ 2 ≤ ∫ x in {x : E | R < ‖x‖}, u x ^ 2 := by
+  have hm : MeasurableSet {x : E | R < ‖x‖} := measurableSet_lt measurable_const measurable_norm
+  rw [← integral_indicator hm]
+  refine integral_mono_of_nonneg (Eventually.of_forall fun _ => sq_nonneg _)
+    ((integrable_indicator_iff hm).2 h.memLp.integrable_sq.integrableOn)
+    (Eventually.of_forall fun x => ?_)
+  by_cases hx : R < ‖x‖
+  · show ((1 - cutoff R x) * u x) ^ 2 ≤ _
+    rw [Set.indicator_of_mem (show x ∈ {x : E | R < ‖x‖} from hx), mul_pow]
+    have h0 := cutoff_nonneg R x
+    have h1 := cutoff_le_one R x
+    have : (1 - cutoff R x) ^ 2 ≤ 1 := by nlinarith
+    nlinarith [sq_nonneg (u x)]
+  · show ((1 - cutoff R x) * u x) ^ 2 ≤ _
+    rw [Set.indicator_of_notMem (show x ∉ {x : E | R < ‖x‖} from hx),
+      cutoff_eq_one hR (not_lt.1 hx)]
+    simp
+
+/-- **Compactness of tight sequences in `H¹`.** A sequence bounded in `H¹` whose mass outside
+large balls is uniformly small has a subsequence converging in `L²`. -/
+theorem exists_subseq_tendsto_of_tight {u : ℕ → E → ℝ} {g : ℕ → E → E}
+    (h : ∀ k, HasWeakGrad (u k) (g k)) {C : ℝ}
+    (hbu : ∀ k, ∫ x, u k x ^ 2 ≤ C) (hbg : ∀ k, ∫ x, ‖g k x‖ ^ 2 ≤ C)
+    (htight : ∀ ε > 0, ∃ R, ∀ k, ∫ x in {x : E | R < ‖x‖}, u k x ^ 2 ≤ ε) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ v : Lp ℝ 2 (volume : Measure E),
+      Tendsto (fun k => (h (φ k)).memLp.toLp (u (φ k))) atTop (𝓝 v) := by
+  obtain ⟨L, hL0, hL⟩ := exists_norm_gradient_cutoff_le (E := E)
+  have hC : 0 ≤ C := (integral_nonneg fun x => sq_nonneg (u 0 x)).trans (hbu 0)
+  have hpos : ∀ n : ℕ, (0 : ℝ) < n + 1 := fun n => by positivity
+  -- the localized sequences
+  have hc : ∀ (n : ℕ) k, HasWeakGrad (fun x => cutoff ((n : ℝ) + 1) x * u k x)
+      (fun x => cutoff ((n : ℝ) + 1) x • g k x + u k x • ∇ (cutoff ((n : ℝ) + 1)) x) :=
+    fun n k => (h k).cutoff (hpos n)
+  let a : ℕ → ℕ → Lp ℝ 2 (volume : Measure E) := fun n k => (hc n k).memLp.toLp _
+  have hdiag : ∀ n (ψ : ℕ → ℕ), ∃ σ : ℕ → ℕ, StrictMono σ ∧
+      ∃ v, Tendsto (fun k => a n (ψ (σ k))) atTop (𝓝 v) := by
+    intro n ψ
+    have hLn : L / ((n : ℝ) + 1) ≤ L := div_le_self hL0 (by linarith [hpos n])
+    obtain ⟨σ, hσ, v, hv⟩ := exists_subseq_tendsto_of_hasWeakGrad (fun k => hc n (ψ k))
+      (R := 2 * ((n : ℝ) + 1)) (C := 2 * C + 2 * L ^ 2 * C)
+      (fun k x hx => by simp [cutoff_eq_zero (hpos n) hx.le])
+      (fun k x hx => by simp [cutoff_eq_zero (hpos n) hx.le, gradient_cutoff_eq_zero (hpos n) hx])
+      (fun k => (integral_sq_cutoff_mul_le (h (ψ k)) _).trans
+        ((hbu _).trans (by nlinarith [sq_nonneg L])))
+      (fun k => (integral_norm_sq_grad_cutoff_le (h (ψ k)) (hpos n) (hL _ (hpos n))).trans (by
+        have h1 : (L / ((n : ℝ) + 1)) ^ 2 ≤ L ^ 2 :=
+          pow_le_pow_left₀ (div_nonneg hL0 (hpos n).le) hLn 2
+        have h2 : 0 ≤ ∫ x, u (ψ k) x ^ 2 := integral_nonneg fun x => sq_nonneg (u (ψ k) x)
+        have h3 := hbu (ψ k)
+        have h4 := hbg (ψ k)
+        nlinarith))
+    exact ⟨σ, hσ, v, hv⟩
+  obtain ⟨φ, hφ, hconv⟩ := exists_subseq_forall_tendsto a hdiag
+  refine ⟨φ, hφ, cauchySeq_tendsto_of_complete (Metric.cauchySeq_iff.2 fun ε hε => ?_)⟩
+  obtain ⟨R, hR⟩ := htight ((ε / 4) ^ 2) (by positivity)
+  set n := ⌈R⌉₊
+  have hRn : R ≤ (n : ℝ) + 1 := (Nat.le_ceil R).trans (by linarith)
+  obtain ⟨v, hv⟩ := hconv n
+  obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hv.cauchySeq (ε / 4) (by positivity)
+  -- the remainder outside the ball
+  have hrest : ∀ k, MemLp (fun x => (1 - cutoff ((n : ℝ) + 1) x) * u k x) 2 := fun k =>
+    ((h k).memLp.sub (hc n k).memLp).congr_norm
+      ((continuous_const.sub (contDiff_cutoff _).continuous).aestronglyMeasurable.mul
+        (h k).memLp.aestronglyMeasurable)
+      (Eventually.of_forall fun x => by simp only [Pi.sub_apply]; ring_nf)
+  have hsplit : ∀ k, (h k).memLp.toLp (u k) = a n k + (hrest k).toLp _ := fun k => by
+    rw [← MemLp.toLp_add]
+    exact MemLp.toLp_congr _ _ (Eventually.of_forall fun x => by simp only [Pi.add_apply]; ring)
+  have hsmall : ∀ k, ‖(hrest k).toLp (fun x => (1 - cutoff ((n : ℝ) + 1) x) * u k x)‖ ≤ ε / 4 :=
+    fun k => by
+      have hsq : ‖(hrest k).toLp (fun x => (1 - cutoff ((n : ℝ) + 1) x) * u k x)‖ ^ 2 ≤
+          (ε / 4) ^ 2 := by
+        rw [Lp.norm_sq_eq_integral_real]
+        calc ∫ x, ((hrest k).toLp (fun x => (1 - cutoff ((n : ℝ) + 1) x) * u k x) : E → ℝ) x ^ 2
+            = ∫ x, ((1 - cutoff ((n : ℝ) + 1) x) * u k x) ^ 2 :=
+              integral_congr_ae ((hrest k).coeFn_toLp.mono fun x hx => by simp only [hx])
+          _ ≤ ∫ x in {x : E | (n : ℝ) + 1 < ‖x‖}, u k x ^ 2 :=
+              integral_sq_one_sub_cutoff_mul_le (h k) (hpos n)
+          _ ≤ ∫ x in {x : E | R < ‖x‖}, u k x ^ 2 :=
+              setIntegral_mono_set (h k).memLp.integrable_sq.integrableOn
+                (Eventually.of_forall fun _ => sq_nonneg _)
+                (Eventually.of_forall fun x hx => lt_of_le_of_lt hRn hx)
+          _ ≤ (ε / 4) ^ 2 := hR k
+      exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 hsq
+  refine ⟨N, fun m hm k hk => ?_⟩
+  rw [hsplit, hsplit, dist_eq_norm]
+  have hmk := hN m hm k hk
+  rw [dist_eq_norm] at hmk
+  calc ‖a n (φ m) + (hrest (φ m)).toLp _ - (a n (φ k) + (hrest (φ k)).toLp _)‖
+      = ‖(a n (φ m) - a n (φ k)) + ((hrest (φ m)).toLp _ - (hrest (φ k)).toLp _)‖ := by
+        congr 1; abel
+    _ ≤ ‖a n (φ m) - a n (φ k)‖ + (‖(hrest (φ m)).toLp _‖ + ‖(hrest (φ k)).toLp _‖) :=
+        (norm_add_le _ _).trans (add_le_add le_rfl (norm_sub_le _ _))
+    _ < ε / 4 + (ε / 4 + ε / 4) := by
+        have := hsmall (φ m); have := hsmall (φ k)
+        exact add_lt_add_of_lt_of_le hmk (add_le_add (hsmall _) (hsmall _))
+    _ < ε := by linarith
 
 end ConcentrationCompactness
