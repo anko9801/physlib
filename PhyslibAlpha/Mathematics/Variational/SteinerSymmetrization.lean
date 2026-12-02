@@ -181,6 +181,70 @@ lemma isClosed_steinerProd [T2Space α] {N : Set (α × ℝ)} (hN : IsCompact N)
     have : (volume (Prod.mk z.1 ⁻¹' N)).toReal < y := ENNReal.toReal_lt_of_lt_ofReal hz1
     exact absurd (h3.trans_lt this) (not_lt.2 (le_of_lt hz2))
 
+omit [TopologicalSpace α] in
+lemma preimage_steinerProd (N : Set (α × ℝ)) (k : α) :
+    Prod.mk k ⁻¹' steinerProd N = symmIcc (Prod.mk k ⁻¹' N) := rfl
+
 end Product
+
+/-! ## C. Steiner symmetrization and the Riesz functional -/
+
+section Functional
+
+variable {α : Type*} [NormedAddCommGroup α] [MeasurableSpace α] [BorelSpace α]
+  [SecondCountableTopology α] {ν : Measure α} [SFinite ν]
+
+/-- Fubini for the Riesz set functional on `α × ℝ`: it is the integral of the
+one-dimensional functional of sections. -/
+lemma rieszSet_prod_eq {A B C : Set (α × ℝ)} (hA : MeasurableSet A) (hB : MeasurableSet B)
+    (hC : MeasurableSet C) :
+    rieszSet (ν.prod volume) A B C = ∫⁻ k, ∫⁻ k', rieszSet volume (Prod.mk k ⁻¹' A)
+      (Prod.mk (k - k') ⁻¹' B) (Prod.mk k' ⁻¹' C) ∂ν ∂ν := by
+  set f : α × ℝ → α × ℝ → ℝ≥0∞ := fun x y =>
+    A.indicator 1 x * (B.indicator 1 (x - y) * C.indicator 1 y)
+  have hf : Measurable (Function.uncurry f) :=
+    ((measurable_const.indicator hA).comp measurable_fst).mul
+      (((measurable_const.indicator hB).comp (measurable_fst.sub measurable_snd)).mul
+        ((measurable_const.indicator hC).comp measurable_snd))
+  rw [rieszSet_eq_lintegral hA hB hC]
+  change ∫⁻ x, ∫⁻ y, f x y ∂(ν.prod volume) ∂(ν.prod volume) = _
+  rw [lintegral_prod (fun x => ∫⁻ y, f x y ∂(ν.prod volume))
+    hf.lintegral_prod_right'.aemeasurable]
+  refine lintegral_congr fun k => ?_
+  have hG : Measurable (Function.uncurry fun (s : ℝ) (k' : α) => ∫⁻ t, f (k, s) (k', t)) :=
+    (hf.comp ((measurable_const.prodMk measurable_fst.fst).prodMk
+      (measurable_fst.snd.prodMk measurable_snd))).lintegral_prod_right'
+  calc ∫⁻ s, ∫⁻ y, f (k, s) y ∂(ν.prod volume)
+      = ∫⁻ s, ∫⁻ k', ∫⁻ t, f (k, s) (k', t) ∂volume ∂ν ∂volume := lintegral_congr fun s =>
+        lintegral_prod _ (hf.comp (measurable_const.prodMk measurable_id)).aemeasurable
+    _ = ∫⁻ k', ∫⁻ s, ∫⁻ t, f (k, s) (k', t) ∂volume ∂volume ∂ν := lintegral_lintegral_swap hG.aemeasurable
+    _ = _ := by
+        refine lintegral_congr fun k' => ?_
+        rw [rieszSet_eq_lintegral (measurable_prodMk_left hA) (measurable_prodMk_left hB)
+          (measurable_prodMk_left hC)]
+        rfl
+
+variable [T2Space α]
+
+omit [SecondCountableTopology α] [SFinite ν] in
+/-- Steiner symmetrization preserves the measure of a compact set. -/
+lemma measure_steinerProd {N : Set (α × ℝ)} (hN : IsCompact N) :
+    (ν.prod volume) (steinerProd N) = (ν.prod volume) N := by
+  rw [Measure.prod_apply (isClosed_steinerProd hN).measurableSet,
+    Measure.prod_apply hN.measurableSet]
+  exact lintegral_congr fun k => volume_symmIcc (isCompact_slice hN k).measure_lt_top.ne
+
+/-- Steiner symmetrization does not decrease the Riesz set functional of compact sets. -/
+lemma rieszSet_le_steinerProd {A B C : Set (α × ℝ)} (hA : IsCompact A) (hB : IsCompact B)
+    (hC : IsCompact C) :
+    rieszSet (ν.prod volume) A B C ≤
+      rieszSet (ν.prod volume) (steinerProd A) (steinerProd B) (steinerProd C) := by
+  rw [rieszSet_prod_eq hA.measurableSet hB.measurableSet hC.measurableSet,
+    rieszSet_prod_eq (isClosed_steinerProd hA).measurableSet
+      (isClosed_steinerProd hB).measurableSet (isClosed_steinerProd hC).measurableSet]
+  exact lintegral_mono fun k => lintegral_mono fun k' =>
+    rieszSet_le_symmIcc (isCompact_slice hA k) (isCompact_slice hB _) (isCompact_slice hC k')
+
+end Functional
 
 end Rearrangement
