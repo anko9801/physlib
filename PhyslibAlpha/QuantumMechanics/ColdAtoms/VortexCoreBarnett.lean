@@ -34,6 +34,11 @@ strengths `(1 + cos θ') (2 cos θ' - 1) / 2` and `(1 - cos θ') (1 + 2 cos θ')
 rotating frame the resonance condition is `ħ (ω_eff + w Ω) = E_b`; for the two senses of
 rotation the resonant fields differ by exactly twice the Barnett field times `cos θ`.
 
+The same transverse field tilts the whole polarized cloud, which produces `m = -5` without any
+vortex. Around a core the flipped component forms a halo of size `√(ħ / (2 m ω_L))`. The polarized
+state itself is stable only while the external field exceeds the demagnetizing field at the
+centre, `ε_dd g n₀ (1 - f) / (6 g_F μ_B)`.
+
 ## ii. Key results
 
 - `coupling_eq` gives the transverse dipolar coupling `-(√3 / 2) ε_dd g n₀ f z ρ e^{-iφ} / D`.
@@ -44,12 +49,16 @@ rotation the resonant fields differ by exactly twice the Barnett field times `co
 - `channelPlus_eq` and `channelMinus_eq` give the channel strengths in a tilted field.
 - `effectiveFrequency_resonantLarmor` and `resonantField_sub` give the core resonance in a
   rotating tilted field and its splitting `2 B_Ω cos θ` between the senses of rotation.
+- `haloLength` and `haloStrength` set the scale of the flipped halo around a core.
+- `center_curvature` and `criticalField_eq` give the field below which the polarized state
+  loses stability, and `precession_average` the factor `3/2` of a non-adiabatic release.
 
 ## iii. Table of contents
 
 - A. Transverse dipolar coupling and selection rules
 - B. Energetics of the flipped core
 - C. Tilted rotating field
+- D. Bulk tilt and the stability of the polarized state
 
 ## iv. References
 
@@ -255,5 +264,64 @@ lemma resonantField_sub {gμ : ℝ} (hgμ : gμ ≠ 0) (E Ω θ : ℝ) :
   simp only [resonantLarmor, RotatingFieldSpin.barnettField, neg_sq]
   field_simp
   ring
+
+/-! ## D. Bulk tilt and the stability of the polarized state -/
+
+/-- **Bulk tilt.** Matching the `m = -5` probability `12 sin²(t/2) cos²²(t/2) ≃ 3 t²` of a spin-6
+coherent state tilted by `t` to the first-order fraction `(K z ρ / ω_L)²` fixes
+`tan t = K z ρ / (√3 ω_L)`. -/
+lemma tilt_matching {t a : ℝ} (h : tan t = a / √3) : 3 * tan t ^ 2 = a ^ 2 := by
+  rw [h, div_pow, sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
+  ring
+
+/-- **Halo scale.** Outside the core the flipped amplitude has the single length
+`ρ_L = √(ħ / (2 m ω_L))`, at which the kinetic energy equals the Larmor quantum. -/
+lemma haloLength {ħ m ωL ρL : ℝ} (hm : m ≠ 0) (hω : ωL ≠ 0) (hħ : ħ ≠ 0)
+    (h : ρL ^ 2 = ħ / (2 * m * ωL)) :
+    ħ ^ 2 / (2 * m * ρL ^ 2) = ħ * ωL := by
+  rw [h]
+  field_simp
+
+/-- Strength `(1 - 5 ε_dd / 6) / (1 - ε_dd)` of the inverse-square attraction outside a vortex core
+felt by the flipped component. -/
+def haloStrength (ε : ℝ) : ℝ := (1 - 5 * ε / 6) / (1 - ε)
+
+/-- For europium the attraction is slightly supercritical, `λ ≈ 1.199`. -/
+lemma haloStrength_europium : 1.19 < haloStrength 0.544 ∧ haloStrength 0.544 < 1.2 := by
+  norm_num [haloStrength]
+
+/-- At the centre of a cloud polarized along `z` the dipolar curvature `-∂_z² φ` is
+`n₀ (1 - f) / 3`. -/
+lemma center_curvature (n₀ R Rz f : ℝ) :
+    -DipolarMagnetostriction.φzz n₀ R Rz f 0 0 0 = n₀ * (1 - f) / 3 := by
+  simp only [DipolarMagnetostriction.φzz, DipolarMagnetostriction.a₂]
+  ring
+
+/-- **Polarization limit.** The internal field at the centre reverses below
+`B_c = E_d (1 - f) / (3 g_F μ_B)` with `E_d = ε_dd g n₀ / 2`. -/
+lemma criticalField_eq {gμ : ℝ} (hgμ : gμ ≠ 0) (ε g n₀ f : ℝ) :
+    ε * g * n₀ / 2 * (1 - f) / 3 / gμ = ε * g * n₀ * (1 - f) / (6 * gμ) := by
+  field_simp
+  ring
+
+/-- **Precession average.** A spin released non-adiabatically precesses about the tilted axis, so
+its tilt `θ₀ (1 - cos φ)` swings between `0` and `2 θ₀`; the mean square over a period is
+`3 θ₀² / 2`. -/
+lemma precession_average (θ₀ : ℝ) :
+    (∫ φ in (0 : ℝ)..(2 * π), (θ₀ * (1 - cos φ)) ^ 2) / (2 * π) = 3 / 2 * θ₀ ^ 2 := by
+  have e : (fun φ => (θ₀ * (1 - cos φ)) ^ 2) =
+      fun φ => θ₀ ^ 2 - (2 * θ₀ ^ 2) * cos φ + θ₀ ^ 2 * cos φ ^ 2 := by
+    funext φ; ring
+  rw [e, intervalIntegral.integral_add, intervalIntegral.integral_sub,
+    intervalIntegral.integral_const, intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul, integral_cos, integral_cos_sq]
+  · simp
+    field_simp
+    ring
+  all_goals first
+    | exact intervalIntegrable_const
+    | exact (continuous_const.mul continuous_cos).intervalIntegrable _ _
+    | exact (continuous_const.mul (continuous_cos.pow 2)).intervalIntegrable _ _
+    | exact (continuous_const.sub (continuous_const.mul continuous_cos)).intervalIntegrable _ _
 
 end ColdAtoms.VortexCoreBarnett
