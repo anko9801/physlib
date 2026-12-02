@@ -15,7 +15,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 /-!
 # Stone's theorem: the unitary group of a self-adjoint operator
 
-A self-adjoint operator generates a unique strongly continuous one-parameter unitary group.
+Self-adjoint operators correspond exactly to strongly continuous one-parameter unitary groups.
 
 ## i. Overview
 
@@ -42,6 +42,12 @@ of the adjoint, hence of `T`. So such a group preserves the domain and commutes 
 the difference `u` of two such groups satisfies `u' = -iTu`; symmetry of `T` makes `‖u‖²`
 constant, hence zero.
 
+For the converse, the generator `T v = i d/dt U(t) v |_{t=0}` of a strongly continuous unitary
+group is symmetric by differentiating `⟪U(s) v, w⟫ = ⟪v, U(-s) w⟫`. Its domain contains the
+averages `∫₀ᵗ U(s) x ds`, hence is dense. If `w` lies in the domain of the adjoint, a weak form
+of the fundamental theorem of calculus gives `U(t) w - w = ∫₀ᵗ -i U(s) T† w ds`, so `w` lies in
+the domain of `T`. Thus `T` is self-adjoint, and uniqueness identifies `U` with `e^{-itT}`.
+
 ## ii. Key results
 
 - `resolventCLM` : the resolvent `(T - z)⁻¹` at a non-real `z` as a bounded operator.
@@ -53,6 +59,10 @@ constant, hence zero.
 - `exists_unitaryGroup` : Stone's theorem, existence direction.
 - `mem_domain_iff_exists_hasDerivAt` : the domain of `T` is the set of differentiability points.
 - `existsUnique_unitaryGroup` : Stone's theorem, existence and uniqueness.
+- `OneParameterUnitaryGroup.isSelfAdjoint_generator` : the generator of a strongly continuous
+  unitary group is self-adjoint.
+- `OneParameterUnitaryGroup.exists_isSelfAdjoint_eq_unitaryGroup` : Stone's theorem, converse
+  direction: every strongly continuous unitary group is `e^{-itT}` with `T` self-adjoint.
 
 ## iii. Table of contents
 
@@ -64,6 +74,7 @@ constant, hence zero.
 - F. Group law, unitarity and strong continuity
 - G. The generator
 - H. Uniqueness and the domain of the generator
+- I. The converse: the generator of a unitary group
 
 ## iv. References
 
@@ -887,3 +898,243 @@ theorem existsUnique_unitaryGroup :
 
 end IsSelfAdjoint
 end LinearPMap
+
+/-!
+## I. The converse: the generator of a unitary group
+-/
+
+namespace OneParameterUnitaryGroup
+
+open Complex ComplexConjugate Filter Topology
+open scoped InnerProductSpace LinearPMap
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+
+/-- A strongly continuous one-parameter group of unitary operators. -/
+structure IsUnitaryGroup (U : ℝ → H →L[ℂ] H) : Prop where
+  mem_unitary : ∀ t, U t ∈ unitary (H →L[ℂ] H)
+  map_zero : U 0 = 1
+  map_add : ∀ s t, U (s + t) = U s * U t
+  continuous_apply : ∀ x, Continuous fun t => U t x
+
+variable (U : ℝ → H →L[ℂ] H)
+
+/-- The vectors `v` at which `t ↦ U(t) v` is differentiable at `0`. -/
+def genDomain : Submodule ℂ H where
+  carrier := {v | DifferentiableAt ℝ (fun s => U s v) 0}
+  add_mem' {v w} hv hw := by
+    change DifferentiableAt ℝ (fun s => U s (v + w)) 0
+    simp_rw [map_add]
+    exact (hv.hasDerivAt.add hw.hasDerivAt).differentiableAt
+  zero_mem' := by simp
+  smul_mem' c v hv := by
+    change DifferentiableAt ℝ (fun s => U s (c • v)) 0
+    simp_rw [map_smul]
+    exact (hv.hasDerivAt.const_smul c).differentiableAt
+
+omit [CompleteSpace H] in
+lemma mem_genDomain {v : H} : v ∈ genDomain U ↔ DifferentiableAt ℝ (fun s => U s v) 0 :=
+  Iff.rfl
+
+/-- The generator `T` of `U`, normalized so that `U(t) = e^{-itT}`: `T v = i d/dt U(t) v |_{t=0}`. -/
+def generator : H →ₗ.[ℂ] H where
+  domain := genDomain U
+  toFun :=
+    { toFun := fun v => I • deriv (fun s => U s (v : H)) 0
+      map_add' := fun v w => by
+        have hv : DifferentiableAt ℝ (fun s => U s (v : H)) 0 := v.2
+        have hw : DifferentiableAt ℝ (fun s => U s (w : H)) 0 := w.2
+        simp only [Submodule.coe_add, map_add]
+        have h : HasDerivAt (fun s => U s v + U s w)
+            (deriv (fun s => U s (v : H)) 0 + deriv (fun s => U s (w : H)) 0) 0 :=
+          hv.hasDerivAt.add hw.hasDerivAt
+        rw [h.deriv, smul_add]
+      map_smul' := fun c v => by
+        have hv : DifferentiableAt ℝ (fun s => U s (v : H)) 0 := v.2
+        simp only [Submodule.coe_smul, map_smul, RingHom.id_apply]
+        have h : HasDerivAt (fun s => c • U s v) (c • deriv (fun s => U s (v : H)) 0) 0 :=
+          hv.hasDerivAt.const_smul c
+        rw [h.deriv, smul_comm] }
+
+omit [CompleteSpace H] in
+/-- `d/dt U(t) v = -i T v` at `t = 0` for `v` in the domain of the generator `T`. -/
+lemma hasDerivAt_generator (v : (generator U).domain) :
+    HasDerivAt (fun s => U s v) (-I • generator U v) 0 := by
+  have hv : DifferentiableAt ℝ (fun s => U s (v : H)) 0 := v.2
+  change HasDerivAt _ (-I • I • deriv (fun s => U s (v : H)) 0) 0
+  rw [smul_smul, neg_mul, I_mul_I, neg_neg, one_smul]
+  exact hv.hasDerivAt
+
+variable {U}
+
+omit [CompleteSpace H] in
+/-- A differentiability point of `t ↦ U(t) v` lies in the domain of the generator. -/
+lemma mem_domain_of_hasDerivAt {v d : H} (hd : HasDerivAt (fun s => U s v) d 0) :
+    ∃ hv : v ∈ (generator U).domain, generator U ⟨v, hv⟩ = I • d :=
+  ⟨hd.differentiableAt, congrArg (I • ·) hd.deriv⟩
+
+/-- `⟪U(t) x, y⟫ = ⟪x, U(-t) y⟫`. -/
+lemma inner_apply_left (hU : IsUnitaryGroup U) (t : ℝ) (x y : H) :
+    ⟪U t x, y⟫_ℂ = ⟪x, U (-t) y⟫_ℂ := by
+  rw [← LinearPMap.IsSelfAdjoint.star_eq_of_group hU.mem_unitary hU.map_zero hU.map_add,
+    ContinuousLinearMap.star_eq_adjoint, ContinuousLinearMap.adjoint_inner_right]
+
+/-- The elements of a one-parameter group commute. -/
+lemma apply_comm (hU : IsUnitaryGroup U) (s t : ℝ) (x : H) : U s (U t x) = U t (U s x) := by
+  have h1 : U (s + t) x = U s (U t x) := by rw [hU.map_add]; rfl
+  have h2 : U (t + s) x = U t (U s x) := by rw [hU.map_add]; rfl
+  rw [← h1, ← h2, add_comm]
+
+/-- The generator is symmetric. -/
+lemma isSymmetric_generator (hU : IsUnitaryGroup U) (v w : (generator U).domain) :
+    ⟪generator U v, (w : H)⟫_ℂ = ⟪(v : H), generator U w⟫_ℂ := by
+  have hw := hasDerivAt_generator U w
+  rw [← neg_zero] at hw
+  have h1 := HasDerivAt.inner ℂ (hasDerivAt_generator U v) (hasDerivAt_const (0 : ℝ) (w : H))
+  have h2 := HasDerivAt.inner ℂ (hasDerivAt_const (0 : ℝ) (v : H))
+    (hw.scomp (0 : ℝ) (hasDerivAt_neg 0))
+  simp_rw [inner_apply_left hU] at h1
+  have h := h1.unique h2
+  simp only [map_zero, inner_zero_right, inner_zero_left, zero_add, add_zero, inner_smul_left,
+    neg_one_smul, inner_neg_right, inner_smul_right] at h
+  rw [Complex.conj_neg_I] at h
+  linear_combination (-I) * h + (⟪generator U v, (w : H)⟫_ℂ - ⟪(v : H), generator U w⟫_ℂ) * I_sq
+
+/-- `d/ds U(s) v = -i U(t) T v` at `s = t`. -/
+lemma hasDerivAt_apply (hU : IsUnitaryGroup U) (v : (generator U).domain) (t : ℝ) :
+    HasDerivAt (fun s => U s v) (U t (-I • generator U v)) t := by
+  have hd := hasDerivAt_generator U v
+  rw [← sub_self t] at hd
+  have h := ((U t).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt t (hd.comp_sub_const t t)
+  refine h.congr_of_eventuallyEq (Eventually.of_forall fun s => ?_)
+  change U s v = U t (U (s - t) v)
+  rw [show U t (U (s - t) v) = U (t + (s - t)) v by rw [hU.map_add]; rfl, add_sub_cancel]
+
+/-- The group preserves the domain of its generator and commutes with it. -/
+lemma mapsTo_domain (hU : IsUnitaryGroup U) (t : ℝ) (v : (generator U).domain) :
+    ∃ hv : U t v ∈ (generator U).domain, generator U ⟨U t v, hv⟩ = U t (generator U v) := by
+  have he : (fun s => U s (U t v)) = fun s => U t (U s v) := funext fun s => apply_comm hU s t _
+  have hd : HasDerivAt (fun s => U s (U t v)) (U t (-I • generator U v)) 0 := by
+    rw [he]
+    exact ((U t).restrictScalars ℝ).hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hasDerivAt_generator U v)
+  obtain ⟨hv, h⟩ := mem_domain_of_hasDerivAt hd
+  refine ⟨hv, ?_⟩
+  rw [h, ContinuousLinearMap.map_smul, smul_smul, mul_neg, I_mul_I, neg_neg, one_smul]
+
+/-- Smoothing: `∫₀ᵗ U(s) x ds` lies in the domain of the generator. -/
+lemma integral_mem_domain (hU : IsUnitaryGroup U) (x : H) (t : ℝ) :
+    ∫ s in (0 : ℝ)..t, U s x ∈ (generator U).domain := by
+  set F : ℝ → H := fun r => ∫ s in (0 : ℝ)..r, U s x with hFdef
+  have hc := hU.continuous_apply x
+  have hF (r : ℝ) : HasDerivAt F (U r x) r := (hc.integral_hasStrictDerivAt 0 r).hasDerivAt
+  have heq (h : ℝ) : U h (F t) = F (h + t) - F h := by
+    have hs (s : ℝ) : U h (U s x) = U (s + h) x := by rw [add_comm, hU.map_add]; rfl
+    rw [hFdef, ← ContinuousLinearMap.intervalIntegral_comp_comm _ (hc.intervalIntegrable _ _)]
+    simp_rw [hs]
+    rw [intervalIntegral.integral_comp_add_right (fun s => U s x) h, zero_add,
+      intervalIntegral.integral_interval_sub_left (hc.intervalIntegrable _ _)
+        (hc.intervalIntegrable _ _), add_comm]
+  have hd : HasDerivAt (fun h => F (h + t) - F h) (U (0 + t) x - U 0 x) 0 :=
+    ((hF (0 + t)).comp_add_const 0 t).sub (hF 0)
+  exact (hd.congr_of_eventuallyEq (Eventually.of_forall heq)).differentiableAt
+
+/-- The generator is densely defined. -/
+lemma dense_domain (hU : IsUnitaryGroup U) : Dense ((generator U).domain : Set H) := by
+  intro x
+  have hF : HasDerivAt (fun r => ∫ s in (0 : ℝ)..r, U s x) (U 0 x) 0 :=
+    ((hU.continuous_apply x).integral_hasStrictDerivAt 0 0).hasDerivAt
+  rw [hU.map_zero, one_apply_eq_self] at hF
+  refine mem_closure_of_tendsto (hasDerivAt_iff_tendsto_slope.mp hF)
+    (Eventually.of_forall fun t => ?_)
+  simp only [SetLike.mem_coe, slope_def_module, intervalIntegral.integral_same, sub_zero]
+  exact Submodule.smul_of_tower_mem _ _ (integral_mem_domain hU x t)
+
+omit [CompleteSpace H] in
+/-- Vectors with the same inner products against a dense set are equal. -/
+lemma eq_of_inner_eq_on_dense {s : Set H} (hs : Dense s) {a b : H}
+    (h : ∀ v ∈ s, ⟪v, a⟫_ℂ = ⟪v, b⟫_ℂ) : a = b := by
+  have he : (fun v => ⟪v, a - b⟫_ℂ) = fun _ => 0 :=
+    Continuous.ext_on hs (continuous_id.inner continuous_const) continuous_const fun v hv => by
+      simp [inner_sub_right, h v hv]
+  have := congrFun he (a - b)
+  rwa [inner_self_eq_zero, sub_eq_zero] at this
+
+/-- Vectors in the domain of the adjoint of the generator are differentiability points. -/
+lemma hasDerivAt_adjoint (hU : IsUnitaryGroup U) (w : (generator U)†.domain) :
+    HasDerivAt (fun t => U t w) (-I • (generator U)† w) 0 := by
+  set z := (generator U)† w
+  have hadj (v : (generator U).domain) : ⟪generator U v, (w : H)⟫_ℂ = ⟪(v : H), z⟫_ℂ := by
+    have := LinearPMap.adjoint_isFormalAdjoint (dense_domain hU) w v
+    rw [← inner_conj_symm, ← this, inner_conj_symm]
+  have hc : Continuous fun s => -I • U s z := (hU.continuous_apply z).const_smul (-I)
+  have hint (t : ℝ) : U t w - w = ∫ s in (0 : ℝ)..t, -I • U s z := by
+    refine eq_of_inner_eq_on_dense (dense_domain hU) fun v hv => ?_
+    set v' : (generator U).domain := ⟨v, hv⟩
+    have hfun : (fun r => ⟪v, U r w⟫_ℂ) = fun r => ⟪U (-r) v, (w : H)⟫_ℂ :=
+      funext fun r => by rw [inner_apply_left hU, neg_neg]
+    have hg (r : ℝ) : HasDerivAt (fun r => ⟪v, U r w⟫_ℂ) ⟪v, -I • U r z⟫_ℂ r := by
+      rw [hfun]
+      have h1 := HasDerivAt.inner ℂ ((hasDerivAt_apply hU v' (-r)).scomp r (hasDerivAt_neg r))
+        (hasDerivAt_const r (w : H))
+      refine h1.congr_deriv ?_
+      obtain ⟨hv'', hA⟩ := mapsTo_domain hU (-r) v'
+      rw [inner_zero_right, zero_add, neg_one_smul, ContinuousLinearMap.map_smul, ← hA,
+        inner_neg_left, inner_smul_left, hadj, inner_apply_left hU, neg_neg, inner_smul_right,
+        Complex.conj_neg_I]
+      ring
+    have hgc : Continuous fun r => ⟪v, -I • U r z⟫_ℂ := continuous_const.inner hc
+    have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => hg r)
+      (hgc.intervalIntegrable 0 t)
+    rw [hU.map_zero, one_apply_eq_self] at hftc
+    rw [inner_sub_right, ← hftc]
+    exact (innerSL ℂ v).intervalIntegral_comp_comm
+      (hc.intervalIntegrable (μ := MeasureTheory.volume) 0 t)
+  have h := ((hc.integral_hasStrictDerivAt 0 0).hasDerivAt).const_add (w : H)
+  rw [hU.map_zero, one_apply_eq_self] at h
+  refine h.congr_of_eventuallyEq (Eventually.of_forall fun s => ?_)
+  simp only
+  rw [← hint, add_sub_cancel]
+
+/-- The adjoint of the generator is contained in the generator. -/
+lemma adjoint_le_generator (hU : IsUnitaryGroup U) : (generator U)† ≤ generator U := by
+  refine ⟨fun w hw => (mem_domain_of_hasDerivAt (hasDerivAt_adjoint hU ⟨w, hw⟩)).1,
+    fun w v hwv => ?_⟩
+  obtain ⟨hv, h⟩ := mem_domain_of_hasDerivAt (hasDerivAt_adjoint hU w)
+  have : v = ⟨w, hv⟩ := Subtype.ext hwv.symm
+  rw [this, h, smul_smul, mul_neg, I_mul_I, neg_neg, one_smul]
+
+/-- The generator of a strongly continuous unitary group is self-adjoint. -/
+lemma isSelfAdjoint_generator (hU : IsUnitaryGroup U) : IsSelfAdjoint (generator U) :=
+  LinearPMap.isSelfAdjoint_def.mpr (le_antisymm (adjoint_le_generator hU)
+    (LinearPMap.IsFormalAdjoint.le_adjoint (dense_domain hU) (isSymmetric_generator hU)))
+
+/-- A strongly continuous unitary group is `e^{-itT}` for its self-adjoint generator `T`. -/
+lemma eq_unitaryGroup_generator (hU : IsUnitaryGroup U) :
+    U = LinearPMap.IsSelfAdjoint.unitaryGroup (isSelfAdjoint_generator hU) :=
+  LinearPMap.IsSelfAdjoint.eq_unitaryGroup _ hU.mem_unitary hU.map_zero hU.map_add
+    (hasDerivAt_generator U)
+
+/-- **Stone's theorem (converse).** Every strongly continuous one-parameter unitary group is
+`U(t) = e^{-itT}` for a self-adjoint operator `T`. -/
+theorem exists_isSelfAdjoint_eq_unitaryGroup (hU : IsUnitaryGroup U) :
+    ∃ (T : H →ₗ.[ℂ] H) (hT : IsSelfAdjoint T), U = LinearPMap.IsSelfAdjoint.unitaryGroup hT :=
+  ⟨generator U, isSelfAdjoint_generator hU, eq_unitaryGroup_generator hU⟩
+
+/-- The group `e^{-itT}` of a self-adjoint `T` is a strongly continuous unitary group. -/
+lemma isUnitaryGroup_unitaryGroup {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjoint T) :
+    IsUnitaryGroup (LinearPMap.IsSelfAdjoint.unitaryGroup hT) :=
+  ⟨LinearPMap.IsSelfAdjoint.unitaryGroup_mem_unitary hT,
+    LinearPMap.IsSelfAdjoint.unitaryGroup_zero hT, LinearPMap.IsSelfAdjoint.unitaryGroup_add hT,
+    LinearPMap.IsSelfAdjoint.continuous_unitaryGroup_apply hT⟩
+
+/-- The generator of `e^{-itT}` is `T`. -/
+lemma generator_unitaryGroup {T : H →ₗ.[ℂ] H} (hT : IsSelfAdjoint T) :
+    generator (LinearPMap.IsSelfAdjoint.unitaryGroup hT) = T := by
+  refine LinearPMap.ext (Submodule.ext fun v => ?_) fun x hx hy => ?_
+  · rw [LinearPMap.IsSelfAdjoint.mem_domain_iff_exists_hasDerivAt hT]
+    exact ⟨fun h => ⟨_, DifferentiableAt.hasDerivAt h⟩, fun ⟨d, hd⟩ => hd.differentiableAt⟩
+  · have hd := LinearPMap.IsSelfAdjoint.hasDerivAt_unitaryGroup_zero hT ⟨x, hy⟩
+    change I • deriv (fun s => LinearPMap.IsSelfAdjoint.unitaryGroup hT s x) 0 = T ⟨x, hy⟩
+    rw [hd.deriv, smul_smul, mul_neg, I_mul_I, neg_neg, one_smul]
+
+end OneParameterUnitaryGroup
