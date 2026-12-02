@@ -11,6 +11,7 @@ public import QuantumInfo.Channels.Bundled
 public import QuantumInfo.Channels.CPTP
 public import QuantumInfo.Channels.DegradableOrder
 public import QuantumInfo.Channels.Dual
+public import QuantumInfo.Channels.Lindblad
 public import QuantumInfo.Channels.MatrixMap
 public import QuantumInfo.Channels.Pinching
 public import QuantumInfo.Channels.Unbundled
@@ -28,6 +29,7 @@ public import QuantumInfo.ForMathlib.ComplexLaplaceTransform
 public import QuantumInfo.ForMathlib.ContinuousLinearMap
 public import QuantumInfo.ForMathlib.ContinuousSup
 public import QuantumInfo.ForMathlib.ExchangeRelations
+public import QuantumInfo.ForMathlib.ExpApprox
 public import QuantumInfo.ForMathlib.Filter
 public import QuantumInfo.ForMathlib.HayataGroup.TraceInequality.BlockDiagonal
 public import QuantumInfo.ForMathlib.HayataGroup.TraceInequality.GeneralizedPerspectiveFunction
