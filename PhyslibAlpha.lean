@@ -603,6 +603,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.State.VectorUncertai
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Trace
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Banach
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Basic
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.GKLS
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.GeneralIdeal
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.GeneralProduct
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.HilbertSchmidt
