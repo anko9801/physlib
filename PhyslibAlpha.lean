@@ -274,6 +274,7 @@ public import PhyslibAlpha.Mathematics.Analysis.IsometricEvolution
 public import PhyslibAlpha.Mathematics.Analysis.LocalOperator
 public import PhyslibAlpha.Mathematics.Analysis.Normed.HolderDual
 public import PhyslibAlpha.Mathematics.Analysis.RealBounds
+public import PhyslibAlpha.Mathematics.Analysis.SemilinearEvolution
 public import PhyslibAlpha.Mathematics.Analysis.TangentInvariance
 public import PhyslibAlpha.Mathematics.Calculus.IteratedFDerivBounds
 public import PhyslibAlpha.Mathematics.Calculus.ParametricIntegral
@@ -821,6 +822,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskii
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskiiScaling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeProduct
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeUniqueness
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeWellPosedness
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MagneticStirring
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MicroscopicCollision
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MicroscopicContact
