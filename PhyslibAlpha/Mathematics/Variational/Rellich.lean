@@ -297,4 +297,61 @@ theorem HasWeakGrad.integral_norm_sq_mul_fourier (h : HasWeakGrad u g) {R : ℝ}
   congr 1; funext x
   simp only [G, Complex.norm_real, Real.norm_eq_abs, sq_abs, b.sum_sq_inner_left]
 
+/-! ## D. Diagonal subsequences of equi-Lipschitz families -/
+
+section Diagonal
+
+open Filter Topology
+
+/-- A uniformly bounded sequence of functions has a subsequence that converges at every point
+of a given sequence of points. -/
+lemma exists_subseq_cauchySeq_comp {X : Type*} {F : ℕ → X → ℂ} {A : ℝ}
+    (hA : ∀ k ξ, ‖F k ξ‖ ≤ A) (d : ℕ → X) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ j, CauchySeq fun k => F (φ k) (d j) := by
+  have hK : IsCompact (Set.univ.pi fun _ : ℕ => Metric.closedBall (0 : ℂ) A) :=
+    isCompact_univ_pi fun _ => isCompact_closedBall _ _
+  obtain ⟨a, -, φ, hφ, hlim⟩ := hK.tendsto_subseq (x := fun k j => F k (d j))
+    fun k j _ => by simpa using hA k (d j)
+  exact ⟨φ, hφ, fun j => (tendsto_pi_nhds.1 hlim j).cauchySeq⟩
+
+/-- An equi-Lipschitz sequence of functions that is Cauchy on a dense sequence of points is
+uniformly Cauchy on every compact set. -/
+lemma exists_forall_norm_sub_lt {X : Type*} [PseudoMetricSpace X] {F : ℕ → X → ℂ} {Λ : ℝ}
+    (hΛ0 : 0 ≤ Λ) (hΛ : ∀ k ξ η, ‖F k ξ - F k η‖ ≤ Λ * dist ξ η) {d : ℕ → X}
+    (hd : DenseRange d) (hc : ∀ j, CauchySeq fun k => F k (d j)) {K : Set X}
+    (hK : IsCompact K) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ N, ∀ m ≥ N, ∀ n ≥ N, ∀ ξ ∈ K, ‖F m ξ - F n ξ‖ < δ := by
+  set r := δ / (3 * Λ + 1)
+  have hr : 0 < r := by positivity
+  have hΛr : Λ * r ≤ δ / 3 := by
+    rw [show r = δ / (3 * Λ + 1) from rfl, mul_div_assoc', div_le_div_iff₀ (by positivity)
+      (by norm_num)]
+    nlinarith
+  obtain ⟨S, hS⟩ := hK.elim_finite_subcover (fun j => Metric.ball (d j) r)
+    (fun _ => Metric.isOpen_ball) fun ξ _ => by
+      obtain ⟨j, hj⟩ := hd.exists_dist_lt ξ hr
+      exact Set.mem_iUnion.2 ⟨j, hj⟩
+  have hev : ∀ j, ∃ N, ∀ m ≥ N, ∀ n ≥ N, ‖F m (d j) - F n (d j)‖ < δ / 3 := fun j => by
+    obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 (hc j) (δ / 3) (by positivity)
+    exact ⟨N, fun m hm n hn => by rw [← dist_eq_norm]; exact hN m hm n hn⟩
+  choose N hN using hev
+  refine ⟨S.sup N, fun m hm n hn ξ hξ => ?_⟩
+  obtain ⟨j, hjS, hj⟩ := Set.mem_iUnion₂.1 (hS hξ)
+  have hNj : N j ≤ S.sup N := Finset.le_sup hjS
+  have h1 := hΛ m ξ (d j)
+  have h2 := hΛ n (d j) ξ
+  have h3 := hN j m (hNj.trans hm) n (hNj.trans hn)
+  have hdist : dist ξ (d j) < r := hj
+  have hdist' : Λ * dist ξ (d j) ≤ Λ * r := mul_le_mul_of_nonneg_left hdist.le hΛ0
+  rw [dist_comm] at h2
+  calc ‖F m ξ - F n ξ‖
+      ≤ ‖F m ξ - F m (d j)‖ + ‖F m (d j) - F n (d j)‖ + ‖F n (d j) - F n ξ‖ := by
+        have := norm_add₃_le (a := F m ξ - F m (d j)) (b := F m (d j) - F n (d j))
+          (c := F n (d j) - F n ξ)
+        simpa using this
+    _ < Λ * r + δ / 3 + Λ * r := by linarith
+    _ ≤ δ := by linarith
+
+end Diagonal
+
 end ConcentrationCompactness
