@@ -51,7 +51,7 @@ All estimates are stated for the moduli `‖F ξ‖ₑ` as extended nonnegative 
 * T. Tao, *Nonlinear Dispersive Equations*, CBMS 106, AMS (2006), Lemma A.8.
 -/
 
-public noncomputable section
+@[expose] public noncomputable section
 
 open MeasureTheory
 open scoped ENNReal
