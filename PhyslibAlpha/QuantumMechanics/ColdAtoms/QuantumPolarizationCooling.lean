@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.LpSpace
 public import PhyslibAlpha.Mathematics.Analysis.IsometricEvolution
-import PhyslibAlpha.Mathematics.MeasureTheory.PhaseEvolution
+public import PhyslibAlpha.Mathematics.MeasureTheory.PhaseEvolution
 public import PhyslibAlpha.Mathematics.MeasureTheory.PositiveKernel
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import PhyslibAlpha.Mathematics.TauCeti.LinearAlgebra.Matrix.PosSemidef
@@ -583,15 +583,13 @@ lemma generator_apply_ae (p : Parameters) (ρ : State) (a b : Level) :
 /-- The kinetic energy difference of a Fourier-transformed density kernel. -/
 @[expose] def kernelDispersion (κ : ℝ) (ξ : Coordinates) : ℝ := κ * ((ξ 0) ^ 2 - (ξ 1) ^ 2)
 
-private lemma measurable_kernelDispersion (κ : ℝ) : Measurable (kernelDispersion κ) := by
+lemma measurable_kernelDispersion (κ : ℝ) : Measurable (kernelDispersion κ) := by
   unfold kernelDispersion
   fun_prop
 
 /-- Kinetic propagation of one kernel entry, by the unitary Fourier transform. -/
 def freeEntry (κ t : ℝ) : Entry →L[ℂ] Entry :=
-  (Lp.fourierTransformₗᵢ Coordinates ℂ).symm.toContinuousLinearEquiv.toContinuousLinearMap ∘L
-    L2.phaseMul volume (measurable_kernelDispersion κ) t ∘L
-    (Lp.fourierTransformₗᵢ Coordinates ℂ).toContinuousLinearEquiv.toContinuousLinearMap
+  L2.conjPhaseMul (Lp.fourierTransformₗᵢ Coordinates ℂ) (measurable_kernelDispersion κ) t
 
 /-- In the Fourier representation the kinetic action multiplies each density-kernel entry
 by the phase for the difference of the two kinetic energies. -/
@@ -602,19 +600,6 @@ lemma fourier_freeEntry_apply_ae (κ t : ℝ) (a : Entry) :
   simpa [freeEntry] using L2.phaseMul_apply_ae (measurable_kernelDispersion κ) t
     (Lp.fourierTransformₗᵢ Coordinates ℂ a)
 
-private lemma freeEntry_strong (κ : ℝ) (a : Entry) : Continuous (fun t => freeEntry κ t a) :=
-  (Lp.fourierTransformₗᵢ Coordinates ℂ).symm.continuous.comp (L2.continuous_phaseMul _ _)
-
-private lemma freeEntry_norm (κ t : ℝ) (a : Entry) : ‖freeEntry κ t a‖ = ‖a‖ := by
-  simp [freeEntry, L2.norm_phaseMul_apply]
-
-private lemma freeEntry_zero (κ : ℝ) (a : Entry) : freeEntry κ 0 a = a := by
-  simp [freeEntry]
-
-private lemma freeEntry_add (κ s t : ℝ) (a : Entry) :
-    freeEntry κ s (freeEntry κ t a) = freeEntry κ (s + t) a := by
-  simp [freeEntry, L2.phaseMul_add]
-
 /-- The bounded free propagator on all entries of a quantum state kernel. -/
 def free (κ t : ℝ) : State →L[ℂ] State :=
   ContinuousLinearMap.pi fun a => ContinuousLinearMap.pi fun b =>
@@ -623,46 +608,24 @@ def free (κ t : ℝ) : State →L[ℂ] State :=
 lemma free_apply_entry (κ t : ℝ) (a : State) (i j : Level) :
     free κ t a i j = freeEntry κ t (a i j) := by rfl
 
-lemma free_norm (κ t : ℝ) (a : State) : ‖free κ t a‖ = ‖a‖ := by
-  apply le_antisymm
-  · apply (pi_norm_le_iff_of_nonneg (norm_nonneg a)).2
-    intro i
-    apply (pi_norm_le_iff_of_nonneg (norm_nonneg a)).2
-    intro j
-    change ‖freeEntry κ t (a i j)‖ ≤ ‖a‖
-    rw [freeEntry_norm]
-    exact (norm_le_pi_norm (a i) j).trans (norm_le_pi_norm a i)
-  · apply (pi_norm_le_iff_of_nonneg (norm_nonneg (free κ t a))).2
-    intro i
-    apply (pi_norm_le_iff_of_nonneg (norm_nonneg (free κ t a))).2
-    intro j
-    rw [← freeEntry_norm κ t (a i j)]
-    exact (norm_le_pi_norm (free κ t a i) j).trans (norm_le_pi_norm (free κ t a) i)
+/-- The entrywise kinetic propagation as an isometric group. -/
+def freeGroup (κ : ℝ) : IsometricGroup State :=
+  ((L2.phaseGroup (Lp.fourierTransformₗᵢ Coordinates ℂ)
+    (measurable_kernelDispersion κ)).pi Level).pi Level
 
-private lemma free_isometry (κ t : ℝ) : Isometry (free κ t) :=
-  AddMonoidHomClass.isometry_of_norm _ (free_norm κ t)
-
-lemma free_zero (κ : ℝ) (a : State) : free κ 0 a = a := by
-  funext i j
-  exact freeEntry_zero κ (a i j)
-
-lemma free_add (κ s t : ℝ) (a : State) :
-    free κ s (free κ t a) = free κ (s + t) a := by
-  funext i j
-  exact freeEntry_add κ s t (a i j)
-
-lemma free_joint (κ : ℝ) : Continuous (fun p : ℝ × State => free κ p.1 p.2) :=
-  continuous_prod_of_continuous_lipschitzWith' _ 1
-    (fun _ => (free_isometry κ _).lipschitzWith)
-    (fun a => continuous_pi fun i => continuous_pi fun j => freeEntry_strong κ (a i j))
-
+lemma free_eq (κ t : ℝ) : (freeGroup κ).free t = (free κ t).restrictScalars ℝ := by
+  ext; rfl
 
 /-! ## D. The quantum master equation -/
 
 /-- The axial recoil master equation as a free group with a bounded perturbation. -/
 @[expose] def dynamics (p : Parameters) : IsometricEvolution State :=
-  ⟨fun t => (free p.kinetic t).restrictScalars ℝ, (generator p).restrictScalars ℝ,
-    free_norm p.kinetic, free_zero p.kinetic, free_add p.kinetic, free_joint p.kinetic⟩
+  ⟨⟨fun t => (free p.kinetic t).restrictScalars ℝ,
+    by simpa only [free_eq] using (freeGroup p.kinetic).free_norm,
+    by simpa only [free_eq] using (freeGroup p.kinetic).free_zero,
+    by simpa only [free_eq] using (freeGroup p.kinetic).free_add,
+    by simpa only [free_eq] using (freeGroup p.kinetic).free_joint⟩,
+    (generator p).restrictScalars ℝ⟩
 
 /-- The density-kernel master equation in the laboratory frame. -/
 def IsMildSolutionOn (p : Parameters) (a : State) (S : Set ℝ) (u : ℝ → State) : Prop :=

@@ -379,8 +379,8 @@ def conjugationEvolution (U : ℝ → H →L[ℂ] H) (hu : ∀ t x, ‖U t x‖ 
   have hsum (s t : ℝ) (T : TraceClass H) : kraus (U s) (kraus (U t) T) = kraus (U (s + t)) T := by
     apply Subtype.ext
     simp only [kraus_apply, hm, star_mul, mul_assoc]
-  refine ⟨fun t => (kraus (U t)).restrictScalars ℝ, D.restrictScalars ℝ, ?_, hzero, hsum,
-    continuous_kraus_apply U hc hb⟩
+  refine ⟨⟨fun t => (kraus (U t)).restrictScalars ℝ, ?_, hzero, hsum,
+    continuous_kraus_apply U hc hb⟩, D.restrictScalars ℝ⟩
   intro t T
   change ‖kraus (U t) T‖ = ‖T‖
   refine le_antisymm (hle t T) ?_

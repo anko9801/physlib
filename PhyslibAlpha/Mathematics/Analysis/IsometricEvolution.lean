@@ -45,12 +45,10 @@ open scoped Topology NNReal
 
 /-! ## A. Existence and uniqueness -/
 
-/-- An isometric free group and a bounded perturbation on a Banach space. -/
-structure IsometricEvolution (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] where
+/-- A jointly continuous group of linear isometries of a Banach space. -/
+structure IsometricGroup (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] where
   /-- The free group. -/
   free : ℝ → E →L[ℝ] E
-  /-- The bounded perturbation. -/
-  generator : E →L[ℝ] E
   /-- Each free map preserves the norm. -/
   free_norm : ∀ t a, ‖free t a‖ = ‖a‖
   /-- The time-zero map is the identity. -/
@@ -59,6 +57,30 @@ structure IsometricEvolution (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ
   free_add : ∀ s t a, free s (free t a) = free (s + t) a
   /-- Joint strong continuity. -/
   free_joint : Continuous (fun z : ℝ × E => free z.1 z.2)
+
+/-- Independent copies of an isometric group indexed by a finite type, with the
+supremum norm. -/
+@[expose] def IsometricGroup.pi {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (g : IsometricGroup E) (ι : Type*) [Fintype ι] : IsometricGroup (ι → E) where
+  free t := ContinuousLinearMap.pi fun i => g.free t ∘L ContinuousLinearMap.proj i
+  free_norm t x := by
+    apply le_antisymm
+    · exact (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i => by
+        simpa [g.free_norm] using norm_le_pi_norm x i
+    · apply (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2
+      intro i
+      simpa [g.free_norm] using
+        norm_le_pi_norm (fun j => g.free t (x j)) i
+  free_zero x := funext fun i => g.free_zero (x i)
+  free_add s t x := funext fun i => g.free_add s t (x i)
+  free_joint := continuous_pi fun i => g.free_joint.comp
+    (continuous_fst.prodMk ((continuous_apply i).comp continuous_snd))
+
+/-- An isometric free group and a bounded perturbation on a Banach space. -/
+structure IsometricEvolution (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
+    extends IsometricGroup E where
+  /-- The bounded perturbation. -/
+  generator : E →L[ℝ] E
 
 namespace IsometricEvolution
 
@@ -642,20 +664,8 @@ lemma orbit_mem_of_quadratic_step (p : IsometricEvolution E) {K : Set E} (hK : I
 /-- Independent copies of an evolution indexed by a finite type, with the supremum norm. -/
 @[expose] def pi (p : IsometricEvolution E) (ι : Type*) [Fintype ι] :
     IsometricEvolution (ι → E) where
-  free t := ContinuousLinearMap.pi fun i => p.free t ∘L ContinuousLinearMap.proj i
+  toIsometricGroup := p.toIsometricGroup.pi ι
   generator := ContinuousLinearMap.pi fun i => p.generator ∘L ContinuousLinearMap.proj i
-  free_norm t x := by
-    apply le_antisymm
-    · exact (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i => by
-        simpa [p.free_norm] using norm_le_pi_norm x i
-    · apply (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2
-      intro i
-      simpa [p.free_norm] using
-        norm_le_pi_norm (fun j => p.free t (x j)) i
-  free_zero x := funext fun i => p.free_zero (x i)
-  free_add s t x := funext fun i => p.free_add s t (x i)
-  free_joint := continuous_pi fun i => p.free_joint.comp
-    (continuous_fst.prodMk ((continuous_apply i).comp continuous_snd))
 
 omit [CompleteSpace E] in
 @[simp] lemma pi_free_apply (p : IsometricEvolution E) {ι : Type*} [Fintype ι]

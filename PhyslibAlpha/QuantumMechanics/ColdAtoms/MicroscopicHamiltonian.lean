@@ -104,35 +104,14 @@ lemma kinetic_measurable (n : ℕ) : Measurable (kinetic (n := n)) := by
   fun_prop
 
 /-- Exact free Schrödinger group in position representation. -/
-def free (n : ℕ) (t : ℝ) : State n →L[ℂ] State n :=
-  let F := (Lp.fourierTransformₗᵢ (Space n) ℂ).toContinuousLinearEquiv
-  F.symm.toContinuousLinearMap ∘L L2.phaseMul volume (kinetic_measurable n) t ∘L
-    F.toContinuousLinearMap
-
-private lemma free_apply (t : ℝ) (a : State n) : free n t a =
-    (Lp.fourierTransformₗᵢ (Space n) ℂ).symm
-      (L2.phaseMul volume (kinetic_measurable n) t ((Lp.fourierTransformₗᵢ (Space n) ℂ) a)) := rfl
-
-lemma free_norm (t : ℝ) (a : State n) : ‖free n t a‖ = ‖a‖ := by
-  simp [free_apply, L2.norm_phaseMul_apply]
-
-lemma free_zero (a : State n) : free n 0 a = a := by simp [free_apply]
-
-lemma free_add (s t : ℝ) (a : State n) : free n s (free n t a) = free n (s + t) a := by
-  simp [free_apply, L2.phaseMul_add]
-
-lemma free_joint (n : ℕ) : Continuous (fun z : ℝ × State n => free n z.1 z.2) :=
-  continuous_prod_of_continuous_lipschitzWith' _ 1
-    (fun t => (AddMonoidHomClass.isometry_of_norm (free n t) (free_norm t)).lipschitzWith)
-    (fun a => (Lp.fourierTransformₗᵢ (Space n) ℂ).symm.continuous.comp
-      (L2.continuous_phaseMul (kinetic_measurable n) ((Lp.fourierTransformₗᵢ (Space n) ℂ) a)))
+def free (n : ℕ) : IsometricGroup (State n) :=
+  L2.phaseGroup (Lp.fourierTransformₗᵢ (Space n) ℂ) (kinetic_measurable n)
 
 /-! ## B. Mild trajectories -/
 
 /-- Microscopic dynamics of `N` particles with GP-scaled interaction. -/
 def dynamics (n : ℕ) (V : Position →ᵇ ℝ) : IsometricEvolution (State n) :=
-  ⟨fun t => (free n t).restrictScalars ℝ, (interaction n V).restrictScalars ℝ,
-    free_norm, free_zero, free_add, free_joint n⟩
+  ⟨free n, (interaction n V).restrictScalars ℝ⟩
 
 /-- Existence, uniqueness and norm conservation on the full nonnegative time axis for the
 microscopic many-body Duhamel equation. -/
