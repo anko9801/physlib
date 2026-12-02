@@ -124,6 +124,7 @@ MatrixMap.map_choi_inv
 MatrixMap.choi_map_inv
 MatrixMap.choi_matrix_inj
 MatrixMap.toMatrix_comp
+MatrixMap.gkls
 MatrixMap.kron_def
 MatrixMap.kron_comp_distrib
 MatrixMap.kron_map_of_kron_state
