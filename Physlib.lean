@@ -681,6 +681,7 @@ public import Physlib.StatisticalMechanics.CanonicalEnsemble.TwoState
 public import Physlib.StatisticalMechanics.MicroCanonicalEnsemble.Basic
 public import Physlib.StatisticalMechanics.MicroCanonicalEnsemble.IdealGas
 public import Physlib.StatisticalMechanics.MicroCanonicalEnsemble.ThermoQuantities
+public import Physlib.StatisticalMechanics.ThermodynamicLimit
 public import Physlib.StringTheory.Basic
 public import Physlib.StringTheory.FTheory.SU5.Basic
 public import Physlib.StringTheory.FTheory.SU5.Charges.AnomalyFree
