@@ -7,6 +7,7 @@ module
 
 public import QuantumInfo.Capacity.Capacity
 public import QuantumInfo.Capacity.Capacity_doc
+public import QuantumInfo.Channels.BornMarkov
 public import QuantumInfo.Channels.Bundled
 public import QuantumInfo.Channels.CPTP
 public import QuantumInfo.Channels.DaviesGenerator
