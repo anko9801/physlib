@@ -38,6 +38,8 @@ orthogonal to its argument conserves the norm (the particle number), which is su
 - `SemilinearEvolution.exists_unique_forward_of_bound` : an a priori bound gives a global
   solution.
 - `SemilinearEvolution.IsMildOn.norm_eq_of_skew` : conservation of the norm.
+- `SemilinearEvolution.IsMildOn.hasDerivAt_map` : mild solutions are differentiable in a
+  weaker space.
 - `SemilinearEvolution.IsMildOn.energy_eq` : conservation of a Hamiltonian functional.
 - `SemilinearEvolution.exists_unique_forward_of_skew` : global well-posedness under norm
   conservation.
@@ -633,6 +635,37 @@ lemma hasDerivAt_apply_of_norm_le' {U : ℝ → E →L[ℝ] Y} {y : ℝ → E} {
   refine (h1.add hd).congr fun t => ?_
   simp only [map_sub, smul_sub, ContinuousLinearMap.map_smul_of_tower]
   abel
+
+/-- **Differentiability in a weaker space.** If the free flow becomes differentiable after the
+embedding `J`, `d/dt J U(t) x = B U(t) x`, then so does every mild solution in the interior of
+its interval, with derivative `B u + J N(u)`. -/
+lemma IsMildOn.hasDerivAt_map {p : SemilinearEvolution E} {a : E} {T : ℝ} {u : ℝ → E}
+    (hu : p.IsMildOn a (Icc 0 T) u) (J B : E →L[ℝ] Y)
+    (hJB : ∀ t x, HasDerivAt (fun r => J (p.free r x)) (B (p.free t x)) t) {r : ℝ}
+    (hr : r ∈ Ioo 0 T) :
+    HasDerivAt (fun s => J (u s)) (B (u r) + J (p.nonlinearity (u r))) r := by
+  let v := fun s => p.free (-s) (u s)
+  have hz : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hr.1.le.trans hr.2.le⟩
+  have hv : PicardOn p a (Icc 0 T) v := picard_of_mild uIcc_subset_Icc_zero hu
+  have huv (s : ℝ) : u s = p.free s (v s) := by
+    simp only [v, p.free_add, add_neg_cancel, p.free_zero]
+  have hU : ∀ s, ‖J ∘L (p.free s)‖ ≤ ‖J‖ := fun s =>
+    (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _)
+      (ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x => by simp [p.free_norm]))
+  have hUc : ∀ x, Continuous fun s => (J ∘L p.free s) x := fun x =>
+    J.continuous.comp (p.free_joint.comp (continuous_id.prodMk continuous_const))
+  have h := (picard_deriv hz hv r (Ioo_subset_Icc_self hr)).hasDerivAt (Icc_mem_nhds hr.1 hr.2)
+  have hJ := hasDerivAt_apply_of_norm_le' hU hUc h (hJB r (v r))
+  have hc : ∀ x, p.free r (p.free (-r) x) = x := fun x => by
+    rw [p.free_add, add_neg_cancel, p.free_zero]
+  have hfun : (fun s => J (u s)) = fun s => (J ∘L p.free s) (v s) := by
+    funext s
+    rw [huv s]
+    rfl
+  rw [hfun]
+  convert hJ using 1
+  change _ = J (p.free r (p.free (-r) (p.nonlinearity (p.free r (v r))))) + B (p.free r (v r))
+  rw [hc, ← huv, add_comm]
 
 /-- **Conservation of a Hamiltonian.** Let `J` embed the state space into a weaker space `Y`
 where the free flow is differentiable, `d/dt J U(t) x = B U(t) x`, and let `𝓔` be differentiable
