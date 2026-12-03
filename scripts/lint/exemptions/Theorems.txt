@@ -535,3 +535,5 @@ ColdAtoms.MeanFieldLimit.depletion_le
 ColdAtoms.ClassicalDeFinetti.sum_abs_marginal_sub_iidMixture_le
 ColdAtoms.FockCorrespondence.toFock_freeHamiltonian
 GibbsVariational.neg_log_partitionFunction_le
+ColdAtoms.CoherentAverage.average_monomial
+ColdAtoms.FockCoherent.average_star_inner_mul_inner
