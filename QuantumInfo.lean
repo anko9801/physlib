@@ -13,6 +13,7 @@ public import QuantumInfo.Channels.CPTP
 public import QuantumInfo.Channels.DaviesGenerator
 public import QuantumInfo.Channels.DegradableOrder
 public import QuantumInfo.Channels.Dual
+public import QuantumInfo.Channels.ExactWeakCoupling
 public import QuantumInfo.Channels.Lindblad
 public import QuantumInfo.Channels.LindbladStationary
 public import QuantumInfo.Channels.MatrixMap
