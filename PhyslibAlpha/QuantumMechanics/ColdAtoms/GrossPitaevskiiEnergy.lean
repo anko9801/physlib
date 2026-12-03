@@ -207,4 +207,111 @@ lemma hasDerivAt_embed_free (gap : τ.s + 2 ≤ σ.s) (t : ℝ) (F : Profile d) 
           (div_nonneg (weight_pos τ.s ξ).le (weight_pos σ.s ξ).le))]
       exact dispersion_mul_ratio_le gap ξ) F t
 
+/-! ## C. The Hamiltonian identity -/
+
+/-- The mean-field term `Γ = (m k) ⋆ f` of the Fourier-side equation. -/
+def meanField (σ : Index d) (F : Profile d) (ξ : EuclideanSpace ℝ (Fin d)) : ℂ :=
+  ∫ η, (m.toFun η * densityAmplitude σ F η) * amplitude σ F (ξ - η)
+
+/-- The Fourier-side velocity `-i (4π² |ξ|² f + Γ)` of the equation. -/
+def velocity (σ : Index d) (F : Profile d) (ξ : EuclideanSpace ℝ (Fin d)) : ℂ :=
+  -Complex.I * (dispersion ξ * amplitude σ F ξ + meanField m σ F ξ)
+
+lemma amplitude_embed_ae (gap : τ.s + 2 ≤ σ.s) (F : Profile d) :
+    (fun ξ => amplitude τ.toIndex (embed gap F) ξ) =ᵐ[volume] amplitude σ F := by
+  filter_upwards [L2.scalarMultiplier_apply_ae (memLp_ratio gap) F] with ξ h
+  have hτ : (weight τ.s ξ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (weight_pos τ.s ξ).ne'
+  have hσ : (weight σ.s ξ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (weight_pos σ.s ξ).ne'
+  change ((weight τ.s ξ : ℂ))⁻¹ * (L2.scalarMultiplier (memLp_ratio gap) F) ξ = _
+  rw [h, amplitude, smul_eq_mul, ratio, Complex.ofReal_div]
+  field_simp
+
+lemma amplitude_velocity_ae (gap : τ.s + 2 ≤ σ.s) (F : Profile d) :
+    (fun ξ => amplitude τ.toIndex (flow gap F + embed gap ((equation σ m).nonlinearity F)) ξ)
+      =ᵐ[volume] velocity m σ F := by
+  filter_upwards [Lp.coeFn_add (flow gap F) (embed gap ((equation σ m).nonlinearity F)),
+    L2.scalarMultiplier_apply_ae (memLp_flowRatio gap) F,
+    amplitude_embed_ae gap ((equation σ m).nonlinearity F),
+    unweight_apply_ae σ ((equation σ m).nonlinearity F),
+    unweight_nonlinearity_ae σ m F] with ξ h₁ h₂ h₃ h₄ h₅
+  have hτ : (weight τ.s ξ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (weight_pos τ.s ξ).ne'
+  have hσ : (weight σ.s ξ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (weight_pos σ.s ξ).ne'
+  have hN : amplitude σ ((equation σ m).nonlinearity F) ξ = -Complex.I * meanField m σ F ξ := by
+    rw [amplitude, ← smul_eq_mul, ← h₄]
+    exact h₅
+  have h₃' : ((weight τ.s ξ : ℂ))⁻¹ * (embed gap ((equation σ m).nonlinearity F)) ξ =
+      amplitude σ ((equation σ m).nonlinearity F) ξ := h₃
+  rw [amplitude, h₁, Pi.add_apply, mul_add, h₃', hN]
+  change _ * (L2.scalarMultiplier (memLp_flowRatio gap) F) ξ + _ = _
+  rw [h₂, smul_eq_mul, velocity, ratio, amplitude, Complex.ofReal_div]
+  field_simp
+  ring
+
+/-- The real inner product of profiles as an integral. -/
+lemma inner_eq_integral (A C : Profile d) :
+    inner ℝ A C = ∫ ξ, ((starRingEnd ℂ) (A ξ) * C ξ).re := by
+  rw [L2.inner_def]
+  refine integral_congr_ae (ae_of_all _ fun ξ => ?_)
+  change inner ℝ (A ξ) (C ξ) = _
+  rw [real_inner_eq_re_inner ℂ, RCLike.inner_apply']
+  rfl
+
+lemma inner_kinetic_eq (A C : Profile d) :
+    inner ℝ A (kinetic τ C) = ∫ ξ, ((starRingEnd ℂ) (amplitude τ.toIndex A ξ) *
+      dispersion ξ * amplitude τ.toIndex C ξ).re := by
+  rw [inner_eq_integral]
+  refine integral_congr_ae ?_
+  filter_upwards [L2.scalarMultiplier_apply_ae (memLp_kineticWeight τ) C] with ξ h
+  have hw : (weight τ.s ξ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (weight_pos τ.s ξ).ne'
+  change ((starRingEnd ℂ) (A ξ) * (L2.scalarMultiplier (memLp_kineticWeight τ) C) ξ).re = _
+  rw [h, smul_eq_mul, amplitude, amplitude, map_mul, map_inv₀, Complex.conj_ofReal, kineticWeight,
+    Complex.ofReal_div, Complex.ofReal_pow]
+  congr 1
+  field_simp
+
+lemma inner_interaction_eq (P Q : Profile d) :
+    inner ℝ P (interaction m Q) = ∫ η, ((starRingEnd ℂ) (P η) * m.toFun η * Q η).re := by
+  rw [inner_eq_integral]
+  refine integral_congr_ae ?_
+  filter_upwards [L2.scalarMultiplier_apply_ae _ Q] with η h
+  change ((starRingEnd ℂ) (P η) * (multiplier m Q) η).re = _
+  rw [show (multiplier m Q) η = _ from h, smul_eq_mul, mul_assoc]
+
+lemma densityMap_embed_ae (gap : τ.s + 2 ≤ σ.s) (F : Profile d) :
+    ⇑(densityMap τ (embed gap F)) =ᵐ[volume] densityAmplitude σ F := by
+  filter_upwards [unweight_product_reflect_ae τ.toIndex (embed gap F) (embed gap F)] with η h
+  rw [densityMap, h, densityAmplitude]
+  refine integral_congr_ae ?_
+  filter_upwards [amplitude_embed_ae gap F,
+    (measurePreserving_sub_right volume η).quasiMeasurePreserving.ae
+      (amplitude_embed_ae gap F)] with ζ h₁ h₂
+  rw [h₁, h₂]
+
+/-- The derivative of the density in amplitudes: `Dk(δ)(η) = ∫ f conj δ(· - η) + δ conj f(· - η)`. -/
+lemma densityDeriv_embed_ae (gap : τ.s + 2 ≤ σ.s) (F h : Profile d)
+    {δ : EuclideanSpace ℝ (Fin d) → ℂ}
+    (hδ : (fun ξ => amplitude τ.toIndex h ξ) =ᵐ[volume] δ) :
+    ⇑(densityDeriv τ (embed gap F) h) =ᵐ[volume] fun η =>
+      (∫ ζ, amplitude σ F ζ * (starRingEnd ℂ) (δ (ζ - η))) +
+        ∫ ζ, δ ζ * (starRingEnd ℂ) (amplitude σ F (ζ - η)) := by
+  have hsplit : densityDeriv τ (embed gap F) h =
+      unweight τ.toIndex (productLp τ.toIndex (embed gap F) (reflect d h)) +
+        unweight τ.toIndex (productLp τ.toIndex h (reflect d (embed gap F))) := by
+    simp [densityDeriv, productR]
+  rw [hsplit]
+  filter_upwards [Lp.coeFn_add (unweight τ.toIndex (productLp τ.toIndex (embed gap F)
+      (reflect d h))) (unweight τ.toIndex (productLp τ.toIndex h (reflect d (embed gap F)))),
+    unweight_product_reflect_ae τ.toIndex (embed gap F) h,
+    unweight_product_reflect_ae τ.toIndex h (embed gap F)] with η h₀ h₁ h₂
+  rw [h₀, Pi.add_apply, h₁, h₂]
+  congr 1
+  · refine integral_congr_ae ?_
+    filter_upwards [amplitude_embed_ae gap F,
+      (measurePreserving_sub_right volume η).quasiMeasurePreserving.ae hδ] with ζ h₃ h₄
+    rw [h₃, h₄]
+  · refine integral_congr_ae ?_
+    filter_upwards [hδ, (measurePreserving_sub_right volume η).quasiMeasurePreserving.ae
+      (amplitude_embed_ae gap F)] with ζ h₃ h₄
+    rw [h₃, h₄]
+
 end ColdAtoms.GrossPitaevskiiEnergy
