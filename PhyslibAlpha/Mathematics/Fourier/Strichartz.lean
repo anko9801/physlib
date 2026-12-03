@@ -31,6 +31,8 @@ the resulting double integral by `C ‖‖F‖_{r'}‖_{L^{q'}}²`.
 - `Strichartz.enorm_sum_piece_sq_le_mixed` : the same in mixed norm form.
 - `Strichartz.enorm_sum_integral_inner_sq_le` : the Strichartz estimate tested against
   space-time step functions.
+- `Strichartz.norm_adjoint_le` : the dual Strichartz estimate on all of `L^P(ℝ; L^ρ)`, for the
+  continuous extension `Strichartz.adjoint` of `T*` from space-time simple functions.
 
 ## iii. Table of contents
 
@@ -38,6 +40,8 @@ the resulting double integral by `C ‖‖F‖_{r'}‖_{L^{q'}}²`.
 - B. The group and the pairing
 - C. The dual Strichartz estimate
 - D. The Strichartz estimate
+- E. Space-time simple functions
+- F. The dual Strichartz estimate on `L^P_t L^ρ_x`
 
 ## iv. References
 
@@ -221,6 +225,16 @@ theorem norm_inner_le {τ : ℝ} (hτ : τ ≠ 0) {ρ : ℝ} (hρ1 : 1 < ρ) (h�
 
 /-! ## C. The dual Strichartz estimate -/
 
+open Classical in
+/-- The `L²` class of a simple function, or `0` if it is not square integrable. -/
+def toL2 (v : SimpleFunc E ℂ) : L2E := if h : MemLp v 2 then h.toLp v else 0
+
+lemma toL2_eq {v : SimpleFunc E ℂ} (h : MemLp v 2) : toL2 v = h.toLp v := by
+  simp [toL2, h]
+
+lemma memLp_two_of_integrable {v : SimpleFunc E ℂ} (hv : Integrable v) : MemLp v 2 :=
+  (SimpleFunc.memLp_iff_integrable two_ne_zero ENNReal.ofNat_ne_top).2 hv
+
 /-- The piece `∫_A e^{-isΔ} u ds` of `T* F` for a step function `F`. -/
 def piece (A : Set ℝ) (u : L2E) : L2E := ∫ s in A, schrodinger (-s) u
 
@@ -324,10 +338,10 @@ private lemma stepNorm_eq {ι : Type*} (S : Finset ι) (A : ι → Set ℝ) (φ 
 time norm enters through `HLS.levelNorm`, with `∫ A^P = P · levelNorm P A`. -/
 theorem enorm_sum_piece_sq_le {ι : Type*} (S : Finset ι) {A : ι → Set ℝ}
     (hA : ∀ i, MeasurableSet (A i)) (hAf : ∀ i, volume (A i) ≠ ⊤)
-    (φ : ι → SimpleFunc E ℂ) (hφ : ∀ i, Integrable (φ i)) (hφ2 : ∀ i, MemLp (φ i) 2)
+    (φ : ι → SimpleFunc E ℂ) (hφ : ∀ i ∈ S, Integrable (φ i))
     (hρ1 : 1 < ρ) (hρ2 : ρ < 2) {P : ℝ} (hP1 : 1 < P) (hP2 : P < 2)
     (hadm : (Module.finrank ℝ E : ℝ) / 2 * (2 / ρ - 1) = 2 - 2 / P) :
-    ‖∑ i ∈ S, piece (A i) ((hφ2 i).toLp (φ i))‖ₑ ^ 2 ≤
+    ‖∑ i ∈ S, piece (A i) (toL2 (φ i))‖ₑ ^ 2 ≤
       ENNReal.ofReal ((4 * Real.pi) ^ (-(2 - 2 / P))) *
         (ENNReal.ofReal (2 ^ (2 - 2 / P) / (1 - (2 - 2 / P))) *
           ENNReal.ofReal ((P / 2) ^ (-(2 - 2 / P))) *
@@ -335,7 +349,7 @@ theorem enorm_sum_piece_sq_le {ι : Type*} (S : Finset ι) {A : ι → Set ℝ}
                 HLS.levelNorm P (stepNorm (ρ := ρ) S A φ) ^ (2 / P - 1) +
               HLS.levelNorm P (stepNorm (ρ := ρ) S A φ) *
                 HLS.levelNorm P (stepNorm (ρ := ρ) S A φ) ^ (2 / P - 1))) := by
-  set v : ι → L2E := fun i => piece (A i) ((hφ2 i).toLp (φ i))
+  set v : ι → L2E := fun i => piece (A i) (toL2 (φ i))
   set C : ℝ := (4 * Real.pi) ^ (-(2 - 2 / P))
   set N := stepNorm (ρ := ρ) S A φ
   set k := HLS.kernel (2 - 2 / P)
@@ -357,10 +371,12 @@ theorem enorm_sum_piece_sq_le {ι : Type*} (S : Finset ι) {A : ι → Set ℝ}
     rw [inner_sum]
     exact eNorm_sum_le _ _
   -- Step 2: bound each pairing by the kernel.
-  have h2 : ∀ i j, ‖inner ℂ (v i) (v j)‖ₑ ≤ ∫⁻ s, ∫⁻ t, ENNReal.ofReal (g i j s t) := by
-    intro i j
-    have h := enorm_inner_piece_le hρ1 hρ2 (hAf i) (hAf j) (hφ i) (hφ j) (hφ2 i) (hφ2 j)
-    rw [hadm] at h
+  have h2 : ∀ i ∈ S, ∀ j ∈ S, ‖inner ℂ (v i) (v j)‖ₑ ≤
+      ∫⁻ s, ∫⁻ t, ENNReal.ofReal (g i j s t) := by
+    intro i hi j hj
+    have h := enorm_inner_piece_le hρ1 hρ2 (hAf i) (hAf j) (hφ i hi) (hφ j hj)
+      (memLp_two_of_integrable (hφ i hi)) (memLp_two_of_integrable (hφ j hj))
+    rw [hadm, ← toL2_eq, ← toL2_eq] at h
     exact h.trans (le_of_eq (setLIntegral_prod_indicator (hA i) (hA j) _))
   -- Step 3: collect the sum under the integrals.
   have h3 : ∑ i ∈ S, ∑ j ∈ S, ∫⁻ s, ∫⁻ t, ENNReal.ofReal (g i j s t) =
@@ -389,9 +405,9 @@ theorem enorm_sum_piece_sq_le {ι : Type*} (S : Finset ι) {A : ι → Set ℝ}
     simp only [N, stepNorm_eq, g, k, Finset.mul_sum, Finset.sum_mul]
     rw [Finset.sum_comm]
     exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
-  calc ‖∑ i ∈ S, piece (A i) ((hφ2 i).toLp (φ i))‖ₑ ^ 2
+  calc ‖∑ i ∈ S, piece (A i) (toL2 (φ i))‖ₑ ^ 2
       ≤ ∑ i ∈ S, ∑ j ∈ S, ∫⁻ s, ∫⁻ t, ENNReal.ofReal (g i j s t) :=
-        h1.trans (Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => h2 i j)
+        h1.trans (Finset.sum_le_sum fun i hi => Finset.sum_le_sum fun j hj => h2 i hi j hj)
     _ = ENNReal.ofReal C * ∫⁻ s, ∫⁻ t, ENNReal.ofReal (N s) * ENNReal.ofReal (k s t) *
           ENNReal.ofReal (N t) := by
         rw [h3, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
@@ -428,17 +444,17 @@ lemma levelNorm_mul_add_eq {N : ℝ → ℝ} (hN : Measurable N) (hN0 : ∀ τ, 
 step norm is `‖F(τ)‖_{L^ρ}` (see `stepNorm_of_mem`). -/
 lemma enorm_sum_piece_sq_le_mixed {ι : Type*} (S : Finset ι) {A : ι → Set ℝ}
     (hA : ∀ i, MeasurableSet (A i)) (hAf : ∀ i, volume (A i) ≠ ⊤)
-    (φ : ι → SimpleFunc E ℂ) (hφ : ∀ i, Integrable (φ i)) (hφ2 : ∀ i, MemLp (φ i) 2)
+    (φ : ι → SimpleFunc E ℂ) (hφ : ∀ i ∈ S, Integrable (φ i))
     (hρ1 : 1 < ρ) (hρ2 : ρ < 2) {P : ℝ} (hP1 : 1 < P) (hP2 : P < 2)
     (hadm : (Module.finrank ℝ E : ℝ) / 2 * (2 / ρ - 1) = 2 - 2 / P) :
-    ‖∑ i ∈ S, piece (A i) ((hφ2 i).toLp (φ i))‖ₑ ^ 2 ≤
+    ‖∑ i ∈ S, piece (A i) (toL2 (φ i))‖ₑ ^ 2 ≤
       ENNReal.ofReal ((4 * Real.pi) ^ (-(2 - 2 / P))) *
         (ENNReal.ofReal (2 ^ (2 - 2 / P) / (1 - (2 - 2 / P))) *
           ENNReal.ofReal ((P / 2) ^ (-(2 - 2 / P))) *
             (2 * ((∫⁻ τ, ENNReal.ofReal (stepNorm (ρ := ρ) S A φ τ ^ P)) /
               ENNReal.ofReal P) ^ (2 / P))) := by
   rw [← levelNorm_mul_add_eq (measurable_stepNorm S hA φ) (stepNorm_nonneg S A φ) hP1 hP2]
-  exact enorm_sum_piece_sq_le S hA hAf φ hφ hφ2 hρ1 hρ2 hP1 hP2 hadm
+  exact enorm_sum_piece_sq_le S hA hAf φ hφ hρ1 hρ2 hP1 hP2 hadm
 
 /-! ## D. The Strichartz estimate -/
 
@@ -448,10 +464,10 @@ lemma enorm_sum_piece_sq_le_mixed {ι : Type*} (S : Finset ι) {A : ι → Set �
 `(n/2)(2/ρ - 1) = 2 - 2/P`. By duality this is `‖e^{itΔ} f‖_{L^{P'}_t L^{ρ'}_x} ≤ C ‖f‖₂`. -/
 theorem enorm_sum_integral_inner_sq_le {ι : Type*} (S : Finset ι) {A : ι → Set ℝ}
     (hA : ∀ i, MeasurableSet (A i)) (hAf : ∀ i, volume (A i) ≠ ⊤)
-    (φ : ι → SimpleFunc E ℂ) (hφ : ∀ i, Integrable (φ i)) (hφ2 : ∀ i, MemLp (φ i) 2)
+    (φ : ι → SimpleFunc E ℂ) (hφ : ∀ i ∈ S, Integrable (φ i))
     (hρ1 : 1 < ρ) (hρ2 : ρ < 2) {P : ℝ} (hP1 : 1 < P) (hP2 : P < 2)
     (hadm : (Module.finrank ℝ E : ℝ) / 2 * (2 / ρ - 1) = 2 - 2 / P) (f : L2E) :
-    ‖∑ i ∈ S, ∫ t in A i, inner ℂ ((hφ2 i).toLp (φ i)) (schrodinger t f)‖ₑ ^ 2 ≤
+    ‖∑ i ∈ S, ∫ t in A i, inner ℂ (toL2 (φ i)) (schrodinger t f)‖ₑ ^ 2 ≤
       ENNReal.ofReal ((4 * Real.pi) ^ (-(2 - 2 / P))) *
         (ENNReal.ofReal (2 ^ (2 - 2 / P) / (1 - (2 - 2 / P))) *
           ENNReal.ofReal ((P / 2) ^ (-(2 - 2 / P))) *
@@ -459,24 +475,384 @@ theorem enorm_sum_integral_inner_sq_le {ι : Type*} (S : Finset ι) {A : ι → 
                 HLS.levelNorm P (stepNorm (ρ := ρ) S A φ) ^ (2 / P - 1) +
               HLS.levelNorm P (stepNorm (ρ := ρ) S A φ) *
                 HLS.levelNorm P (stepNorm (ρ := ρ) S A φ) ^ (2 / P - 1))) * ‖f‖ₑ ^ 2 := by
-  have hsum : ∑ i ∈ S, ∫ t in A i, inner ℂ ((hφ2 i).toLp (φ i)) (schrodinger t f) =
-      inner ℂ (∑ i ∈ S, piece (A i) ((hφ2 i).toLp (φ i))) f := by
+  have hsum : ∑ i ∈ S, ∫ t in A i, inner ℂ (toL2 (φ i)) (schrodinger t f) =
+      inner ℂ (∑ i ∈ S, piece (A i) (toL2 (φ i))) f := by
     rw [sum_inner]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [piece, inner_integral_left (integrableOn_schrodinger_neg (hAf i) _)]
     refine integral_congr_ae (ae_of_all _ fun t => ?_)
-    have h := inner_schrodinger_neg t 0 ((hφ2 i).toLp (φ i)) f
+    have h := inner_schrodinger_neg t 0 (toL2 (φ i)) f
     rw [neg_zero, schrodinger_zero, sub_zero] at h
     exact h.symm
   rw [hsum]
-  calc ‖inner ℂ (∑ i ∈ S, piece (A i) ((hφ2 i).toLp (φ i))) f‖ₑ ^ 2
-      ≤ (‖∑ i ∈ S, piece (A i) ((hφ2 i).toLp (φ i))‖ₑ * ‖f‖ₑ) ^ 2 := by
+  calc ‖inner ℂ (∑ i ∈ S, piece (A i) (toL2 (φ i))) f‖ₑ ^ 2
+      ≤ (‖∑ i ∈ S, piece (A i) (toL2 (φ i))‖ₑ * ‖f‖ₑ) ^ 2 := by
         gcongr
         rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
         exact ENNReal.ofReal_le_ofReal (norm_inner_le_norm _ _)
-    _ = ‖∑ i ∈ S, piece (A i) ((hφ2 i).toLp (φ i))‖ₑ ^ 2 * ‖f‖ₑ ^ 2 := mul_pow _ _ _
+    _ = ‖∑ i ∈ S, piece (A i) (toL2 (φ i))‖ₑ ^ 2 * ‖f‖ₑ ^ 2 := mul_pow _ _ _
     _ ≤ _ := by
         gcongr
-        exact enorm_sum_piece_sq_le S hA hAf φ hφ hφ2 hρ1 hρ2 hP1 hP2 hadm
+        exact enorm_sum_piece_sq_le S hA hAf φ hφ hρ1 hρ2 hP1 hP2 hadm
+
+/-! ## E. Space-time simple functions -/
+
+/-- The set where a space-time simple function `G` takes the value `v`, away from the zero
+set of `G`. -/
+def stepSet (G : SimpleFunc ℝ (SimpleFunc E ℂ)) (v : SimpleFunc E ℂ) : Set ℝ :=
+  G ⁻¹' {v} \ G ⁻¹' {0}
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
+lemma mem_stepSet {G : SimpleFunc ℝ (SimpleFunc E ℂ)} {v : SimpleFunc E ℂ} {t : ℝ} :
+    t ∈ stepSet G v ↔ G t = v ∧ G t ≠ 0 := by
+  simp [stepSet]
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
+lemma measurableSet_stepSet (G : SimpleFunc ℝ (SimpleFunc E ℂ)) (v : SimpleFunc E ℂ) :
+    MeasurableSet (stepSet G v) :=
+  (G.measurableSet_preimage _).diff (G.measurableSet_preimage _)
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
+lemma volume_stepSet_ne_top {G : SimpleFunc ℝ (SimpleFunc E ℂ)} (hG : volume (G ⁻¹' {0})ᶜ ≠ ⊤)
+    (v : SimpleFunc E ℂ) : volume (stepSet G v) ≠ ⊤ :=
+  ne_top_of_le_ne_top hG (measure_mono fun _ ht => ht.2)
+
+omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] in
+lemma pairwiseDisjoint_stepSet (G : SimpleFunc ℝ (SimpleFunc E ℂ)) :
+    (G.range : Set (SimpleFunc E ℂ)).PairwiseDisjoint (stepSet G) :=
+  fun _ _ _ _ hvw => Set.disjoint_left.2 fun _ h1 h2 =>
+    hvw ((mem_stepSet.1 h1).1.symm.trans (mem_stepSet.1 h2).1)
+
+/-- `T* G = ∫ e^{-itΔ} G(t) dt` for a space-time simple function `G`. -/
+def adjointMap (G : SimpleFunc ℝ (SimpleFunc E ℂ)) : L2E := ∫ t, schrodinger (-t) (toL2 (G t))
+
+lemma toL2_zero : toL2 (0 : SimpleFunc E ℂ) = 0 := by
+  have h : MemLp ((0 : SimpleFunc E ℂ) : E → ℂ) 2 := by
+    simp
+  rw [toL2_eq h]
+  exact MemLp.toLp_zero _
+
+lemma schrodinger_toL2_eq_sum (G : SimpleFunc ℝ (SimpleFunc E ℂ)) (t : ℝ) :
+    schrodinger (-t) (toL2 (G t)) =
+      ∑ v ∈ G.range, (stepSet G v).indicator (fun s => schrodinger (-s) (toL2 v)) t := by
+  by_cases h0 : G t = 0
+  · rw [h0, toL2_zero, map_zero]
+    exact (Finset.sum_eq_zero fun v _ => indicator_of_notMem (fun h => (mem_stepSet.1 h).2 h0) _).symm
+  · rw [Finset.sum_eq_single (G t) (fun v _ hv => indicator_of_notMem
+      (fun h => hv (mem_stepSet.1 h).1.symm) _) (fun h => (h (G.mem_range_self t)).elim),
+      indicator_of_mem (mem_stepSet.2 ⟨rfl, h0⟩)]
+
+/-- `T* G` is the sum of its pieces over the values of `G`. -/
+lemma adjointMap_eq_sum {G : SimpleFunc ℝ (SimpleFunc E ℂ)} (hG : volume (G ⁻¹' {0})ᶜ ≠ ⊤) :
+    adjointMap G = ∑ v ∈ G.range, piece (stepSet G v) (toL2 v) := by
+  rw [adjointMap, integral_congr_ae (ae_of_all _ (schrodinger_toL2_eq_sum G)),
+    integral_finsetSum]
+  · exact Finset.sum_congr rfl fun v _ => integral_indicator (measurableSet_stepSet G v)
+  · exact fun v _ => (integrableOn_schrodinger_neg (volume_stepSet_ne_top hG v) _).integrable_indicator
+      (measurableSet_stepSet G v)
+
+private lemma lqNorm_zero {ρ : ℝ} (hρ : 0 < ρ) : lqNorm ρ ((0 : SimpleFunc E ℂ) : E → ℂ) = 0 := by
+  simp [lqNorm, Real.zero_rpow hρ.ne', Real.zero_rpow (inv_pos.2 hρ).ne']
+
+/-- The step norm of the values of `G` is `τ ↦ ‖G(τ)‖_{L^ρ}`. -/
+lemma stepNorm_stepSet (hρ : 0 < ρ) (G : SimpleFunc ℝ (SimpleFunc E ℂ)) (τ : ℝ) :
+    stepNorm (ρ := ρ) G.range (stepSet G) (fun v => v) τ = lqNorm ρ (G τ) := by
+  by_cases h0 : G τ = 0
+  · rw [h0, lqNorm_zero hρ]
+    exact Finset.sum_eq_zero fun v _ => indicator_of_notMem (fun h => (mem_stepSet.1 h).2 h0) _
+  · exact stepNorm_of_mem (pairwiseDisjoint_stepSet G) _ (G.mem_range_self τ) (mem_stepSet.2 ⟨rfl, h0⟩)
+
+/-- **The dual Strichartz estimate for space-time simple functions.** For a simple
+`G : ℝ → L^ρ ∩ L²` with integrable values and support of finite measure,
+`‖∫ e^{-itΔ} G(t) dt‖₂² ≤ C (∫ ‖G(τ)‖_{L^ρ}^P dτ / P)^{2/P}`. -/
+lemma enorm_adjointMap_sq_le {G : SimpleFunc ℝ (SimpleFunc E ℂ)}
+    (hG : volume (G ⁻¹' {0})ᶜ ≠ ⊤) (hGi : ∀ t, Integrable (G t))
+    (hρ1 : 1 < ρ) (hρ2 : ρ < 2) {P : ℝ} (hP1 : 1 < P) (hP2 : P < 2)
+    (hadm : (Module.finrank ℝ E : ℝ) / 2 * (2 / ρ - 1) = 2 - 2 / P) :
+    ‖adjointMap G‖ₑ ^ 2 ≤
+      ENNReal.ofReal ((4 * Real.pi) ^ (-(2 - 2 / P))) *
+        (ENNReal.ofReal (2 ^ (2 - 2 / P) / (1 - (2 - 2 / P))) *
+          ENNReal.ofReal ((P / 2) ^ (-(2 - 2 / P))) *
+            (2 * ((∫⁻ τ, ENNReal.ofReal (lqNorm ρ (G τ) ^ P)) / ENNReal.ofReal P) ^ (2 / P))) := by
+  have hint : ∀ v ∈ G.range, Integrable v := fun v hv => by
+    obtain ⟨t, rfl⟩ := G.mem_range.1 hv
+    exact hGi t
+  have h := enorm_sum_piece_sq_le_mixed G.range (measurableSet_stepSet G)
+    (volume_stepSet_ne_top hG) (fun v => v) hint hρ1 hρ2 hP1 hP2 hadm
+  simp only [stepNorm_stepSet (by linarith : (0 : ℝ) < ρ)] at h
+  rwa [adjointMap_eq_sum hG]
+
+/-! ## F. The dual Strichartz estimate on `L^P_t L^ρ_x` -/
+
+section Extension
+
+open Classical in
+/-- The `L^p` class of a simple function, or `0` if it is not in `L^p`. -/
+def toLpE (p : ℝ≥0∞) (v : SimpleFunc E ℂ) : Lp ℂ p (volume : Measure E) :=
+  if h : MemLp v p then h.toLp v else 0
+
+lemma toLpE_eq {p : ℝ≥0∞} {v : SimpleFunc E ℂ} (h : MemLp v p) : toLpE p v = h.toLp v := by
+  simp [toLpE, h]
+
+lemma toL2_eq_toLpE (v : SimpleFunc E ℂ) : toL2 v = toLpE 2 v := rfl
+
+lemma memLp_of_integrable (p : ℝ≥0∞) {v : SimpleFunc E ℂ} (hv : Integrable v) : MemLp v p :=
+  SimpleFunc.memLp_of_finite_measure_preimage p fun _ hy =>
+    SimpleFunc.measure_preimage_lt_top_of_integrable v hv hy
+
+lemma toLpE_zero (p : ℝ≥0∞) : toLpE p (0 : SimpleFunc E ℂ) = 0 := by
+  have h : MemLp ((0 : SimpleFunc E ℂ) : E → ℂ) p := by
+    simp
+  rw [toLpE_eq h]
+  exact MemLp.toLp_zero _
+
+lemma toLpE_add (p : ℝ≥0∞) {v w : SimpleFunc E ℂ} (hv : Integrable v) (hw : Integrable w) :
+    toLpE p (v + w) = toLpE p v + toLpE p w := by
+  have hvw : Integrable (v + w : SimpleFunc E ℂ) := by
+    rw [FunLike.coe_add]
+    exact hv.add hw
+  rw [toLpE_eq (memLp_of_integrable p hv), toLpE_eq (memLp_of_integrable p hw),
+    toLpE_eq (memLp_of_integrable p hvw), ← MemLp.toLp_add]
+  exact MemLp.toLp_congr _ _ (ae_of_all _ fun x => rfl)
+
+lemma toLpE_smul (p : ℝ≥0∞) (c : ℂ) {v : SimpleFunc E ℂ} (hv : Integrable v) :
+    toLpE p (c • v) = c • toLpE p v := by
+  have hcv : Integrable (c • v : SimpleFunc E ℂ) := by
+    rw [FunLike.coe_smul]
+    exact hv.smul c
+  rw [toLpE_eq (memLp_of_integrable p hv), toLpE_eq (memLp_of_integrable p hcv),
+    ← MemLp.toLp_const_smul]
+  exact MemLp.toLp_congr _ _ (ae_of_all _ fun x => rfl)
+
+lemma eNorm_toLpE {r : ℝ≥0∞} (hr0 : r ≠ 0) (hr : r ≠ ⊤) {v : SimpleFunc E ℂ}
+    (hv : Integrable v) : ‖toLpE r v‖ₑ = ENNReal.ofReal (lqNorm r.toReal v) := by
+  rw [toLpE_eq (memLp_of_integrable r hv), Lp.eNorm_toLp,
+    MemLp.eLpNorm_eq_integral_rpow_norm hr0 hr (memLp_of_integrable r hv), lqNorm, one_div]
+
+variable (E) in
+/-- Space-time simple functions with integrable values whose support has finite measure. -/
+def StepSpace : Submodule ℂ (SimpleFunc ℝ (SimpleFunc E ℂ)) where
+  carrier := {G | volume (G ⁻¹' {0})ᶜ ≠ ⊤ ∧ ∀ t, Integrable (G t)}
+  add_mem' {G H} hG hH := by
+    refine ⟨ne_top_of_le_ne_top (measure_union_ne_top hG.1 hH.1) (measure_mono fun t ht => ?_),
+      fun t => ?_⟩
+    · by_contra h
+      simp only [mem_union, mem_compl_iff, mem_preimage, mem_singleton_iff, not_or,
+        not_not] at h ht
+      exact ht (by rw [FunLike.coe_add, Pi.add_apply, h.1, h.2, add_zero])
+    · rw [FunLike.coe_add, Pi.add_apply, FunLike.coe_add]
+      exact (hG.2 t).add (hH.2 t)
+  zero_mem' := ⟨by
+    rw [Set.compl_empty_iff.2 (Set.eq_univ_of_forall fun _ => rfl), measure_empty]
+    exact ENNReal.zero_ne_top, fun t => by simp⟩
+  smul_mem' c G hG := by
+    refine ⟨ne_top_of_le_ne_top hG.1 (measure_mono fun t ht h => ht ?_), fun t => ?_⟩
+    · simp only [mem_preimage, mem_singleton_iff] at h ⊢
+      rw [FunLike.coe_smul, Pi.smul_apply, h, smul_zero]
+    · rw [FunLike.coe_smul, Pi.smul_apply, FunLike.coe_smul]
+      exact (hG.2 t).smul c
+
+lemma mem_stepSpace {G : SimpleFunc ℝ (SimpleFunc E ℂ)} :
+    G ∈ StepSpace E ↔ volume (G ⁻¹' {0})ᶜ ≠ ⊤ ∧ ∀ t, Integrable (G t) :=
+  Iff.rfl
+
+lemma integrable_schrodinger_toL2 {G : SimpleFunc ℝ (SimpleFunc E ℂ)}
+    (hG : volume (G ⁻¹' {0})ᶜ ≠ ⊤) : Integrable fun t => schrodinger (-t) (toL2 (G t)) :=
+  (integrable_finsetSum G.range
+    (f := fun v => (stepSet G v).indicator fun s => schrodinger (-s) (toL2 v)) fun v _ =>
+      (integrableOn_schrodinger_neg (volume_stepSet_ne_top hG v) _).integrable_indicator
+        (measurableSet_stepSet G v)).congr
+    (ae_of_all _ fun t => (schrodinger_toL2_eq_sum G t).symm)
+
+/-- `T* G = ∫ e^{-itΔ} G(t) dt` as a linear map on `StepSpace E`. -/
+def adjointLinear : StepSpace E →ₗ[ℂ] L2E where
+  toFun G := adjointMap G.1
+  map_add' G H := by
+    obtain ⟨hG, hGi⟩ := mem_stepSpace.1 G.2
+    obtain ⟨hH, hHi⟩ := mem_stepSpace.1 H.2
+    simp only [Submodule.coe_add, adjointMap]
+    rw [← integral_add (integrable_schrodinger_toL2 hG) (integrable_schrodinger_toL2 hH)]
+    refine integral_congr_ae (ae_of_all _ fun t => ?_)
+    dsimp only
+    rw [FunLike.coe_add, Pi.add_apply, toL2_eq_toLpE, toLpE_add 2 (hGi t) (hHi t), map_add]
+    rfl
+  map_smul' c G := by
+    obtain ⟨hG, hGi⟩ := mem_stepSpace.1 G.2
+    simp only [Submodule.coe_smul, adjointMap, RingHom.id_apply]
+    rw [← integral_smul]
+    refine integral_congr_ae (ae_of_all _ fun t => ?_)
+    dsimp only
+    rw [FunLike.coe_smul, Pi.smul_apply, toL2_eq_toLpE, toLpE_smul 2 c (hGi t), map_smul]
+    rfl
+
+lemma adjointLinear_apply (G : StepSpace E) : adjointLinear G = adjointMap G.1 := rfl
+
+private lemma ne_top_of_one_lt_toReal {r : ℝ≥0∞} (h : 1 < r.toReal) : r ≠ ⊤ := by
+  rintro rfl
+  rw [ENNReal.toReal_top] at h
+  linarith
+
+private lemma ne_zero_of_one_lt_toReal {r : ℝ≥0∞} (h : 1 < r.toReal) : r ≠ 0 := by
+  rintro rfl
+  rw [ENNReal.toReal_zero] at h
+  linarith
+
+variable (r p : ℝ≥0∞) [Fact (1 ≤ r)] [Fact (1 ≤ p)]
+
+omit [Fact (1 ≤ p)] in
+lemma memLp_map_toLpE {G : SimpleFunc ℝ (SimpleFunc E ℂ)} (hG : volume (G ⁻¹' {0})ᶜ ≠ ⊤) :
+    MemLp (G.map (toLpE r)) p :=
+  SimpleFunc.memLp_of_finite_measure_preimage p fun y hy =>
+    lt_of_le_of_lt (measure_mono (show _ ⊆ (G ⁻¹' {0})ᶜ from fun t ht h0 => hy (by
+      simp only [mem_preimage, mem_singleton_iff, SimpleFunc.coe_map, Function.comp_apply] at ht h0
+      rw [← ht, h0, toLpE_zero]))) hG.lt_top
+
+/-- The embedding of `StepSpace E` into the mixed space `L^p(ℝ; L^r(E))`. -/
+def toMixed : StepSpace E →ₗ[ℂ] Lp (Lp ℂ r (volume : Measure E)) p (volume : Measure ℝ) where
+  toFun G := (memLp_map_toLpE r p (mem_stepSpace.1 G.2).1).toLp _
+  map_add' G H := by
+    rw [← MemLp.toLp_add]
+    refine MemLp.toLp_congr _ _ (ae_of_all _ fun t => ?_)
+    simp only [Submodule.coe_add, SimpleFunc.coe_map, Function.comp_apply, Pi.add_apply,
+      FunLike.coe_add]
+    exact toLpE_add r ((mem_stepSpace.1 G.2).2 t) ((mem_stepSpace.1 H.2).2 t)
+  map_smul' c G := by
+    rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
+    refine MemLp.toLp_congr _ _ (ae_of_all _ fun t => ?_)
+    simp only [Submodule.coe_smul, SimpleFunc.coe_map, Function.comp_apply, Pi.smul_apply,
+      FunLike.coe_smul]
+    exact toLpE_smul r c ((mem_stepSpace.1 G.2).2 t)
+
+lemma eNorm_toMixed_rpow (hp1 : 1 < p.toReal) (G : StepSpace E) :
+    ‖toMixed r p G‖ₑ ^ p.toReal = ∫⁻ τ, ‖toLpE r (G.1 τ)‖ₑ ^ p.toReal := by
+  have hp0 : p.toReal ≠ 0 := by positivity
+  change ‖(memLp_map_toLpE r p (mem_stepSpace.1 G.2).1).toLp _‖ₑ ^ p.toReal = _
+  rw [Lp.eNorm_toLp, eLpNorm_eq_lintegral_rpow_eNorm_toReal (ne_zero_of_one_lt_toReal hp1)
+    (ne_top_of_one_lt_toReal hp1) (SimpleFunc.aestronglyMeasurable _), one_div,
+    ENNReal.rpow_inv_rpow hp0]
+  rfl
+
+/-- The constant in the dual Strichartz estimate `‖T* F‖₂² ≤ C ‖F‖²_{L^P_t L^ρ_x}`. -/
+def adjointConst (P : ℝ) : ℝ≥0∞ :=
+  ENNReal.ofReal ((4 * Real.pi) ^ (-(2 - 2 / P))) *
+    (ENNReal.ofReal (2 ^ (2 - 2 / P) / (1 - (2 - 2 / P))) *
+      ENNReal.ofReal ((P / 2) ^ (-(2 - 2 / P))) * (2 * (ENNReal.ofReal P)⁻¹ ^ (2 / P)))
+
+lemma adjointConst_ne_top {P : ℝ} (hP : 0 < P) : adjointConst P ≠ ⊤ := by
+  have h : (ENNReal.ofReal P)⁻¹ ^ (2 / P) ≠ ⊤ :=
+    ENNReal.rpow_ne_top_of_nonneg (by positivity)
+      (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hP).ne')
+  exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.mul_ne_top
+    (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top)
+    (ENNReal.mul_ne_top ENNReal.ofNat_ne_top h))
+
+lemma enorm_adjointLinear_sq_le (hr1 : 1 < r.toReal) (hr2 : r.toReal < 2)
+    (hp1 : 1 < p.toReal) (hp2 : p.toReal < 2)
+    (hadm : (Module.finrank ℝ E : ℝ) / 2 * (2 / r.toReal - 1) = 2 - 2 / p.toReal)
+    (G : StepSpace E) :
+    ‖adjointLinear G‖ₑ ^ 2 ≤ adjointConst p.toReal * ‖toMixed r p G‖ₑ ^ 2 := by
+  obtain ⟨hG, hGi⟩ := mem_stepSpace.1 G.2
+  have hP : 0 < p.toReal := by linarith
+  have hI : ∫⁻ τ, ENNReal.ofReal (lqNorm r.toReal (G.1 τ) ^ p.toReal) =
+      ‖toMixed r p G‖ₑ ^ p.toReal := by
+    rw [eNorm_toMixed_rpow r p hp1]
+    refine lintegral_congr fun τ => ?_
+    rw [eNorm_toLpE (ne_zero_of_one_lt_toReal hr1) (ne_top_of_one_lt_toReal hr1) (hGi τ),
+      ENNReal.ofReal_rpow_of_nonneg (lqNorm_nonneg _ _) hP.le]
+  have h := enorm_adjointMap_sq_le hG hGi hr1 hr2 hp1 hp2 hadm
+  rw [hI, div_eq_mul_inv (‖toMixed r p G‖ₑ ^ p.toReal), ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
+    show p.toReal * (2 / p.toReal) = 2 by field_simp, ENNReal.rpow_two] at h
+  rw [adjointLinear_apply]
+  calc _ ≤ _ := h
+    _ = _ := by
+      unfold adjointConst
+      ring
+
+/-- The constant `√C` of the dual Strichartz estimate `‖T* F‖₂ ≤ √C ‖F‖_{L^P_t L^ρ_x}`. -/
+def adjointConstReal (P : ℝ) : ℝ := Real.sqrt (adjointConst P).toReal
+
+lemma norm_adjointLinear_le (hr1 : 1 < r.toReal) (hr2 : r.toReal < 2)
+    (hp1 : 1 < p.toReal) (hp2 : p.toReal < 2)
+    (hadm : (Module.finrank ℝ E : ℝ) / 2 * (2 / r.toReal - 1) = 2 - 2 / p.toReal)
+    (G : StepSpace E) :
+    ‖adjointLinear G‖ ≤ adjointConstReal p.toReal * ‖toMixed r p G‖ := by
+  have h := enorm_adjointLinear_sq_le r p hr1 hr2 hp1 hp2 hadm G
+  have hC := adjointConst_ne_top (by linarith : (0 : ℝ) < p.toReal)
+  rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+    ← ENNReal.ofReal_pow (norm_nonneg _), ← ENNReal.ofReal_toReal hC,
+    ← ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
+  rw [adjointConstReal, ← Real.sqrt_sq (norm_nonneg (adjointLinear G)),
+    ← Real.sqrt_sq (norm_nonneg (toMixed r p G)), ← Real.sqrt_mul ENNReal.toReal_nonneg]
+  exact Real.sqrt_le_sqrt h
+
+lemma continuous_indicatorConstLp_const {s : Set ℝ} (hs : MeasurableSet s)
+    (hμs : volume s ≠ ⊤) :
+    Continuous fun c : Lp ℂ r (volume : Measure E) => indicatorConstLp p hs hμs c := by
+  let f : Lp ℂ r (volume : Measure E) →+ Lp (Lp ℂ r (volume : Measure E)) p volume :=
+    AddMonoidHom.mk' (fun c => indicatorConstLp p hs hμs c) fun _ _ => indicatorConstLp_add.symm
+  exact AddMonoidHomClass.continuous_of_bound f _ fun c =>
+    (norm_indicatorConstLp_le (p := p) (hs := hs) (hμs := hμs) (c := c)).trans_eq (mul_comm _ _)
+
+omit [Fact (1 ≤ p)] in
+lemma indicatorConstLp_mem_range {s : Set ℝ} (hs : MeasurableSet s) (hμs : volume s ≠ ⊤)
+    {v : SimpleFunc E ℂ} (hv : Integrable v) :
+    indicatorConstLp p hs hμs (toLpE r v) ∈ LinearMap.range (toMixed (E := E) r p) := by
+  have hG : SimpleFunc.piecewise s hs (SimpleFunc.const ℝ v) 0 ∈ StepSpace E := by
+    refine mem_stepSpace.2 ⟨ne_top_of_le_ne_top hμs (measure_mono fun t ht => ?_), fun t => ?_⟩
+    · by_contra h
+      exact ht (by simp [h])
+    · by_cases h : t ∈ s <;> simp [h, hv]
+  refine ⟨⟨_, hG⟩, MemLp.toLp_congr (memLp_map_toLpE r p (mem_stepSpace.1 hG).1)
+    (memLp_indicator_const p hs.nullMeasurableSet (toLpE r v) (.inr hμs)) (ae_of_all _ fun t => ?_)⟩
+  by_cases h : t ∈ s <;> simp [h, toLpE_zero]
+
+lemma denseRange_toMixed (hr : r ≠ ⊤) (hp : p ≠ ⊤) : DenseRange (toMixed (E := E) r p) := by
+  set R := LinearMap.range (toMixed (E := E) r p)
+  set V := R.topologicalClosure
+  have hr0 : r ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne'
+  have key : ∀ F, F ∈ V := by
+    refine Lp.induction hp (fun F => F ∈ V) (fun c s hs hμs => ?_)
+      (fun f g _ _ _ hf hg => V.add_mem hf hg) R.isClosed_topologicalClosure
+    rw [Lp.simpleFunc.coe_indicatorConst]
+    refine (Lp.simpleFunc.denseRange hr).induction_on c
+      (R.isClosed_topologicalClosure.preimage (continuous_indicatorConstLp_const r p hs hμs.ne))
+      fun g => ?_
+    have hv : Integrable (Lp.simpleFunc.toSimpleFunc g) :=
+      (SimpleFunc.memLp_iff_integrable hr0 hr).1 (Lp.simpleFunc.memLp g)
+    have hg : (g : Lp ℂ r (volume : Measure E)) = toLpE r (Lp.simpleFunc.toSimpleFunc g) := by
+      rw [toLpE_eq (Lp.simpleFunc.memLp g)]
+      conv_lhs => rw [← Lp.simpleFunc.toLp_toSimpleFunc g]
+    change indicatorConstLp p hs hμs.ne (g : Lp ℂ r (volume : Measure E)) ∈ V
+    rw [hg]
+    exact R.le_topologicalClosure (indicatorConstLp_mem_range r p hs hμs.ne hv)
+  intro F
+  have := key F
+  rwa [← SetLike.mem_coe, Submodule.topologicalClosure_coe, LinearMap.coe_range] at this
+
+/-- The operator `T* F = ∫ e^{-itΔ} F(t) dt` on `L^p(ℝ; L^r(E))`, extended by continuity from
+space-time simple functions. -/
+def adjoint : Lp (Lp ℂ r (volume : Measure E)) p (volume : Measure ℝ) →L[ℂ] L2E :=
+  (adjointLinear (E := E)).extendOfNorm (toMixed r p)
+
+lemma adjoint_toMixed (hr1 : 1 < r.toReal) (hr2 : r.toReal < 2)
+    (hp1 : 1 < p.toReal) (hp2 : p.toReal < 2)
+    (hadm : (Module.finrank ℝ E : ℝ) / 2 * (2 / r.toReal - 1) = 2 - 2 / p.toReal)
+    (G : StepSpace E) : adjoint r p (toMixed r p G) = adjointMap G.1 :=
+  LinearMap.extendOfNorm_eq
+    (denseRange_toMixed r p (ne_top_of_one_lt_toReal hr1) (ne_top_of_one_lt_toReal hp1))
+    ⟨_, norm_adjointLinear_le r p hr1 hr2 hp1 hp2 hadm⟩ G
+
+/-- **The dual Strichartz estimate.** For `1 < ρ, P < 2` with `(n/2)(2/ρ - 1) = 2 - 2/P`, the
+operator `T* F = ∫ e^{-itΔ} F(t) dt` is bounded from `L^P(ℝ; L^ρ(E))` to `L²(E)`. -/
+theorem norm_adjoint_le (hr1 : 1 < r.toReal) (hr2 : r.toReal < 2)
+    (hp1 : 1 < p.toReal) (hp2 : p.toReal < 2)
+    (hadm : (Module.finrank ℝ E : ℝ) / 2 * (2 / r.toReal - 1) = 2 - 2 / p.toReal)
+    (F : Lp (Lp ℂ r (volume : Measure E)) p (volume : Measure ℝ)) :
+    ‖adjoint r p F‖ ≤ adjointConstReal p.toReal * ‖F‖ :=
+  LinearMap.norm_extendOfNorm_apply_le
+    (denseRange_toMixed r p (ne_top_of_one_lt_toReal hr1) (ne_top_of_one_lt_toReal hp1)) _
+    (norm_adjointLinear_le r p hr1 hr2 hp1 hp2 hadm) F
+
+end Extension
 
 end Strichartz
