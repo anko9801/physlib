@@ -549,3 +549,5 @@ GibbsVariational.neg_log_partitionFunction_le
 ColdAtoms.CoherentAverage.average_monomial
 ColdAtoms.FockCoherent.average_star_inner_mul_inner
 ColdAtoms.QuantumDeFinetti.quantum_deFinetti
+Rearrangement.riesz_le_symmRearrange_of_innerProductSpace
+Rearrangement.rieszSetInequality

@@ -450,7 +450,12 @@ public import PhyslibAlpha.Mathematics.Variational.ConcentrationCompactness
 public import PhyslibAlpha.Mathematics.Variational.ConcentrationFunction
 public import PhyslibAlpha.Mathematics.Variational.GammaConvergence
 public import PhyslibAlpha.Mathematics.Variational.Rearrangement
+public import PhyslibAlpha.Mathematics.Variational.RieszEuclidean
+public import PhyslibAlpha.Mathematics.Variational.RieszOneDim
 public import PhyslibAlpha.Mathematics.Variational.RieszRearrangement
+public import PhyslibAlpha.Mathematics.Variational.RieszSetFunctional
+public import PhyslibAlpha.Mathematics.Variational.SteinerInnerProduct
+public import PhyslibAlpha.Mathematics.Variational.SteinerSymmetrization
 public import PhyslibAlpha.Mathematics.Variational.SymmetricRearrangement
 public import PhyslibAlpha.Particles.BeyondTheStandardModel.GeorgiGlashow.StandardModelHom
 public import PhyslibAlpha.Particles.BeyondTheStandardModel.TwoHDM.ChargeBalance
