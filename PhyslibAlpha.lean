@@ -449,6 +449,8 @@ public import PhyslibAlpha.Mathematics.TensorProductComm
 public import PhyslibAlpha.Mathematics.Variational.ConcentrationCompactness
 public import PhyslibAlpha.Mathematics.Variational.ConcentrationFunction
 public import PhyslibAlpha.Mathematics.Variational.GammaConvergence
+public import PhyslibAlpha.Mathematics.Variational.HeatKernelFourier
+public import PhyslibAlpha.Mathematics.Variational.PolyaSzego
 public import PhyslibAlpha.Mathematics.Variational.Rearrangement
 public import PhyslibAlpha.Mathematics.Variational.RieszEuclidean
 public import PhyslibAlpha.Mathematics.Variational.RieszOneDim
