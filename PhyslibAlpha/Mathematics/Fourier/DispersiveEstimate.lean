@@ -9,6 +9,7 @@ public import PhyslibAlpha.Mathematics.Fourier.Plancherel
 public import PhyslibAlpha.Mathematics.MeasureTheory.PhaseEvolution
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+public import PhyslibAlpha.Mathematics.Analysis.RieszThorin
 
 /-!
 # The dispersive estimate for the free Schrödinger group
@@ -30,6 +31,8 @@ free group, a subsequence converges almost everywhere, and the bound passes to t
 - `Dispersive.norm_damped_le` : the bound for the damped group.
 - `Dispersive.tendsto_damped` : strong convergence of the damped group to the free group.
 - `Dispersive.dispersive_estimate` : `|e^{itΔ} f(x)| ≤ (4π |t|)^{-n/2} ‖f‖₁` almost everywhere.
+- `Dispersive.norm_integral_schrodinger_le` : the interpolated `L^{p'} → L^p` estimate in
+  bilinear form.
 
 ## iii. Table of contents
 
@@ -37,6 +40,7 @@ free group, a subsequence converges almost everywhere, and the bound passes to t
 - B. The Gaussian kernel
 - C. The damped estimate
 - D. The limit
+- E. Interpolation with the `L²` isometry
 
 ## iv. References
 
@@ -358,5 +362,28 @@ theorem dispersive_estimate {t : ℝ} (ht : t ≠ 0) (h1 : Integrable f) (h2 : M
   filter_upwards [hns, hbound] with x hx hb
   exact le_of_tendsto ((continuous_norm.tendsto _).comp hx)
     (Eventually.of_forall fun i => hb (ns i))
+
+/-! ## E. Interpolation with the `L²` isometry -/
+
+lemma norm_schrodinger (t : ℝ) (u : Lp ℂ 2 (volume : Measure E)) : ‖schrodinger t u‖ = ‖u‖ := by
+  change ‖(Lp.fourierTransformₗᵢ E ℂ).symm (L2.phaseMul volume measurable_dispersion t
+    ((Lp.fourierTransformₗᵢ E ℂ) u))‖ = _
+  rw [LinearIsometryEquiv.norm_map, L2.norm_phaseMul_apply, LinearIsometryEquiv.norm_map]
+
+/-- **The `L^{p'} → L^p` estimate**, by Riesz–Thorin between the dispersive estimate and the
+`L²` isometry: for `1 < q < 2` and simple `φ, g` with `∫ |φ|^q = ∫ |g|^q = 1`,
+`|∫ e^{itΔ} φ · g| ≤ ((4π |t|)^{-n/2})^{1-θ}` with `θ = 2 - 2/q`. -/
+theorem norm_integral_schrodinger_le {t : ℝ} (ht : t ≠ 0) {q : ℝ} (hq1 : 1 < q) (hq2 : q < 2)
+    {φ g : SimpleFunc E ℂ} (hφ : Integrable φ) (hg : Integrable g) (hφ2 : MemLp φ 2)
+    (hφ1 : ∫ x, ‖φ x‖ ^ q = 1) (hg1 : ∫ x, ‖g x‖ ^ q = 1) :
+    ‖∫ x, schrodinger t (hφ2.toLp φ) x * g x‖ ≤
+      ((4 * Real.pi * |t|) ^ (-(Module.finrank ℝ E : ℝ) / 2)) ^ (1 - (2 - 2 / q)) := by
+  have h := RieszThorin.norm_integral_le (T := schrodinger t)
+    (A₀ := (4 * Real.pi * |t|) ^ (-(Module.finrank ℝ E : ℝ) / 2)) (A₁ := 1)
+    (fun u hu => by
+      have h := dispersive_estimate ht hu (Lp.memLp u)
+      rwa [Lp.toLp_coeFn] at h)
+    (fun u => by rw [norm_schrodinger, one_mul]) hq1 hq2 hφ hg hφ2 hφ1 hg1
+  simpa using h
 
 end Dispersive
