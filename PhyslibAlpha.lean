@@ -325,6 +325,7 @@ public import PhyslibAlpha.Mathematics.Fourier.Integral
 public import PhyslibAlpha.Mathematics.Fourier.Inversion
 public import PhyslibAlpha.Mathematics.Fourier.L2Convolution
 public import PhyslibAlpha.Mathematics.Fourier.L2Translation
+public import PhyslibAlpha.Mathematics.Fourier.LensTransform
 public import PhyslibAlpha.Mathematics.Fourier.LinearChange
 public import PhyslibAlpha.Mathematics.Fourier.Marginal
 public import PhyslibAlpha.Mathematics.Fourier.Plancherel
