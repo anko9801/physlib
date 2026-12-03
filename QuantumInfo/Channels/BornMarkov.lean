@@ -30,8 +30,11 @@ Splitting `S_α(t) = Σ_ω e^{-iωt} A_α(ω)` by Bohr frequencies turns `L(t, s
 `e^{τ K♮}`, where `K♮ = Σ_ω ∫_0^∞ K_{ω ω}` keeps only the non-oscillating terms. With the
 one-sided Fourier transform `Γ_{αβ}(ω) = ∫_0^∞ e^{iωu} h_{αβ}(u) du`, this secular generator is the
 Davies generator with rate matrices `γ(ω) = Γ(ω) + Γ(ω)ᴴ` and Lamb-shift matrices
-`σ(ω) = (Γ(ω) - Γ(ω)ᴴ) / 2i`. When every `γ(ω)` is positive semidefinite (as it is for a
-stationary bath state) the limit semigroup consists of quantum channels.
+`σ(ω) = (Γ(ω) - Γ(ω)ᴴ) / 2i`. When every `γ(ω)` is positive semidefinite the limit semigroup
+consists of quantum channels. This holds whenever the correlation functions satisfy
+`h(-u) = h(u)ᴴ` and form a positive-definite kernel, as they do for a stationary bath state:
+then `γ(ω) = ∫_ℝ e^{iωu} h(u) du`, and its quadratic forms are limits of the Fejér means
+`T⁻¹ ∫_{[0,T]²} c* h(s - t) c e^{iω(s - t)} ds dt ≥ 0`.
 
 States are handled as arrays `d → d → ℂ`, which carry the sup norm; `MatrixMap.toPi` transports
 matrix maps to operators on arrays.
@@ -43,6 +46,8 @@ matrix maps to operators on arrays.
 - `MatrixMap.secularGenerator_born` : the secular generator is a Davies generator.
 - `MatrixMap.tendstoUniformlyOn_bornMarkov` : the Born–Markov limit.
 - `MatrixMap.bornMarkov_evolution` : the limit semigroup consists of quantum channels.
+- `MatrixMap.posSemidef_rateMatrix` : correlation functions of positive type give `γ(ω) ⪰ 0`.
+- `MatrixMap.bornMarkov_evolution_of_correlation` : quantum channels without assuming `γ(ω) ⪰ 0`.
 
 ## iii. Table of contents
 
@@ -51,6 +56,7 @@ matrix maps to operators on arrays.
 - C. The Born kernel
 - D. The secular generator is a Davies generator
 - E. The Born–Markov limit
+- F. Positivity of the rate matrices
 
 ## iv. References
 
@@ -520,5 +526,245 @@ theorem bornMarkov_evolution (E : d → ℝ) (S : ι → Matrix d d ℂ) {h : ι
       t).IsTracePreserving :=
   davies_evolution _ (fun ω : bohrFreqs E => hγ ω ω.2)
     (fun ω : bohrFreqs E => isHermitian_lambMatrix h ω) ht
+
+/-! ## F. Positivity of the rate matrices -/
+
+section Fejer
+
+/-- **Fejér's identity.** The double integral of `g (s - t)` over `[0, T]²` is the integral of
+`g` against the triangle `max 0 (T - |u|)`. -/
+lemma integral_Icc_integral_Icc_sub {g : ℝ → ℂ} (hg : Integrable g) (T : ℝ) :
+    ∫ s in Icc 0 T, ∫ t in Icc 0 T, g (s - t) = ∫ u, (max 0 (T - |u|) : ℝ) • g u := by
+  set I : Set ℝ := Icc 0 T
+  let F : ℝ → ℝ → ℂ := fun s u => I.indicator (fun _ => (1 : ℂ)) s *
+    (I.indicator (fun _ => (1 : ℂ)) (s - u) * g u)
+  -- the inner integral after the substitution `u = s - t`
+  have hinner (s : ℝ) :
+      ∫ t in I, g (s - t) = ∫ u, I.indicator (fun _ => (1 : ℂ)) (s - u) * g u := by
+    rw [← integral_indicator measurableSet_Icc,
+      ← integral_sub_left_eq_self (fun t => I.indicator (fun t => g (s - t)) t) volume s]
+    congr 1
+    funext u
+    by_cases hu : s - u ∈ I <;> simp [hu]
+  have hF : Integrable (Function.uncurry F) (volume.prod volume) := by
+    have hb : Integrable (fun p : ℝ × ℝ => I.indicator (fun _ => (1 : ℝ)) p.1 * ‖g p.2‖)
+        (volume.prod volume) :=
+      Integrable.mul_prod ((integrableOn_const (by simp)).integrable_indicator
+        measurableSet_Icc) hg.norm
+    refine hb.mono' ?_ (ae_of_all _ fun p => ?_)
+    · have h1 : Measurable fun p : ℝ × ℝ => I.indicator (fun _ => (1 : ℂ)) p.1 :=
+        (measurable_const.indicator measurableSet_Icc).comp measurable_fst
+      have h2 : Measurable fun p : ℝ × ℝ => I.indicator (fun _ => (1 : ℂ)) (p.1 - p.2) :=
+        (measurable_const.indicator measurableSet_Icc).comp (measurable_fst.sub measurable_snd)
+      exact h1.aestronglyMeasurable.mul
+        (h2.aestronglyMeasurable.mul hg.aestronglyMeasurable.comp_snd)
+    · simp only [Function.uncurry, F, norm_mul]
+      by_cases h1 : p.1 ∈ I <;> by_cases h2 : p.1 - p.2 ∈ I <;> simp [h1, h2]
+  -- the measure of the overlap of `[0, T]` and `[u, u + T]`
+  have hvol (u : ℝ) : ∫ s, F s u = (max 0 (T - |u|) : ℝ) • g u := by
+    have hset : {s : ℝ | s ∈ I ∧ s - u ∈ I} = Icc (max 0 u) (min T (u + T)) := by
+      ext s
+      simp only [I, mem_ofPred_eq, mem_Icc, max_le_iff, le_min_iff]
+      constructor <;> intro h <;> refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;>
+        linarith [h.1.1, h.1.2, h.2.1, h.2.2]
+    have hF' : (fun s => F s u) = (fun s => {s : ℝ | s ∈ I ∧ s - u ∈ I}.indicator
+        (fun _ => g u) s) := by
+      funext s
+      by_cases h1 : s ∈ I <;> by_cases h2 : s - u ∈ I <;> simp [F, h1, h2]
+    rw [hF', hset, integral_indicator_const _ measurableSet_Icc, Real.volume_real_Icc]
+    congr 1
+    rcases le_total 0 u with hu | hu
+    · rw [abs_of_nonneg hu, max_eq_right hu, max_comm]
+      congr 1
+      rcases le_total T (u + T) with h | h
+      · rw [min_eq_left h]
+      · rw [min_eq_right h]
+        linarith
+    · rw [abs_of_nonpos hu, max_eq_left hu, max_comm]
+      congr 1
+      rcases le_total T (u + T) with h | h
+      · rw [min_eq_left h]
+        linarith
+      · rw [min_eq_right h]
+        ring
+  calc ∫ s in I, ∫ t in I, g (s - t) = ∫ s, ∫ u, F s u := by
+        rw [← integral_indicator measurableSet_Icc]
+        congr 1
+        funext s
+        by_cases hs : s ∈ I
+        · rw [Set.indicator_of_mem hs, hinner]
+          simp only [F, Set.indicator_of_mem hs, one_mul]
+        · rw [Set.indicator_of_notMem hs]
+          simp only [F, Set.indicator_of_notMem hs, zero_mul, integral_zero]
+    _ = ∫ u, ∫ s, F s u := integral_integral_swap hF
+    _ = ∫ u, (max 0 (T - |u|) : ℝ) • g u := by simp_rw [hvol]
+
+/-- The Fejér means `T⁻¹ ∫_{[0,T]²} g (s - t)` of an integrable `g` tend to `∫ g`. -/
+lemma tendsto_fejer {g : ℝ → ℂ} (hg : Integrable g) :
+    Tendsto (fun T : ℝ => (T⁻¹ : ℝ) • ∫ s in Icc 0 T, ∫ t in Icc 0 T, g (s - t)) atTop
+      (𝓝 (∫ u, g u)) := by
+  have hlim := tendsto_integral_filter_of_dominated_convergence (l := atTop)
+    (F := fun (T : ℝ) u => (max 0 (1 - |u| / T) : ℝ) • g u) (fun u => ‖g u‖)
+    (Eventually.of_forall fun T => (by fun_prop : Continuous fun u : ℝ =>
+      (max 0 (1 - |u| / T) : ℝ)).aestronglyMeasurable.smul hg.aestronglyMeasurable)
+    ((eventually_gt_atTop 0).mono fun T hT => ae_of_all _ fun u => by
+      rw [norm_smul, Real.norm_eq_abs]
+      refine mul_le_of_le_one_left (norm_nonneg _) ?_
+      rw [abs_of_nonneg (le_max_left _ _)]
+      refine max_le zero_le_one ?_
+      have : 0 ≤ |u| / T := by positivity
+      linarith)
+    hg.norm (ae_of_all _ fun u => by
+      have h1 : Tendsto (fun T : ℝ => (max 0 (1 - |u| / T) : ℝ)) atTop (𝓝 (max 0 (1 - 0))) :=
+        tendsto_const_nhds.max (tendsto_const_nhds.sub (tendsto_const_nhds.div_atTop tendsto_id))
+      simpa using h1.smul_const (g u))
+  refine hlim.congr' ((eventually_gt_atTop 0).mono fun T hT => ?_)
+  show _ = (T⁻¹ : ℝ) • _
+  rw [integral_Icc_integral_Icc_sub hg, ← integral_smul]
+  congr 1
+  funext u
+  rw [smul_smul]
+  congr 1
+  rw [mul_max_of_nonneg _ _ (inv_nonneg.mpr hT.le), mul_zero, mul_sub, inv_mul_cancel₀ hT.ne',
+    div_eq_inv_mul]
+
+end Fejer
+
+section RatePositivity
+
+/-- The quadratic form `c* h(u) c` of the correlation functions, with the phase `e^{iωu}`. -/
+noncomputable def rateDensity (h : ι → ι → ℝ → ℂ) (c : ι → ℂ) (ω u : ℝ) : ℂ :=
+  (∑ α, ∑ β, star (c α) * h α β u * c β) * phase ω u
+
+lemma integrable_rateDensity {h : ι → ι → ℝ → ℂ} (hh : ∀ α β, Integrable (h α β))
+    (c : ι → ℂ) (ω : ℝ) : Integrable (rateDensity h c ω) := by
+  have hs : Integrable fun u => ∑ α, ∑ β, star (c α) * h α β u * c β :=
+    integrable_finsetSum _ fun α _ => integrable_finsetSum _ fun β _ =>
+      ((hh α β).const_mul _).mul_const _
+  exact Integrable.mono hs (hs.aestronglyMeasurable.mul (continuous_phase ω).aestronglyMeasurable)
+    (ae_of_all _ fun u => by simp [rateDensity, WeakCoupling.norm_phase])
+
+lemma phase_mul_phase_neg (ω s t : ℝ) : phase ω s * phase (-ω) t = phase ω (s - t) := by
+  simp only [phase, ← Complex.exp_add]
+  congr 1
+  push_cast
+  ring
+
+lemma star_phase_neg (ω s : ℝ) : star (phase (-ω) s) = phase ω s := by
+  rw [star_phase, neg_neg]
+
+lemma phase_neg_arg (ω v : ℝ) : phase ω (-v) = star (phase ω v) := by
+  rw [star_phase]
+  simp only [phase]
+  congr 2
+  push_cast
+  ring
+
+variable {h : ι → ι → ℝ → ℂ}
+
+/-- The positive-time half of the quadratic form of the rate matrix. -/
+lemma setIntegral_Ioi_rateDensity (hh : ∀ α β, Integrable (h α β)) (c : ι → ℂ) (ω : ℝ) :
+    ∫ u in Ioi 0, rateDensity h c ω u =
+      ∑ α, ∑ β, star (c α) * halfFourier h ω α β * c β := by
+  have hi (α β : ι) : IntegrableOn (fun u => star (c α) * (h α β u * phase ω u) * c β) (Ioi 0) :=
+    ((integrableOn_mul_phase (hh α β).integrableOn ω).const_mul _).mul_const _
+  have e : rateDensity h c ω = fun u => ∑ α, ∑ β, star (c α) * (h α β u * phase ω u) * c β := by
+    funext u
+    simp only [rateDensity, Finset.sum_mul]
+    exact Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun β _ => by ring
+  rw [e, integral_finsetSum _ fun α _ => integrable_finsetSum _ fun β _ => hi α β]
+  refine Finset.sum_congr rfl fun α _ => ?_
+  rw [integral_finsetSum _ fun β _ => hi α β]
+  refine Finset.sum_congr rfl fun β _ => ?_
+  rw [integral_mul_const, integral_const_mul]
+  rfl
+
+/-- The negative-time half of the quadratic form, by the symmetry `h(-u) = h(u)ᴴ`. -/
+lemma setIntegral_Iic_rateDensity (hh : ∀ α β, Integrable (h α β))
+    (hsym : ∀ α β u, h α β (-u) = star (h β α u)) (c : ι → ℂ) (ω : ℝ) :
+    ∫ u in Iic 0, rateDensity h c ω u =
+      ∑ α, ∑ β, star (c α) * star (halfFourier h ω β α) * c β := by
+  have hneg : ∫ u in Iic 0, rateDensity h c ω u = ∫ v in Ioi 0, rateDensity h c ω (-v) := by
+    rw [integral_comp_neg_Ioi, neg_zero]
+  have hi (α β : ι) : IntegrableOn (fun v => star (c α) * star (h β α v * phase ω v) * c β)
+      (Ioi 0) := by
+    have hf := integrableOn_mul_phase (hh β α).integrableOn ω
+    exact ((Integrable.mono hf hf.aestronglyMeasurable.star
+      (ae_of_all _ fun v => by simp)).const_mul _).mul_const _
+  have e : (fun v => rateDensity h c ω (-v)) =
+      fun v => ∑ α, ∑ β, star (c α) * star (h β α v * phase ω v) * c β := by
+    funext v
+    simp only [rateDensity, Finset.sum_mul, hsym, phase_neg_arg, star_mul']
+    exact Finset.sum_congr rfl fun α _ => Finset.sum_congr rfl fun β _ => by ring
+  rw [hneg, e, integral_finsetSum _ fun α _ => integrable_finsetSum _ fun β _ => hi α β]
+  refine Finset.sum_congr rfl fun α _ => ?_
+  rw [integral_finsetSum _ fun β _ => hi α β]
+  refine Finset.sum_congr rfl fun β _ => ?_
+  rw [integral_mul_const, integral_const_mul]
+  congr 2
+  change ∫ v in Ioi 0, (starRingEnd ℂ) (h β α v * phase ω v) = _
+  rw [integral_conj]
+  rfl
+
+/-- The quadratic form of the rate matrix is the full Fourier transform of `c* h(u) c`. -/
+lemma dotProduct_rateMatrix (hh : ∀ α β, Integrable (h α β))
+    (hsym : ∀ α β u, h α β (-u) = star (h β α u)) (c : ι → ℂ) (ω : ℝ) :
+    star c ⬝ᵥ (rateMatrix h ω *ᵥ c) = ∫ u, rateDensity h c ω u := by
+  have hg := integrable_rateDensity hh c ω
+  rw [← intervalIntegral.integral_Iic_add_Ioi hg.integrableOn hg.integrableOn,
+    setIntegral_Iic_rateDensity hh hsym, setIntegral_Ioi_rateDensity hh, ← Finset.sum_add_distrib]
+  simp only [dotProduct, mulVec, rateMatrix, Matrix.add_apply, conjTranspose_apply,
+    Pi.star_apply, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun α _ => ?_
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun β _ => ?_
+  ring
+
+/-- **The rate matrices are positive semidefinite.** If the correlation functions are integrable,
+satisfy `h(-u) = h(u)ᴴ`, and form a positive-definite kernel on every interval, then
+`γ(ω) = ∫_ℝ e^{iωu} h(u) du ⪰ 0` (the easy direction of Bochner's theorem, via Fejér means). -/
+theorem posSemidef_rateMatrix (hh : ∀ α β, Integrable (h α β))
+    (hsym : ∀ α β u, h α β (-u) = star (h β α u))
+    (hpos : ∀ (T : ℝ) (φ : ℝ → ι → ℂ), Continuous φ →
+      0 ≤ ∫ s in Icc 0 T, ∫ t in Icc 0 T, ∑ α, ∑ β, star (φ s α) * h α β (s - t) * φ t β)
+    (ω : ℝ) : (rateMatrix h ω).PosSemidef := by
+  refine posSemidef_iff_dotProduct_mulVec.mpr ⟨?_, fun c => ?_⟩
+  · simp [rateMatrix, IsHermitian, conjTranspose_add, add_comm]
+  rw [dotProduct_rateMatrix hh hsym]
+  have hφ : Continuous fun t : ℝ => phase (-ω) t • c :=
+    (continuous_phase _).smul continuous_const
+  have heq (T : ℝ) : ∫ s in Icc 0 T, ∫ t in Icc 0 T, ∑ α, ∑ β,
+      star ((phase (-ω) s • c) α) * h α β (s - t) * (phase (-ω) t • c) β =
+      ∫ s in Icc 0 T, ∫ t in Icc 0 T, rateDensity h c ω (s - t) := by
+    congr 1
+    funext s
+    congr 1
+    funext t
+    rw [rateDensity, ← phase_mul_phase_neg, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun α _ => ?_
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun β _ => ?_
+    simp only [Pi.smul_apply, smul_eq_mul, star_mul', star_phase_neg]
+    ring
+  refine ge_of_tendsto (tendsto_fejer (integrable_rateDensity hh c ω))
+    ((eventually_gt_atTop 0).mono fun T hT => ?_)
+  rw [← heq, ← Complex.coe_smul, smul_eq_mul]
+  exact mul_nonneg (by exact_mod_cast (inv_pos.mpr hT).le) (hpos T _ hφ)
+
+end RatePositivity
+
+/-- **The Born–Markov semigroup consists of quantum channels** for a bath whose correlation
+functions are integrable, Hermitian (`h(-u) = h(u)ᴴ`) and of positive type. -/
+theorem bornMarkov_evolution_of_correlation (E : d → ℝ) (S : ι → Matrix d d ℂ)
+    {h : ι → ι → ℝ → ℂ} (hh : ∀ α β, Integrable (h α β))
+    (hsym : ∀ α β u, h α β (-u) = star (h β α u))
+    (hpos : ∀ (T : ℝ) (φ : ℝ → ι → ℂ), Continuous φ →
+      0 ≤ ∫ s in Icc 0 T, ∫ t in Icc 0 T, ∑ α, ∑ β, star (φ s α) * h α β (s - t) * φ t β)
+    {t : ℝ} (ht : 0 ≤ t) :
+    (evolution (davies (bohrOps E S) (fun ω => rateMatrix h ω) (fun ω => lambMatrix h ω))
+      t).IsCompletelyPositive ∧
+    (evolution (davies (bohrOps E S) (fun ω => rateMatrix h ω) (fun ω => lambMatrix h ω))
+      t).IsTracePreserving :=
+  bornMarkov_evolution E S (fun ω _ => posSemidef_rateMatrix hh hsym hpos ω) ht
 
 end MatrixMap

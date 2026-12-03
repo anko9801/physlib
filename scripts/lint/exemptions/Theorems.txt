@@ -139,6 +139,8 @@ MatrixMap.choi_map_inv
 MatrixMap.choi_matrix_inj
 MatrixMap.toMatrix_comp
 MatrixMap.gkls
+MatrixMap.posSemidef_rateMatrix
+MatrixMap.bornMarkov_evolution_of_correlation
 MatrixMap.davies_evolution
 MatrixMap.exists_stationary
 MatrixMap.tendsto_evolution_stationary
