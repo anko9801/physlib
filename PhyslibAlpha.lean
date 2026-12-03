@@ -273,6 +273,7 @@ public import PhyslibAlpha.Mathematics.Analysis.AnalyticEvolution
 public import PhyslibAlpha.Mathematics.Analysis.BirmanSchwinger
 public import PhyslibAlpha.Mathematics.Analysis.C0Semigroup
 public import PhyslibAlpha.Mathematics.Analysis.DissipativeOrbit
+public import PhyslibAlpha.Mathematics.Analysis.GlasseyBlowup
 public import PhyslibAlpha.Mathematics.Analysis.HilleYosida
 public import PhyslibAlpha.Mathematics.Analysis.IsometricEvolution
 public import PhyslibAlpha.Mathematics.Analysis.IsometricLaplace

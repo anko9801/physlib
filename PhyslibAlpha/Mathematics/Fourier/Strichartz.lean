@@ -28,12 +28,15 @@ the resulting double integral by `C ‖‖F‖_{r'}‖_{L^{q'}}²`.
 - `Strichartz.norm_integral_schrodinger_le'` : the homogeneous `L^{p'} → L^p` pairing bound.
 - `Strichartz.norm_inner_le` : `|⟨φ, e^{iτΔ} ψ⟩| ≤ (4π|τ|)^{-γ} ‖ψ‖_ρ ‖φ‖_ρ`.
 - `Strichartz.enorm_sum_piece_sq_le` : the dual Strichartz estimate for step functions.
+- `Strichartz.enorm_sum_integral_inner_sq_le` : the Strichartz estimate tested against
+  space-time step functions.
 
 ## iii. Table of contents
 
 - A. The homogeneous pairing bound
 - B. The group and the pairing
 - C. The dual Strichartz estimate
+- D. The Strichartz estimate
 
 ## iv. References
 
@@ -391,5 +394,43 @@ theorem enorm_sum_piece_sq_le {ι : Type*} (S : Finset ι) (a b : ι → ℝ)
         gcongr
         exact HLS.lintegral_le (measurable_stepNorm S a b φ) hA0 (measurable_stepNorm S a b φ)
           hA0 hP1 hP2
+
+/-! ## D. The Strichartz estimate -/
+
+/-- **The Strichartz estimate**, tested against space-time step functions. For `f ∈ L²` and
+`G = Σ_i 1_{(a_i, b_i]} φ_i` with simple `φ_i`,
+`|∫ ⟨G(t), e^{itΔ} f⟩ dt|² ≤ C ‖G‖²_{L^P_t L^ρ_x} ‖f‖₂²` whenever
+`(n/2)(2/ρ - 1) = 2 - 2/P`. By duality this is `‖e^{itΔ} f‖_{L^{P'}_t L^{ρ'}_x} ≤ C ‖f‖₂`. -/
+theorem enorm_sum_integral_inner_sq_le {ι : Type*} (S : Finset ι) (a b : ι → ℝ)
+    (φ : ι → SimpleFunc E ℂ) (hφ : ∀ i, Integrable (φ i)) (hφ2 : ∀ i, MemLp (φ i) 2)
+    (hρ1 : 1 < ρ) (hρ2 : ρ < 2) {P : ℝ} (hP1 : 1 < P) (hP2 : P < 2)
+    (hadm : (Module.finrank ℝ E : ℝ) / 2 * (2 / ρ - 1) = 2 - 2 / P) (f : L2E) :
+    ‖∑ i ∈ S, ∫ t in Ioc (a i) (b i), inner ℂ ((hφ2 i).toLp (φ i)) (schrodinger t f)‖ₑ ^ 2 ≤
+      ENNReal.ofReal ((4 * Real.pi) ^ (-(2 - 2 / P))) *
+        (ENNReal.ofReal (2 ^ (2 - 2 / P) / (1 - (2 - 2 / P))) *
+          ENNReal.ofReal ((P / 2) ^ (-(2 - 2 / P))) *
+            (HLS.levelNorm P (stepNorm (ρ := ρ) S a b φ) *
+                HLS.levelNorm P (stepNorm (ρ := ρ) S a b φ) ^ (2 / P - 1) +
+              HLS.levelNorm P (stepNorm (ρ := ρ) S a b φ) *
+                HLS.levelNorm P (stepNorm (ρ := ρ) S a b φ) ^ (2 / P - 1))) * ‖f‖ₑ ^ 2 := by
+  have hsum : ∑ i ∈ S, ∫ t in Ioc (a i) (b i), inner ℂ ((hφ2 i).toLp (φ i)) (schrodinger t f) =
+      inner ℂ (∑ i ∈ S, piece (a i) (b i) ((hφ2 i).toLp (φ i))) f := by
+    rw [sum_inner]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [piece, inner_integral_left (integrableOn_schrodinger_neg _ _ _)]
+    refine integral_congr_ae (ae_of_all _ fun t => ?_)
+    have h := inner_schrodinger_neg t 0 ((hφ2 i).toLp (φ i)) f
+    rw [neg_zero, schrodinger_zero, sub_zero] at h
+    exact h.symm
+  rw [hsum]
+  calc ‖inner ℂ (∑ i ∈ S, piece (a i) (b i) ((hφ2 i).toLp (φ i))) f‖ₑ ^ 2
+      ≤ (‖∑ i ∈ S, piece (a i) (b i) ((hφ2 i).toLp (φ i))‖ₑ * ‖f‖ₑ) ^ 2 := by
+        gcongr
+        rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)]
+        exact ENNReal.ofReal_le_ofReal (norm_inner_le_norm _ _)
+    _ = ‖∑ i ∈ S, piece (a i) (b i) ((hφ2 i).toLp (φ i))‖ₑ ^ 2 * ‖f‖ₑ ^ 2 := mul_pow _ _ _
+    _ ≤ _ := by
+        gcongr
+        exact enorm_sum_piece_sq_le S a b φ hφ hφ2 hρ1 hρ2 hP1 hP2 hadm
 
 end Strichartz
