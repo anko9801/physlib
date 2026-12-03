@@ -100,12 +100,12 @@ theorem strictSubadditiveAt_of_scaling {I : ℝ → ℝ} {m : ℝ}
 /-! ### A.2. Quadratic plus quartic energies -/
 
 /-- The scaling inequality for an energy `E = T + V` with `T ≥ 0`, when a scaling map `S θ`
-multiplies the mass by `θ`, `T` by `θ` and `V` by `θ ^ 2` (for instance `u ↦ √θ u` for a
-kinetic plus quartic interaction energy with mass `‖u‖²`). At negative ground-state energy
+multiplies, for `θ > 0`, the mass by `θ`, `T` by `θ` and `V` by `θ ^ 2` (for instance
+`u ↦ √θ u` for a kinetic plus quartic interaction energy with mass `‖u‖²`). At negative ground-state energy
 the mass-`θ μ` ground state lies strictly below `θ` times the mass-`μ` one. -/
 lemma scaling_lt_of_quadratic_quartic {X : Type*} {T V M : X → ℝ} (S : ℝ → X → X)
-    (hT : ∀ u, 0 ≤ T u) (hM : ∀ θ u, M (S θ u) = θ * M u)
-    (hE : ∀ θ u, T (S θ u) + V (S θ u) = θ * T u + θ ^ 2 * V u)
+    (hT : ∀ u, 0 ≤ T u) (hM : ∀ θ, 0 < θ → ∀ u, M (S θ u) = θ * M u)
+    (hE : ∀ θ, 0 < θ → ∀ u, T (S θ u) + V (S θ u) = θ * T u + θ ^ 2 * V u)
     {μ θ : ℝ} (hθ : 1 < θ) (hne : (M ⁻¹' {μ}).Nonempty)
     (hbdd' : BddBelow ((fun u => T u + V u) '' (M ⁻¹' {θ * μ})))
     (hneg : sInf ((fun u => T u + V u) '' (M ⁻¹' {μ})) < 0) :
@@ -116,9 +116,9 @@ lemma scaling_lt_of_quadratic_quartic {X : Type*} {T V M : X → ℝ} (S : ℝ �
   -- a trial state with energy below `I / θ`, which exceeds `I` since `I < 0`
   have hIθ : I < I / θ := by rw [lt_div_iff₀ hθ0]; nlinarith
   obtain ⟨_, ⟨u, hu, rfl⟩, hlt⟩ := exists_lt_of_csInf_lt (hne.image _) hIθ
-  have hmem : S θ u ∈ M ⁻¹' {θ * μ} := by simp [hM, show M u = μ from hu]
+  have hmem : S θ u ∈ M ⁻¹' {θ * μ} := by simp [hM θ hθ0, show M u = μ from hu]
   have hle := csInf_le hbdd' ⟨S θ u, hmem, rfl⟩
-  simp only [hE] at hle
+  simp only [hE θ hθ0] at hle
   -- since `T ≥ 0`, the quartic part lies below the energy
   have hV : (θ ^ 2 - θ) * V u ≤ (θ ^ 2 - θ) * (T u + V u) :=
     mul_le_mul_of_nonneg_left (by linarith [hT u]) (by nlinarith)
