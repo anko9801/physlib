@@ -466,4 +466,51 @@ lemma norm_productLp_sub_le (σ : Index d) (F F' G G' : Profile d) :
   · simpa [mul_assoc] using norm_productLp_le σ (F - F') G
   · simpa [mul_assoc] using norm_productLp_le σ F' (G - G')
 
+lemma productLp_add_left (σ : Index d) (F F' G : Profile d) :
+    productLp σ (F + F') G = productLp σ F G + productLp σ F' G := by
+  have h := productLp_sub_left σ (F + F') F' G
+  rw [add_sub_cancel_right] at h
+  rw [h, sub_add_cancel]
+
+lemma productLp_add_right (σ : Index d) (F G G' : Profile d) :
+    productLp σ F (G + G') = productLp σ F G + productLp σ F G' := by
+  have h := productLp_sub_right σ F (G + G') G'
+  rw [add_sub_cancel_right] at h
+  rw [h, sub_add_cancel]
+
+lemma productLp_smul_left (σ : Index d) (c : ℂ) (F G : Profile d) :
+    productLp σ (c • F) G = c • productLp σ F G := by
+  rw [productLp, productLp, ← MemLp.toLp_const_smul]
+  refine MemLp.toLp_congr _ _ (ae_of_all _ fun ξ => ?_)
+  rw [Pi.smul_apply, smul_eq_mul, product_eq_integral, product_eq_integral, mul_left_comm,
+    ← integral_const_mul (μ := volume) c]
+  congr 1
+  refine integral_congr_ae ?_
+  filter_upwards [Lp.coeFn_smul c F] with η hη
+  simp only [integrand, hη, Pi.smul_apply, smul_eq_mul]
+  ring
+
+lemma productLp_smul_right (σ : Index d) (c : ℂ) (F G : Profile d) :
+    productLp σ F (c • G) = c • productLp σ F G := by
+  rw [productLp, productLp, ← MemLp.toLp_const_smul]
+  refine MemLp.toLp_congr _ _ (ae_of_all _ fun ξ => ?_)
+  rw [Pi.smul_apply, smul_eq_mul, product_eq_integral, product_eq_integral, mul_left_comm,
+    ← integral_const_mul (μ := volume) c]
+  congr 1
+  refine integral_congr_ae ?_
+  filter_upwards [(Measure.measurePreserving_sub_left volume ξ).quasiMeasurePreserving.ae
+    (Lp.coeFn_smul c G)] with η hη
+  simp only [integrand, hη, Pi.smul_apply, smul_eq_mul]
+  ring
+
+/-- The profile product as a bounded bilinear map. -/
+def productCLM (σ : Index d) : Profile d →L[ℂ] Profile d →L[ℂ] Profile d :=
+  LinearMap.mkContinuous₂
+    (LinearMap.mk₂ ℂ (productLp σ) (productLp_add_left σ) (productLp_smul_left σ)
+      (productLp_add_right σ) (productLp_smul_right σ))
+    σ.const (norm_productLp_le σ)
+
+@[simp] lemma productCLM_apply (σ : Index d) (F G : Profile d) :
+    productCLM σ F G = productLp σ F G := rfl
+
 end Sobolev
