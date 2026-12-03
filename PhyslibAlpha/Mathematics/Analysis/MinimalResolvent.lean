@@ -141,7 +141,7 @@ lemma jump_pow_nonneg (n : ℕ) {x : E} (hx : 0 ≤ x) : 0 ≤ (d.jump ^ n) x :=
 
 /-- The perturbation is formally conservative when the dissipativity relation is an
 equality, that is, when the formal generator annihilates the trace. -/
-def IsFormallyConservative : Prop :=
+@[expose] def IsFormallyConservative : Prop :=
   ∀ x, d.rate * d.tr (d.free x) + d.tr (d.jump x) = d.tr x
 
 /-! ## B. Partial sums of the Dyson series -/
@@ -263,7 +263,7 @@ lemma rate_mul_tr_minimalResolvent_le {x : E} (hx : 0 ≤ x) :
 /-! ## D. Conservativity and honesty -/
 
 /-- The minimal resolvent is conservative when it preserves the trace, `λ tr (R ρ) = tr ρ`. -/
-def IsConservative : Prop := ∀ x, 0 ≤ x → d.rate * d.tr (d.minimalResolvent x) = d.tr x
+@[expose] def IsConservative : Prop := ∀ x, 0 ≤ x → d.rate * d.tr (d.minimalResolvent x) = d.tr x
 
 /-- For a formally conservative perturbation the trace lost by the minimal resolvent is the
 trace carried by `Kⁿ ρ` in the limit of infinitely many jumps. -/
