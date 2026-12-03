@@ -643,6 +643,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Polar
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.RankOne
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.SelfAdjoint
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Sesquilinear
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Stationary
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.TraceAlgebra
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Unbounded.AnalyticVector.Basic
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.Unbounded.AnalyticVector.Local
