@@ -246,20 +246,35 @@ lemma reflect_apply_ae (F : Profile d) :
   rw [h₁, h₂]
   rfl
 
-private lemma weight_sub_comm (s : ℝ) (ξ η : EuclideanSpace ℝ (Fin d)) :
+lemma weight_sub_comm (s : ℝ) (ξ η : EuclideanSpace ℝ (Fin d)) :
     weight s (ξ - η) = weight s (η - ξ) := by
   rw [weight, weight, norm_sub_rev]
 
-private lemma product_reflect_eq (F : Profile d) (η : EuclideanSpace ℝ (Fin d)) :
-    ((weight σ.s η : ℂ))⁻¹ * product σ.s F (reflect d F) η = densityAmplitude σ F η := by
+/-- The profile product with a reflected profile, in amplitudes:
+`w⁻¹ P(A, R C)(η) = ∫ a(ζ) conj c(ζ - η) dζ`. -/
+lemma product_reflect_eq' (A C : Profile d) (η : EuclideanSpace ℝ (Fin d)) :
+    ((weight σ.s η : ℂ))⁻¹ * product σ.s A (reflect d C) η =
+      ∫ ζ, amplitude σ A ζ * (starRingEnd ℂ) (amplitude σ C (ζ - η)) := by
   have hw : (weight σ.s η : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (weight_pos σ.s η).ne'
   rw [product, ← mul_assoc, inv_mul_cancel₀ hw, one_mul]
   refine integral_congr_ae ?_
   filter_upwards [(Measure.measurePreserving_sub_left volume η).quasiMeasurePreserving.ae
-    (reflect_apply_ae F)] with ζ hζ
+    (reflect_apply_ae C)] with ζ hζ
   rw [hζ, neg_sub, amplitude, amplitude, map_mul, map_inv₀, Complex.conj_ofReal,
     weight_sub_comm σ.s η ζ]
   ring
+
+private lemma product_reflect_eq (F : Profile d) (η : EuclideanSpace ℝ (Fin d)) :
+    ((weight σ.s η : ℂ))⁻¹ * product σ.s F (reflect d F) η = densityAmplitude σ F η :=
+  product_reflect_eq' σ F F η
+
+/-- The Fourier transform of a product with a reflected profile. -/
+lemma unweight_product_reflect_ae (A C : Profile d) :
+    ⇑(unweight σ (productLp σ A (reflect d C))) =ᵐ[volume]
+      fun η => ∫ ζ, amplitude σ A ζ * (starRingEnd ℂ) (amplitude σ C (ζ - η)) := by
+  filter_upwards [unweight_apply_ae σ (productLp σ A (reflect d C)),
+    MemLp.coeFn_toLp (memLp_product σ A (reflect d C))] with η h₁ h₂
+  rw [h₁, smul_eq_mul, productLp, h₂, product_reflect_eq']
 
 /-- The Fourier transform of `-i (V * |u|²) u` in terms of `û`. -/
 lemma unweight_nonlinearity_ae (F : Profile d) :
@@ -282,12 +297,12 @@ lemma unweight_nonlinearity_ae (F : Profile d) :
     show (density σ F) η = _ from hD, ← product_reflect_eq σ F η, amplitude]
   field_simp
 
-private lemma stronglyMeasurable_amplitude (F : Profile d) :
+lemma stronglyMeasurable_amplitude (F : Profile d) :
     StronglyMeasurable (amplitude σ F) :=
   ((Complex.measurable_ofReal.comp (measurable_weight σ.s)).inv.stronglyMeasurable).mul
     (Lp.stronglyMeasurable F)
 
-private lemma stronglyMeasurable_densityAmplitude (F : Profile d) :
+lemma stronglyMeasurable_densityAmplitude (F : Profile d) :
     StronglyMeasurable (densityAmplitude σ F) := by
   have hf := stronglyMeasurable_amplitude σ F
   have h : StronglyMeasurable fun z : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) =>
@@ -298,24 +313,24 @@ private lemma stronglyMeasurable_densityAmplitude (F : Profile d) :
   exact h.integral_prod_right'
 
 /-- The modulus of the amplitude. -/
-private def modulus (F : Profile d) (ξ : EuclideanSpace ℝ (Fin d)) : ℝ≥0∞ :=
+def modulus (F : Profile d) (ξ : EuclideanSpace ℝ (Fin d)) : ℝ≥0∞ :=
   ‖amplitude σ F ξ‖ₑ
 
-private lemma measurable_modulus (F : Profile d) : Measurable (modulus σ F) :=
+lemma measurable_modulus (F : Profile d) : Measurable (modulus σ F) :=
   (stronglyMeasurable_amplitude σ F).measurable.eNorm
 
-private lemma modulus_eq (F : Profile d) (ξ : EuclideanSpace ℝ (Fin d)) :
+lemma modulus_eq (F : Profile d) (ξ : EuclideanSpace ℝ (Fin d)) :
     modulus σ F ξ = ENNReal.ofReal (weight σ.s ξ)⁻¹ * ‖F ξ‖ₑ := by
   rw [modulus, amplitude, eNorm_mul, ← ofReal_norm, norm_inv, Complex.norm_real,
     Real.norm_of_nonneg (weight_pos σ.s ξ).le]
 
-private lemma lintegral_modulus_lt_top (F : Profile d) : ∫⁻ ξ, modulus σ F ξ < ⊤ := by
+lemma lintegral_modulus_lt_top (F : Profile d) : ∫⁻ ξ, modulus σ F ξ < ⊤ := by
   simp only [modulus_eq]
   refine (lintegral_inv_weight_mul_le σ.s (Lp.stronglyMeasurable F).measurable.eNorm).trans_lt ?_
   rw [l2_eq_ofReal_norm]
   exact ENNReal.mul_lt_top (l1Const_lt_top σ.half_dim_lt) ENNReal.ofReal_lt_top
 
-private lemma l2_modulus_lt_top (F : Profile d) : l2 (modulus σ F) < ⊤ := by
+lemma l2_modulus_lt_top (F : Profile d) : l2 (modulus σ F) < ⊤ := by
   refine (l2_mono fun ξ => ?_).trans_lt ((l2_eq_ofReal_norm F).trans_lt ENNReal.ofReal_lt_top)
   rw [modulus_eq]
   refine mul_le_of_le_one_left zero_le ?_
@@ -323,22 +338,22 @@ private lemma l2_modulus_lt_top (F : Profile d) : l2 (modulus σ F) < ⊤ := by
   exact ENNReal.ofReal_le_ofReal (inv_le_one_of_one_le₀ (one_le_weight σ.nonneg ξ))
 
 /-- The autocorrelation `κ(η) = ∫ |û(ζ)| |û(ζ - η)| dζ`, which bounds `|k(η)|`. -/
-private def autocorrelation (F : Profile d) (η : EuclideanSpace ℝ (Fin d)) : ℝ≥0∞ :=
+def autocorrelation (F : Profile d) (η : EuclideanSpace ℝ (Fin d)) : ℝ≥0∞ :=
   ∫⁻ ζ, modulus σ F ζ * modulus σ F (ζ - η)
 
-private lemma measurable_autocorrelation (F : Profile d) :
+lemma measurable_autocorrelation (F : Profile d) :
     Measurable (autocorrelation σ F) := by
   have ha := measurable_modulus σ F
   exact ((ha.comp measurable_snd).mul
     (ha.comp (measurable_snd.sub measurable_fst))).lintegral_prod_right'
 
-private lemma enorm_densityAmplitude_le (F : Profile d) (η : EuclideanSpace ℝ (Fin d)) :
+lemma enorm_densityAmplitude_le (F : Profile d) (η : EuclideanSpace ℝ (Fin d)) :
     ‖densityAmplitude σ F η‖ₑ ≤ autocorrelation σ F η := by
   refine (eNorm_integral_le_lintegral_eNorm _).trans (le_of_eq (lintegral_congr fun ζ => ?_))
   rw [eNorm_mul, modulus, modulus, ← ofReal_norm ((starRingEnd ℂ) _), Complex.norm_conj,
     ofReal_norm]
 
-private lemma lintegral_sq_autocorrelation_lt_top (F : Profile d) :
+lemma lintegral_sq_autocorrelation_lt_top (F : Profile d) :
     ∫⁻ η, autocorrelation σ F η ^ 2 < ⊤ := by
   have ha := measurable_modulus σ F
   have hreflect : ∀ η : EuclideanSpace ℝ (Fin d), autocorrelation σ F η =
