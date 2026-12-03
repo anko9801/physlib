@@ -635,6 +635,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.HilbertSc
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.IdealNorm
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Kernel
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Kraus
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.KrausSum
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Lindblad
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.MasterResolvent
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Pairing
