@@ -134,4 +134,77 @@ lemma energyDeriv_apply (G h : Profile d) :
         inner ℝ (densityDeriv τ G h) (interaction m (densityMap τ G))) := by
   simp [energyDeriv]
 
+/-! ## B. The time derivative of a solution in `Hᵗ` -/
+
+variable (σ : Index d)
+
+/-- The ratio `wₜ / wₛ` of weights, which embeds `Hˢ` profiles into `Hᵗ` profiles. -/
+def ratio (ξ : EuclideanSpace ℝ (Fin d)) : ℂ := ((weight τ.s ξ / weight σ.s ξ : ℝ) : ℂ)
+
+variable {τ σ}
+
+private lemma weight_mul_le (gap : τ.s + 2 ≤ σ.s) (ξ : EuclideanSpace ℝ (Fin d)) :
+    (1 + ‖ξ‖) ^ 2 * weight τ.s ξ ≤ weight σ.s ξ := by
+  have h1 : (1 : ℝ) ≤ 1 + ‖ξ‖ := by linarith [norm_nonneg ξ]
+  rw [weight, weight, ← Real.rpow_natCast, ← Real.rpow_add (by positivity)]
+  exact Real.rpow_le_rpow_of_exponent_le h1 (by push_cast; linarith)
+
+private lemma ratio_le (gap : τ.s + 2 ≤ σ.s) (ξ : EuclideanSpace ℝ (Fin d)) :
+    weight τ.s ξ / weight σ.s ξ ≤ 1 := by
+  rw [div_le_one (weight_pos σ.s ξ)]
+  refine le_trans ?_ (weight_mul_le gap ξ)
+  exact le_mul_of_one_le_left (weight_pos τ.s ξ).le
+    (one_le_pow₀ (by linarith [norm_nonneg ξ]))
+
+private lemma dispersion_mul_ratio_le (gap : τ.s + 2 ≤ σ.s) (ξ : EuclideanSpace ℝ (Fin d)) :
+    dispersion ξ * (weight τ.s ξ / weight σ.s ξ) ≤ (2 * Real.pi) ^ 2 := by
+  have hd : dispersion ξ ≤ (2 * Real.pi) ^ 2 * (1 + ‖ξ‖) ^ 2 := by
+    unfold dispersion
+    gcongr
+    linarith
+  rw [mul_div_assoc', div_le_iff₀ (weight_pos σ.s ξ)]
+  calc dispersion ξ * weight τ.s ξ ≤ (2 * Real.pi) ^ 2 * (1 + ‖ξ‖) ^ 2 * weight τ.s ξ :=
+        mul_le_mul_of_nonneg_right hd (weight_pos τ.s ξ).le
+    _ ≤ (2 * Real.pi) ^ 2 * weight σ.s ξ := by
+        rw [mul_assoc]
+        exact mul_le_mul_of_nonneg_left (weight_mul_le gap ξ) (by positivity)
+
+private lemma measurable_ratio : Measurable (ratio τ σ) :=
+  Complex.measurable_ofReal.comp ((measurable_weight τ.s).div (measurable_weight σ.s))
+
+lemma memLp_ratio (gap : τ.s + 2 ≤ σ.s) : MemLp (ratio τ σ) ⊤ volume :=
+  memLp_top_of_bound measurable_ratio.aestronglyMeasurable 1 (ae_of_all _ fun ξ => by
+    rw [ratio, Complex.norm_real, Real.norm_of_nonneg
+      (div_nonneg (weight_pos τ.s ξ).le (weight_pos σ.s ξ).le)]
+    exact ratio_le gap ξ)
+
+lemma memLp_flowRatio (gap : τ.s + 2 ≤ σ.s) :
+    MemLp (fun ξ => -Complex.I * dispersion ξ * ratio τ σ ξ) ⊤ volume :=
+  memLp_top_of_bound ((measurable_const.mul (Complex.measurable_ofReal.comp
+    measurable_dispersion)).mul measurable_ratio).aestronglyMeasurable ((2 * Real.pi) ^ 2)
+    (ae_of_all _ fun ξ => by
+      rw [norm_mul, norm_mul, norm_neg, Complex.norm_I, one_mul, ratio, Complex.norm_real,
+        Complex.norm_real, Real.norm_of_nonneg (by unfold dispersion; positivity),
+        Real.norm_of_nonneg (div_nonneg (weight_pos τ.s ξ).le (weight_pos σ.s ξ).le)]
+      exact dispersion_mul_ratio_le gap ξ)
+
+/-- The embedding of `Hˢ` profiles into `Hᵗ` profiles. -/
+def embed (gap : τ.s + 2 ≤ σ.s) : Profile d →L[ℝ] Profile d :=
+  (L2.scalarMultiplier (memLp_ratio gap)).restrictScalars ℝ
+
+/-- The generator of the free flow from `Hˢ` profiles to `Hᵗ` profiles. -/
+def flow (gap : τ.s + 2 ≤ σ.s) : Profile d →L[ℝ] Profile d :=
+  (L2.scalarMultiplier (memLp_flowRatio gap)).restrictScalars ℝ
+
+/-- **The free flow of an `Hˢ` profile is differentiable in `Hᵗ`.** -/
+lemma hasDerivAt_embed_free (gap : τ.s + 2 ≤ σ.s) (t : ℝ) (F : Profile d) :
+    HasDerivAt (fun r => embed gap ((equation σ m).free r F))
+      (flow gap ((equation σ m).free t F)) t :=
+  L2.hasDerivAt_scalarMultiplier_phaseMul measurable_dispersion (memLp_ratio gap)
+    (memLp_flowRatio gap) (fun _ => rfl) (C := (2 * Real.pi) ^ 2) (fun ξ => by
+      rw [ratio, ← Complex.ofReal_mul, Complex.norm_real, Real.norm_of_nonneg
+        (mul_nonneg (by unfold dispersion; positivity)
+          (div_nonneg (weight_pos τ.s ξ).le (weight_pos σ.s ξ).le))]
+      exact dispersion_mul_ratio_le gap ξ) F t
+
 end ColdAtoms.GrossPitaevskiiEnergy
