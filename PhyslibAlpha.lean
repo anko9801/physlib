@@ -281,6 +281,7 @@ public import PhyslibAlpha.Mathematics.Analysis.MinimalResolvent
 public import PhyslibAlpha.Mathematics.Analysis.MinimalSemigroup
 public import PhyslibAlpha.Mathematics.Analysis.Normed.HolderDual
 public import PhyslibAlpha.Mathematics.Analysis.RealBounds
+public import PhyslibAlpha.Mathematics.Analysis.RieszThorin
 public import PhyslibAlpha.Mathematics.Analysis.SemilinearEvolution
 public import PhyslibAlpha.Mathematics.Analysis.TangentInvariance
 public import PhyslibAlpha.Mathematics.Calculus.IteratedFDerivBounds
