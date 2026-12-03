@@ -9,8 +9,51 @@ public import PhyslibAlpha.Mathematics.Variational.Rellich
 public import Mathlib.Topology.MetricSpace.Sequences
 
 /-!
-# Compactness of tight sequences in `H¹`
+# Compactness of tight sequences in `H¹` and lower semicontinuity of the kinetic energy
 
+A sequence in `H¹(E)` that is bounded and tight (its `L²` mass outside large balls is
+uniformly small) has a subsequence converging in `L²`, and the kinetic energy `∫ ‖∇u‖²` is
+lower semicontinuous along `L²` convergence of `H¹`-bounded sequences.
+
+## i. Overview
+
+Tight sequences are reduced to the local Rellich theorem of `Rellich` by the scaled cutoffs
+`χ_R(x) = ψ(x / R)`, with `ψ` a smooth bump equal to one on the unit ball. Multiplying by
+`χ_R` keeps the sequence bounded in `H¹` with support in the ball of radius `2R`, and the
+remainder `(1 - χ_R) u` is small in `L²` uniformly in the sequence by tightness. A diagonal
+argument over `R = 1, 2, …` gives one subsequence that converges for every cutoff, and the
+tightness turns these into the Cauchy property in `L²`.
+
+For the kinetic energy, Mathlib has no weak compactness theorem for Hilbert spaces, so section
+E proves it: a diagonal argument makes `⟪x_k, x_j⟫` converge for all `j`, the directions of
+convergence form a closed subspace containing the closed span of the sequence, the orthogonal
+complement contributes zero, and the Riesz representation gives the weak limit. Applied to
+the gradients in `L²(E; E)` and tested against `φ v` for smooth compactly supported `φ`, the
+weak limit is a weak gradient of the `L²` limit, and its norm is at most the liminf of the
+norms.
+
+## ii. Key results
+
+- `exists_subseq_tendsto_of_tight` : bounded tight sequences in `H¹` are precompact in `L²`.
+- `exists_subseq_tendsto_inner` : bounded sequences in a real Hilbert space have weakly
+  convergent subsequences.
+- `HasWeakGrad.of_tendsto` : the `L²` limit of an `H¹`-bounded sequence lies in `H¹`, with
+  kinetic energy at most the eventual bound of the kinetic energies.
+
+## iii. Table of contents
+
+- A. Diagonal subsequences
+- B. Scaled cutoffs
+- C. Localizing with the cutoff
+- D. Compactness of tight sequences
+- E. Weak sequential compactness in Hilbert spaces
+- F. Closedness of the weak gradient and lower semicontinuity of the kinetic energy
+
+## iv. References
+
+- E. H. Lieb and M. Loss, *Analysis*, 2nd ed., AMS (2001), Theorems 2.18 and 8.6.
+- P.-L. Lions, *The concentration-compactness principle in the calculus of variations. The
+  locally compact case. Part I*, Ann. Inst. H. Poincaré Anal. Non Linéaire 1 (1984), 109–145.
 -/
 
 @[expose] public noncomputable section
@@ -123,7 +166,8 @@ lemma exists_norm_gradient_cutoff_le : ∃ L, 0 ≤ L ∧ ∀ R, 0 < R → ∀ x
     ‖∇ (cutoff R) x‖ ≤ L / R := by
   have hc : Continuous (fderiv ℝ (unitBump E)) :=
     (unitBump E).contDiff.continuous_fderiv (n := 1) one_ne_zero
-  obtain ⟨L, hL⟩ := hc.bounded_above_of_compact_support ((unitBump E).hasCompactSupport.fderiv (𝕜 := ℝ))
+  obtain ⟨L, hL⟩ :=
+    hc.bounded_above_of_compact_support ((unitBump E).hasCompactSupport.fderiv (𝕜 := ℝ))
   refine ⟨max L 0, le_max_right _ _, fun R hR x => ?_⟩
   rw [norm_gradient_eq_norm_fderiv]
   have hd : HasFDerivAt (cutoff (E := E) R)

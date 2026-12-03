@@ -439,6 +439,8 @@ public import PhyslibAlpha.Mathematics.TensorProductComm
 public import PhyslibAlpha.Mathematics.Variational.ConcentrationCompactness
 public import PhyslibAlpha.Mathematics.Variational.ConcentrationFunction
 public import PhyslibAlpha.Mathematics.Variational.GammaConvergence
+public import PhyslibAlpha.Mathematics.Variational.H1Compactness
+public import PhyslibAlpha.Mathematics.Variational.LionsVanishing
 public import PhyslibAlpha.Mathematics.Variational.Rearrangement
 public import PhyslibAlpha.Mathematics.Variational.RieszRearrangement
 public import PhyslibAlpha.Mathematics.Variational.Rellich
