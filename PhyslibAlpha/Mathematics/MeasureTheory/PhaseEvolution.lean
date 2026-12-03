@@ -165,7 +165,8 @@ omit [MeasurableSpace X] in
 private lemma norm_wavePhase_slope_sub_le (x : X) (t : ℝ) {h : ℝ} (hh : h ≠ 0) :
     ‖(h : ℂ)⁻¹ * (wavePhase ω (t + h) x - wavePhase ω t x) -
       -Complex.I * ω x * wavePhase ω t x‖ ≤ 2 * |ω x| := by
-  have he : wavePhase ω (t + h) x = wavePhase ω t x * Complex.exp (Complex.I * ((-(h * ω x) : ℝ))) := by
+  have he : wavePhase ω (t + h) x =
+      wavePhase ω t x * Complex.exp (Complex.I * ((-(h * ω x) : ℝ))) := by
     simp only [wavePhase, ← Complex.exp_add]
     congr 1
     push_cast
