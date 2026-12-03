@@ -533,6 +533,9 @@ Dispersive.dispersive_estimate
 Dispersive.norm_integral_schrodinger_le
 RieszThorin.norm_integral_le
 HLS.lintegral_le
+Strichartz.norm_integral_schrodinger_le'
+Strichartz.norm_inner_le
+Strichartz.enorm_sum_piece_sq_le
 GammaConvergence.SeqGammaTendsto.isMinOn_of_tendsto
 GammaConvergence.SeqGammaTendsto.exists_isMinOn
 ConcentrationCompactness.strictSubadditiveAt_of_scaling
