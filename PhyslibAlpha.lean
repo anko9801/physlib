@@ -858,6 +858,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MicroscopicCollision
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MicroscopicContact
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MicroscopicHamiltonian
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.OpticalLattice
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumDeFinetti
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumKernelRepresentation
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumOpticalKernel
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumPolarizationCooling
