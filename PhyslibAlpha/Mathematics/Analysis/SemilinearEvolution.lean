@@ -35,6 +35,7 @@ orthogonal to its argument conserves the norm (the particle number), which is su
 - `SemilinearEvolution.IsMildOn.eqOn` : mild solutions with the same initial value agree.
 - `SemilinearEvolution.exists_unique_local` : local existence and uniqueness.
 - `SemilinearEvolution.IsMildOn.dist_le` : Lipschitz dependence on the initial value.
+- `SemilinearEvolution.IsMildOn.map` : intertwining maps carry mild solutions.
 - `SemilinearEvolution.exists_unique_forward_of_bound` : an a priori bound gives a global
   solution.
 - `SemilinearEvolution.IsMildOn.norm_eq_of_skew` : conservation of the norm.
@@ -165,7 +166,7 @@ private lemma mild_of_picard {p : SemilinearEvolution E} {a : E} {S : Set ℝ} {
     IsMildOn p a S (fun t => p.free t (v t)) := by
   refine ⟨free_continuousOn p continuousOn_id hv.1, fun t ht => ?_⟩
   have hi : IntervalIntegrable (fun s => rotating p s (v s)) volume 0 t :=
-    ((rotating_integrand_continuous p hv.1).mono (hS t ht)).intervalIntegrable
+    ((rotating_integrand_continuous p hv.1).mono (hS t ht)).intervalIntegrable (μ := volume)
   change p.free t (v t) = _
   rw [hv.2 t ht, map_add, ← (p.free t).intervalIntegral_comp_comm hi]
   refine congrArg (p.free t a + ·) (intervalIntegral.integral_congr fun s _ => ?_)
@@ -177,7 +178,7 @@ private lemma picard_of_mild {p : SemilinearEvolution E} {a : E} {S : Set ℝ} {
     PicardOn p a S (fun s => p.free (-s) (u s)) := by
   refine ⟨free_continuousOn p continuous_id.neg.continuousOn hu.1, fun t ht => ?_⟩
   have hi : IntervalIntegrable (fun s => p.free (t - s) (p.nonlinearity (u s))) volume 0 t :=
-    ((free_along_continuous p t hu.1).mono (hS t ht)).intervalIntegrable
+    ((free_along_continuous p t hu.1).mono (hS t ht)).intervalIntegrable (μ := volume)
   change p.free (-t) (u t) = _
   rw [hu.2 t ht, map_add, p.free_add, neg_add_cancel, p.free_zero,
     ← (p.free (-t)).intervalIntegral_comp_comm hi]
@@ -524,6 +525,22 @@ lemma IsMildOn.norm_le_exp {p : SemilinearEvolution E} {a : E} {T : ℝ} {u : �
       simpa [p.free_norm] using hK s (Ico_subset_Icc_self hs)) t ht
   rw [gronwallBound_ε0, sub_zero] at h
   simpa [p.free_norm] using h
+
+/-- **Transport along an intertwining map.** A bounded linear map that intertwines the free
+groups and the nonlinearities of two evolutions maps mild solutions to mild solutions. -/
+lemma IsMildOn.map {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    {p : SemilinearEvolution E} {q : SemilinearEvolution F} (L : E →L[ℝ] F)
+    (hfree : ∀ t a, L (p.free t a) = q.free t (L a))
+    (hN : ∀ a, L (p.nonlinearity a) = q.nonlinearity (L a)) {a : E} {S : Set ℝ}
+    (hS : ∀ t ∈ S, uIcc 0 t ⊆ S) {u : ℝ → E} (hu : p.IsMildOn a S u) :
+    q.IsMildOn (L a) S (fun t => L (u t)) := by
+  refine ⟨L.continuous.comp_continuousOn hu.1, fun t ht => ?_⟩
+  have hint := ((free_along_continuous p t hu.1).mono (hS t ht)).intervalIntegrable (μ := volume)
+  simp only
+  rw [hu.2 t ht, map_add, hfree, ← L.intervalIntegral_comp_comm hint]
+  congr 1
+  refine intervalIntegral.integral_congr fun s _ => ?_
+  simp only [hfree, hN]
 
 /-! ## E. Conservation of the norm and global well-posedness -/
 
