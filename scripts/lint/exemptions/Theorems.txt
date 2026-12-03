@@ -529,6 +529,7 @@ ColdAtoms.HartreeWellPosedness.exists_unique_solution
 ColdAtoms.GrossPitaevskiiSobolev.exists_unique_local_solution
 ColdAtoms.GrossPitaevskiiSobolev.mass_eq
 ColdAtoms.GrossPitaevskiiEnergy.energy_eq
+ColdAtoms.GrossPitaevskiiGlobal.exists_unique_global
 Dispersive.dispersive_estimate
 Dispersive.norm_integral_schrodinger_le
 RieszThorin.norm_integral_le

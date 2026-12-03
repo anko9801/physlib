@@ -439,6 +439,90 @@ lemma exists_unique_forward_of_bound (p : SemilinearEvolution E) (a : E) {R : �
     ⟨hf.1.mono Icc_subset_Ici_self, fun s hs => hf.2 s hs.1⟩
   exact (hmono (mild_of_picard uIcc_subset_Ici_zero hzp)).eqOn ht (hmono hw) ⟨ht, le_rfl⟩
 
+private lemma exists_picard_of_bound_on (p : SemilinearEvolution E) (a : E) {R : ℝ≥0} {T' : ℝ}
+    (hbound : ∀ τ ∈ Icc 0 T', ∀ u, p.IsMildOn a (Icc 0 τ) u → ‖u τ‖ ≤ R) {T : ℝ}
+    (hT : T ≤ T') : ∃ v, PicardOn p a (Icc 0 T) v := by
+  have hstep := p.localTime_pos R
+  have hn (n : ℕ) : (n : ℝ) * p.localTime R ≤ T' + p.localTime R →
+      ∃ v, PicardOn p a (Icc 0 ((n : ℝ) * p.localTime R)) v := by
+    induction n with
+    | zero => exact fun _ => ⟨_, by simpa using picardOn_zero p a⟩
+    | succ n ih =>
+      intro hle
+      have hle' : (n : ℝ) * p.localTime R ≤ T' := by
+        push_cast at hle; linarith
+      have hτ : 0 ≤ (n : ℝ) * p.localTime R := by positivity
+      obtain ⟨v, hv⟩ := ih (by linarith)
+      have hR : ‖v ((n : ℝ) * p.localTime R)‖ ≤ R := by
+        simpa [p.free_norm] using hbound _ ⟨hτ, hle'⟩ _ (mild_of_picard uIcc_subset_Icc_zero hv)
+      obtain ⟨w, hw⟩ := extend_picard p hτ hv hR
+      exact ⟨w, by simpa only [Nat.cast_succ, add_mul, one_mul] using hw⟩
+  rcases lt_or_ge T 0 with hT0 | hT0
+  · refine ⟨fun _ => a, ?_⟩
+    rw [Icc_eq_empty (by linarith)]
+    exact ⟨continuousOn_empty _, fun t ht => ht.elim⟩
+  set n := ⌈T / p.localTime R⌉₊
+  have h1 : T ≤ (n : ℝ) * p.localTime R := (div_le_iff₀ hstep).1 (Nat.le_ceil _)
+  have h2 : (n : ℝ) * p.localTime R ≤ T' + p.localTime R := by
+    have := Nat.ceil_lt_add_one (div_nonneg hT0 hstep.le)
+    have h3 : (n : ℝ) * p.localTime R < (T / p.localTime R + 1) * p.localTime R :=
+      mul_lt_mul_of_pos_right this hstep
+    rw [add_mul, div_mul_cancel₀ _ hstep.ne', one_mul] at h3
+    linarith
+  obtain ⟨v, hv⟩ := hn n h2
+  exact ⟨v, hv.mono (Icc_subset_Icc_right h1)⟩
+
+/-- **Global existence under a priori bounds on bounded intervals.** If on each bounded time
+interval every mild solution stays in a ball, whose radius may grow with the interval, the
+solution exists and is unique for all nonnegative times. -/
+lemma exists_unique_forward_of_bound_on (p : SemilinearEvolution E) (a : E)
+    (hbound : ∀ T', ∃ R : ℝ≥0, ∀ τ ∈ Icc 0 T', ∀ u, p.IsMildOn a (Icc 0 τ) u → ‖u τ‖ ≤ R) :
+    ∃ u, p.IsMildOn a (Ici 0) u ∧ ∀ w, p.IsMildOn a (Ici 0) w → EqOn u w (Ici 0) := by
+  have hex (T : ℝ) : ∃ v, PicardOn p a (Icc 0 T) v := by
+    obtain ⟨R, hR⟩ := hbound T
+    exact exists_picard_of_bound_on p a hR le_rfl
+  choose v hv using hex
+  let z := fun t : ℝ => v (t + 1) t
+  have hz (T : ℝ) : EqOn z (v T) (Icc 0 T) := fun t ht =>
+    ((hv (t + 1)).mono (Icc_subset_Icc_right (by linarith : t ≤ t + 1))).eqOn ht.1
+      ((hv T).mono (Icc_subset_Icc_right ht.2)) ⟨ht.1, le_rfl⟩
+  have hzp : PicardOn p a (Ici 0) z := by
+    refine ⟨fun t ht => ?_, fun t ht => ?_⟩
+    · have htl : t < t + 1 := by linarith
+      have htt : t ∈ Icc 0 (t + 1) := ⟨ht, htl.le⟩
+      have hmem := nhdsWithin_Icc_mem htl
+      exact (((hv (t + 1)).1 t htt).mono_of_mem_nhdsWithin hmem).congr_of_eventuallyEq
+        ((hz (t + 1)).eventuallyEq_of_mem hmem) ((hz (t + 1)) htt)
+    · have htt : t ∈ Icc 0 t := ⟨ht, le_rfl⟩
+      rw [hz t htt, (hv t).2 t htt]
+      refine congrArg (a + ·) (intervalIntegral.integral_congr fun s hs => ?_)
+      rw [uIcc_of_le ht] at hs
+      exact congrArg (rotating p s) (hz t hs).symm
+  refine ⟨_, mild_of_picard uIcc_subset_Ici_zero hzp, fun w hw t ht => ?_⟩
+  have hmono {f : ℝ → E} (hf : p.IsMildOn a (Ici 0) f) : p.IsMildOn a (Icc 0 t) f :=
+    ⟨hf.1.mono Icc_subset_Ici_self, fun s hs => hf.2 s hs.1⟩
+  exact (hmono (mild_of_picard uIcc_subset_Ici_zero hzp)).eqOn ht (hmono hw) ⟨ht, le_rfl⟩
+
+/-- **Gronwall's bound.** If the nonlinearity grows at most linearly along a mild solution,
+`‖N(u(s))‖ ≤ K ‖u(s)‖`, the solution grows at most exponentially. -/
+lemma IsMildOn.norm_le_exp {p : SemilinearEvolution E} {a : E} {T : ℝ} {u : ℝ → E}
+    (hT : 0 ≤ T) (hu : p.IsMildOn a (Icc 0 T) u) {K : ℝ}
+    (hK : ∀ s ∈ Icc 0 T, ‖p.nonlinearity (u s)‖ ≤ K * ‖u s‖) :
+    ∀ t ∈ Icc 0 T, ‖u t‖ ≤ ‖a‖ * Real.exp (K * t) := by
+  intro t ht
+  have hv := picard_of_mild uIcc_subset_Icc_zero hu
+  have h0 : (0 : ℝ) ∈ Icc 0 T := ⟨le_rfl, hT⟩
+  have hu0 : u 0 = a := by simpa [p.free_zero] using hu.2 0 h0
+  have hback (s : ℝ) : p.free s (p.free (-s) (u s)) = u s := by
+    rw [p.free_add, add_neg_cancel, p.free_zero]
+  have h := norm_le_gronwallBound_of_norm_deriv_right_le (ε := 0) (δ := ‖a‖) (K := K)
+    hv.1 (picard_rightDeriv hT hv)
+    (by simp only [neg_zero, p.free_zero, hu0, le_refl]) (fun s hs => by
+      simp only [rotating, p.free_norm, add_zero, hback]
+      simpa [p.free_norm] using hK s (Ico_subset_Icc_self hs)) t ht
+  rw [gronwallBound_ε0, sub_zero] at h
+  simpa [p.free_norm] using h
+
 /-! ## E. Conservation of the norm and global well-posedness -/
 
 section Hilbert

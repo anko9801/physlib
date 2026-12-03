@@ -39,12 +39,16 @@ All estimates are stated for the moduli `‖F ξ‖ₑ` as extended nonnegative 
 - `Sobolev.weight_le_add` : the weight is subadditive up to the factor `2ˢ`.
 - `Sobolev.lintegral_inv_weight_mul_le` : the `L¹` norm of `F / w` is bounded by `c_s ‖F‖₂`.
 - `Sobolev.l2_product_le` : the algebra estimate for the profile product.
+- `Sobolev.l2_product_le_tame` : the tame estimate, linear in the high norm.
 
 ## iii. Table of contents
 
 - A. The Sobolev weight
 - B. Square norms and Young's inequality
 - C. The algebra estimate
+- D. The product on `L²` profiles
+- E. Bilinearity
+- F. Tame estimates
 
 ## iv. References
 
@@ -512,5 +516,121 @@ def productCLM (σ : Index d) : Profile d →L[ℂ] Profile d →L[ℂ] Profile 
 
 @[simp] lemma productCLM_apply (σ : Index d) (F G : Profile d) :
     productCLM σ F G = productLp σ F G := rfl
+
+/-! ## F. Tame estimates -/
+
+/-- The `Hᵗ` profile `(wₜ / wₛ) F` of an `Hˢ` profile `F`. -/
+def lowerFun (s t : ℝ) (F : EuclideanSpace ℝ (Fin d) → ℂ) (ξ : EuclideanSpace ℝ (Fin d)) : ℂ :=
+  ((weight t ξ / weight s ξ : ℝ) : ℂ) * F ξ
+
+/-- The modulus of the `Hᵗ` profile `(wₜ / wₛ) F`. -/
+def lower (s t : ℝ) (F : EuclideanSpace ℝ (Fin d) → ℂ) (ξ : EuclideanSpace ℝ (Fin d)) :
+    ℝ≥0∞ :=
+  ENNReal.ofReal (weight t ξ / weight s ξ) * ‖F ξ‖ₑ
+
+lemma enorm_lowerFun (s t : ℝ) (F : EuclideanSpace ℝ (Fin d) → ℂ)
+    (ξ : EuclideanSpace ℝ (Fin d)) : ‖lowerFun s t F ξ‖ₑ = lower s t F ξ := by
+  rw [lowerFun, lower, eNorm_mul]
+  congr 1
+  rw [← ofReal_norm, Complex.norm_real,
+    Real.norm_of_nonneg (div_nonneg (weight_pos t ξ).le (weight_pos s ξ).le)]
+
+lemma measurable_lower (s t : ℝ) {F : EuclideanSpace ℝ (Fin d) → ℂ} (hF : StronglyMeasurable F) :
+    Measurable (lower s t F) :=
+  ((measurable_weight t).div (measurable_weight s)).ennreal_ofReal.mul hF.measurable.eNorm
+
+lemma stronglyMeasurable_lowerFun (s t : ℝ) {F : EuclideanSpace ℝ (Fin d) → ℂ}
+    (hF : StronglyMeasurable F) : StronglyMeasurable (lowerFun s t F) :=
+  (Complex.measurable_ofReal.comp ((measurable_weight t).div
+    (measurable_weight s))).stronglyMeasurable.mul hF
+
+lemma lower_le {s t : ℝ} (hst : t ≤ s) (F : EuclideanSpace ℝ (Fin d) → ℂ)
+    (ξ : EuclideanSpace ℝ (Fin d)) : lower s t F ξ ≤ ‖F ξ‖ₑ := by
+  refine (mul_le_mul_left (ENNReal.ofReal_le_one.2 ?_) _).trans_eq (one_mul _)
+  rw [div_le_one (weight_pos s ξ)]
+  exact Real.rpow_le_rpow_of_exponent_le (by linarith [norm_nonneg ξ]) hst
+
+private lemma quot_eq_lower (s t : ℝ) (F : EuclideanSpace ℝ (Fin d) → ℂ)
+    (ξ : EuclideanSpace ℝ (Fin d)) :
+    quot s F ξ = ENNReal.ofReal (weight t ξ)⁻¹ * lower s t F ξ := by
+  have h1 := (weight_pos t ξ).ne'
+  have h2 := (weight_pos s ξ).ne'
+  rw [quot_eq, lower, ← mul_assoc, ← ENNReal.ofReal_mul (inv_nonneg.2 (weight_pos t ξ).le),
+    show (weight t ξ)⁻¹ * (weight t ξ / weight s ξ) = (weight s ξ)⁻¹ by field_simp]
+
+/-- The `L¹` norm of `F / wₛ` is bounded by `cₜ` times the `Hᵗ` norm. -/
+private lemma lintegral_quot_le (s t : ℝ) {F : EuclideanSpace ℝ (Fin d) → ℂ}
+    (hF : StronglyMeasurable F) :
+    ∫⁻ ξ, quot s F ξ ≤ l1Const (d := d) t * l2 (lower s t F) := by
+  rw [lintegral_congr fun ξ => quot_eq_lower s t F ξ]
+  exact lintegral_inv_weight_mul_le t (measurable_lower s t hF)
+
+private lemma l2_split_le_tame (s t : ℝ) {F G : EuclideanSpace ℝ (Fin d) → ℂ}
+    (hF : StronglyMeasurable F) (hG : StronglyMeasurable G) :
+    l2 (split s F G) ≤ l1Const (d := d) t *
+      (l2 (fun ξ => ‖F ξ‖ₑ) * l2 (lower s t G) + l2 (lower s t F) * l2 (fun ξ => ‖G ξ‖ₑ)) := by
+  have hqF := measurable_quot s hF
+  have hqG := measurable_quot s hG
+  have heF : Measurable fun ξ => ‖F ξ‖ₑ := hF.measurable.eNorm
+  have heG : Measurable fun ξ => ‖G ξ‖ₑ := hG.measurable.eNorm
+  have hqF' : ∫⁻ ξ, quot s F ξ ≤ l1Const (d := d) t * l2 (lower s t F) :=
+    lintegral_quot_le s t hF
+  have hqG' : ∫⁻ ξ, quot s G ξ ≤ l1Const (d := d) t * l2 (lower s t G) :=
+    lintegral_quot_le s t hG
+  calc l2 (split s F G)
+      ≤ l2 (fun ξ => ∫⁻ η, ‖F η‖ₑ * quot s G (ξ - η)) +
+          l2 (fun ξ => ∫⁻ η, quot s F η * ‖G (ξ - η)‖ₑ) :=
+        l2_add_le
+          (ENNReal.measurable_convolution_integrand heF hqG).lintegral_prod_right'.aemeasurable
+          (ENNReal.measurable_convolution_integrand hqF heG).lintegral_prod_right'.aemeasurable
+    _ ≤ l1Const (d := d) t * l2 (lower s t G) * l2 (fun ξ => ‖F ξ‖ₑ) +
+          l1Const (d := d) t * l2 (lower s t F) * l2 (fun ξ => ‖G ξ‖ₑ) :=
+        add_le_add ((l2_convolution_le' hqG heF).trans (mul_le_mul_left hqG' _))
+          ((l2_convolution_le hqF heG).trans (mul_le_mul_left hqF' _))
+    _ = _ := by ring
+
+/-- **The tame product estimate.** For `0 ≤ s` and any `t` with `2t > d`,
+`‖P(F, G)‖ₛ ≤ 2ˢ cₜ (‖F‖ₛ ‖G‖ₜ + ‖F‖ₜ ‖G‖ₛ)`, linear in the high norm. -/
+lemma l2_product_le_tame {s : ℝ} (hs : 0 ≤ s) (t : ℝ) {F G : EuclideanSpace ℝ (Fin d) → ℂ}
+    (hF : StronglyMeasurable F) (hG : StronglyMeasurable G) :
+    l2 (fun ξ => ‖product s F G ξ‖ₑ) ≤ ENNReal.ofReal (2 ^ s) * l1Const (d := d) t *
+      (l2 (fun ξ => ‖F ξ‖ₑ) * l2 (lower s t G) + l2 (lower s t F) * l2 (fun ξ => ‖G ξ‖ₑ)) := by
+  calc l2 (fun ξ => ‖product s F G ξ‖ₑ)
+      ≤ l2 (fun ξ => ENNReal.ofReal (2 ^ s) * split s F G ξ) :=
+        l2_mono fun ξ => (enorm_product_le s F G ξ).trans (weight_mul_kernel_le hs hF hG ξ)
+    _ = ENNReal.ofReal (2 ^ s) * l2 (split s F G) := l2_const_mul _ (measurable_split s hF hG)
+    _ ≤ ENNReal.ofReal (2 ^ s) * (l1Const (d := d) t *
+          (l2 (fun ξ => ‖F ξ‖ₑ) * l2 (lower s t G) +
+            l2 (lower s t F) * l2 (fun ξ => ‖G ξ‖ₑ))) :=
+        mul_le_mul_right (l2_split_le_tame s t hF hG) _
+    _ = _ := by ring
+
+/-- Lowering commutes with the product: `(wₜ / wₛ) P_s(F, G) = P_t((wₜ / wₛ) F, (wₜ / wₛ) G)`. -/
+lemma lowerFun_product (s t : ℝ) (F G : EuclideanSpace ℝ (Fin d) → ℂ)
+    (ξ : EuclideanSpace ℝ (Fin d)) :
+    lowerFun s t (product s F G) ξ = product t (lowerFun s t F) (lowerFun s t G) ξ := by
+  have h (η : EuclideanSpace ℝ (Fin d)) (H : EuclideanSpace ℝ (Fin d) → ℂ) :
+      lowerFun s t H η / (weight t η : ℂ) = H η / weight s η := by
+    have h1 : (weight t η : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (weight_pos t η).ne'
+    have h2 : (weight s η : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (weight_pos s η).ne'
+    rw [lowerFun]
+    push_cast
+    field_simp
+  have h1 : (weight t ξ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (weight_pos t ξ).ne'
+  have h2 : (weight s ξ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (weight_pos s ξ).ne'
+  rw [lowerFun]
+  simp only [product, h]
+  push_cast
+  field_simp
+
+/-- **The low norm of a product.** `‖P_s(F, G)‖ₜ ≤ 2 · 2ᵗ cₜ ‖F‖ₜ ‖G‖ₜ`. -/
+lemma l2_lower_product_le {t : ℝ} (ht : 0 ≤ t) (s : ℝ) {F G : EuclideanSpace ℝ (Fin d) → ℂ}
+    (hF : StronglyMeasurable F) (hG : StronglyMeasurable G) :
+    l2 (lower s t (product s F G)) ≤ ENNReal.ofReal (2 ^ t) * (2 * l1Const (d := d) t) *
+      l2 (lower s t F) * l2 (lower s t G) := by
+  have h := l2_product_le ht (stronglyMeasurable_lowerFun s t hF)
+    (stronglyMeasurable_lowerFun s t hG)
+  simp only [← lowerFun_product, enorm_lowerFun] at h
+  exact h
 
 end Sobolev
