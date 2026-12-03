@@ -146,6 +146,7 @@ MatrixMap.exists_stationary
 MatrixMap.tendsto_evolution_stationary
 WeakCoupling.tendstoUniformlyOn_vanHove
 WeakCoupling.tendstoUniformlyOn_weakCoupling
+QuasiFreeBath.tendstoUniformlyOn_quasiFree
 MatrixMap.tendstoUniformlyOn_bornMarkov
 MatrixMap.bornMarkov_evolution
 MatrixMap.kron_def
