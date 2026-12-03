@@ -316,6 +316,7 @@ public import PhyslibAlpha.Mathematics.ForMathlib.DataStructures.Matrix.PlaneMat
 public import PhyslibAlpha.Mathematics.ForMathlib.DataStructures.Matrix.Scalar
 public import PhyslibAlpha.Mathematics.ForMathlib.Fin
 public import PhyslibAlpha.Mathematics.ForMathlib.RingTheory.TensorProduct.Derivation
+public import PhyslibAlpha.Mathematics.Fourier.DispersiveEstimate
 public import PhyslibAlpha.Mathematics.Fourier.Integral
 public import PhyslibAlpha.Mathematics.Fourier.Inversion
 public import PhyslibAlpha.Mathematics.Fourier.L2Translation
