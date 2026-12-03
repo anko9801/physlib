@@ -436,6 +436,7 @@ public import PhyslibAlpha.Mathematics.TauCeti.RepresentationTheory.Continuous.U
 public import PhyslibAlpha.Mathematics.TauCeti.Topology.Algebra.ContinuousMonoidHom.Polish
 public import PhyslibAlpha.Mathematics.TauCeti.Topology.Algebra.PontryaginDual
 public import PhyslibAlpha.Mathematics.TensorProductComm
+public import PhyslibAlpha.Mathematics.Variational.AttractiveGP
 public import PhyslibAlpha.Mathematics.Variational.ConcentrationCompactness
 public import PhyslibAlpha.Mathematics.Variational.ConcentrationFunction
 public import PhyslibAlpha.Mathematics.Variational.GammaConvergence
