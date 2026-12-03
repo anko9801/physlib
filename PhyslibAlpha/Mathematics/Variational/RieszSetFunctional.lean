@@ -53,8 +53,6 @@ of the proof of the Riesz rearrangement inequality for sets.
 
 @[expose] public noncomputable section
 
-set_option linter.unusedSectionVars false
-
 namespace Rearrangement
 
 open MeasureTheory Set Metric
@@ -65,6 +63,7 @@ variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
 
 /-! ## A. Monotonicity and null sets -/
 
+omit [BorelSpace E] [SecondCountableTopology E] in
 /-- The Riesz set functional is monotone in each argument. -/
 lemma rieszSet_mono {A B C A' B' C' : Set E} (hA : A ⊆ A') (hB : B ⊆ B') (hC : C ⊆ C') :
     rieszSet μ A B C ≤ rieszSet μ A' B' C' :=
@@ -101,6 +100,7 @@ lemma rieszSet_congr_ae {A B C A' B' C' : Set E} (hA : A =ᵐ[μ] A') (hB : B =�
   rw [setLIntegral_congr hA]
   exact lintegral_congr fun x => measure_congr ((sub_mem_ae_eq hB x).inter hC)
 
+omit [SecondCountableTopology E] in
 /-- The Riesz set functional is monotone up to null sets. -/
 lemma rieszSet_mono_ae {A B C A' B' C' : Set E} (hA : A ≤ᵐ[μ] A') (hB : B ≤ᵐ[μ] B')
     (hC : C ≤ᵐ[μ] C') : rieszSet μ A B C ≤ rieszSet μ A' B' C' := by
@@ -114,7 +114,7 @@ where
 
 /-! ## B. Product bounds -/
 
-omit [μ.IsAddLeftInvariant] [μ.IsNegInvariant] in
+omit [BorelSpace E] [SecondCountableTopology E] [μ.IsAddLeftInvariant] [μ.IsNegInvariant] in
 /-- `I(A, B, C) ≤ μ(A) μ(C)`. -/
 lemma rieszSet_le_mul_right (A B C : Set E) : rieszSet μ A B C ≤ μ A * μ C := by
   unfold rieszSet
@@ -122,6 +122,7 @@ lemma rieszSet_le_mul_right (A B C : Set E) : rieszSet μ A B C ≤ μ A * μ C 
         lintegral_mono fun _ => measure_mono inter_subset_right
     _ = μ A * μ C := by rw [setLIntegral_const, mul_comm]
 
+omit [SecondCountableTopology E] in
 /-- `I(A, B, C) ≤ μ(A) μ(B)`. -/
 lemma rieszSet_le_mul_left (A : Set E) {B : Set E} (hB : MeasurableSet B) (C : Set E) :
     rieszSet μ A B C ≤ μ A * μ B := by
@@ -144,7 +145,7 @@ lemma measurable_rieszInner [SFinite μ] {B C : Set E} (hB : MeasurableSet B)
 
 omit [μ.IsAddLeftInvariant] [μ.IsNegInvariant] in
 /-- `I(A, B, C)` as a double integral of indicator functions. -/
-lemma rieszSet_eq_lintegral [SFinite μ] {A B C : Set E} (hA : MeasurableSet A)
+lemma rieszSet_eq_lintegral {A B C : Set E} (hA : MeasurableSet A)
     (hB : MeasurableSet B) (hC : MeasurableSet C) :
     rieszSet μ A B C = ∫⁻ x, ∫⁻ y, A.indicator 1 x * (B.indicator 1 (x - y) * C.indicator 1 y)
       ∂μ ∂μ := by
@@ -159,6 +160,7 @@ lemma rieszSet_eq_lintegral [SFinite μ] {A B C : Set E} (hA : MeasurableSet A)
     exact hin
   · simp [hx]
 
+omit [μ.IsNegInvariant] in
 /-- `I(E, B, C) = μ(B) μ(C)`. -/
 lemma rieszSet_univ [SFinite μ] {B C : Set E} (hB : MeasurableSet B) (hC : MeasurableSet C) :
     rieszSet μ univ B C = μ B * μ C := by
@@ -180,6 +182,7 @@ lemma rieszSet_univ [SFinite μ] {B C : Set E} (hB : MeasurableSet B) (hC : Meas
   simp_rw [h2]
   rw [lintegral_indicator_const hC, mul_comm]
 
+omit [μ.IsNegInvariant] in
 /-- `I(A, B, C) ≤ μ(B) μ(C)`. -/
 lemma rieszSet_le_mul_mid [SFinite μ] (A : Set E) {B C : Set E} (hB : MeasurableSet B)
     (hC : MeasurableSet C) : rieszSet μ A B C ≤ μ B * μ C :=
@@ -187,7 +190,7 @@ lemma rieszSet_le_mul_mid [SFinite μ] (A : Set E) {B C : Set E} (hB : Measurabl
 
 /-! ## C. Additivity -/
 
-omit [μ.IsAddLeftInvariant] [μ.IsNegInvariant] in
+omit [BorelSpace E] [SecondCountableTopology E] [μ.IsAddLeftInvariant] [μ.IsNegInvariant] in
 /-- Additivity in the first argument. -/
 lemma rieszSet_biUnion_left {ι : Type*} {s : Finset ι} {A : ι → Set E}
     (hd : (s : Set ι).PairwiseDisjoint A) (hm : ∀ i ∈ s, MeasurableSet (A i)) (B C : Set E) :
@@ -227,6 +230,7 @@ lemma rieszSet_biUnion_mid [SFinite μ] {ι : Type*} {s : Finset ι} {B : ι →
 
 /-! ## D. Translations -/
 
+omit [μ.IsNegInvariant] in
 /-- Translation invariance: `I(A + b + c, B + b, C + c) = I(A, B, C)`. -/
 lemma rieszSet_translate [SFinite μ] {A B C : Set E} (hA : MeasurableSet A)
     (hB : MeasurableSet B) (hC : MeasurableSet C) (b c : E) :
@@ -251,6 +255,7 @@ lemma rieszSet_translate [SFinite μ] {A B C : Set E} (hA : MeasurableSet A)
 
 /-! ## E. The perturbation bound -/
 
+omit [SecondCountableTopology E] in
 /-- Enlarging the three sets changes `I` by at most the measures of the added parts. -/
 lemma rieszSet_le_add_of_subset {A B C A' B' C' : Set E} (hA : A ⊆ A')
     (hBm : MeasurableSet B) (hB'm : MeasurableSet B') :
@@ -295,7 +300,7 @@ lemma le_of_forall_le_add_mul {a b M : ℝ≥0∞} (hM : M ≠ ⊤)
 
 /-! ## F. Scaling and sets of infinite measure -/
 
-omit [μ.IsAddLeftInvariant] [μ.IsNegInvariant] in
+omit [BorelSpace E] [SecondCountableTopology E] [μ.IsAddLeftInvariant] [μ.IsNegInvariant] in
 /-- `I` is homogeneous of degree two in the measure. -/
 lemma rieszSet_smul_measure (c : NNReal) (A B C : Set E) :
     rieszSet ((c : ℝ≥0∞) • μ) A B C = (c : ℝ≥0∞) ^ 2 * rieszSet μ A B C := by
@@ -308,6 +313,7 @@ section Infinite
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F] [Nontrivial F] {ν : Measure F} [ν.IsAddHaarMeasure]
 
+omit [NormedSpace ℝ F] [FiniteDimensional ℝ F] [Nontrivial F] [ν.IsAddHaarMeasure] in
 /-- The rearranged set is measurable. -/
 lemma measurableSet_symmSet (A : Set F) : MeasurableSet (symmSet ν A) :=
   measurableSet_setOf_measure_ball_lt _
@@ -316,15 +322,20 @@ lemma measurableSet_symmSet (A : Set F) : MeasurableSet (symmSet ν A) :=
 lemma measure_symmSet (A : Set F) : ν (symmSet ν A) = ν A :=
   measure_setOf_measure_ball_lt ν _
 
+omit [BorelSpace F] [Nontrivial F] in
 /-- A set of infinite measure is rearranged into the whole space. -/
 lemma symmSet_of_measure_eq_top {A : Set F} (hA : ν A = ⊤) : symmSet ν A = univ :=
   eq_univ_of_forall fun x => show ν (ball 0 ‖x‖) < ν A from hA ▸ measure_ball_lt_top
 
+omit [NormedSpace ℝ F] [FiniteDimensional ℝ F] [BorelSpace F] [Nontrivial F]
+  [ν.IsAddHaarMeasure] in
 /-- The rearranged set only depends on the measure. -/
 lemma symmSet_congr {A B : Set F} (h : ν A = ν B) : symmSet ν A = symmSet ν B := by
   unfold symmSet
   rw [h]
 
+omit [NormedSpace ℝ F] [FiniteDimensional ℝ F] [BorelSpace F] [Nontrivial F]
+  [ν.IsAddHaarMeasure] in
 /-- Rearranging is monotone in the measure. -/
 lemma symmSet_mono {A B : Set F} (h : ν A ≤ ν B) : symmSet ν A ⊆ symmSet ν B :=
   fun _ hx => lt_of_lt_of_le hx h

@@ -237,7 +237,8 @@ omit [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [Nontrivial F] in
 /-- A nonempty compact set lies in the closed ball whose radius is its distance to `{0}`. -/
 lemma subset_closedBall_dist_zeroNC (K : NonemptyCompacts F) :
     (K : Set F) ⊆ closedBall 0 (dist K zeroNC) := fun x hx => by
-  rw [mem_closedBall_zero_iff, TopologicalSpace.NonemptyCompacts.dist_eq, ← dist_zero_right, ← infDist_singleton]
+  rw [mem_closedBall_zero_iff, TopologicalSpace.NonemptyCompacts.dist_eq, ← dist_zero_right,
+    ← infDist_singleton]
   exact infDist_le_hausdorffDist_of_mem hx (hausdorffEDist_ne_top_nonemptyCompacts K zeroNC)
 
 omit [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [Nontrivial F] in
