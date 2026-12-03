@@ -12,7 +12,36 @@ public import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 /-!
 # The heat kernel form on the Fourier side
 
-TODO
+The Gaussian quadratic form of an `L²` function is the damped `L²` norm of its Fourier transform.
+
+## i. Overview
+
+For `s > 0` let `g_s(x) = (π / s)^{d/2} e^{-π²‖x‖²/s}`, whose Fourier transform is the heat
+multiplier `e^{-s‖ξ‖²}`. For every `f ∈ L²` and every `x`, the convolution `(g_s * f)(x)` is the
+pairing of `f` with a translated Gaussian. By unitarity of the `L²` Fourier transform it equals
+the inverse Fourier integral of `e^{-s‖ξ‖²} 𝓕 f(ξ)`, which is integrable and square integrable.
+The inverse `L²` Fourier transform of an integrable square-integrable function is represented by
+its pointwise inverse Fourier integral, which is checked against smooth compactly supported test
+functions. Pairing once more with `f` gives
+`∫∫ conj(f(x)) g_s(x - y) f(y) dy dx = ∫ e^{-s‖ξ‖²} |𝓕 f(ξ)|² dξ`.
+
+## ii. Key results
+
+- `coeFn_fourierInv_toLp` : the inverse `L²` Fourier transform of an integrable
+  square-integrable function is its pointwise inverse Fourier integral.
+- `integral_heatKernel_mul` : `g_s * f = 𝓕⁻(e^{-s‖·‖²} 𝓕 f)` pointwise.
+- `integral_inner_heatKernel` : the Gaussian quadratic form on the Fourier side.
+- `integral_mul_heatKernel_conv` : the same identity for a real square-integrable function.
+
+## iii. Table of contents
+
+- A. The inverse Fourier transform of integrable square-integrable functions
+- B. The Gaussian kernel
+- C. The heat kernel form of a real function
+
+## iv. References
+
+- E. H. Lieb and M. Loss, *Analysis*, 2nd ed., AMS (2001), Sec. 5.3 and 7.9.
 -/
 
 @[expose] public noncomputable section
@@ -131,7 +160,8 @@ lemma conj_twistedMultiplier (s : ℝ) (x ξ : V) :
   push_cast
   ring
 
-lemma memLp_heatMultiplier {s : ℝ} (hs : 0 < s) : MemLp (fun ξ : V => (heatMultiplier s ξ : ℂ)) 2 :=
+lemma memLp_heatMultiplier {s : ℝ} (hs : 0 < s) :
+    MemLp (fun ξ : V => (heatMultiplier s ξ : ℂ)) 2 :=
   (memLp_twistedMultiplier hs 0).of_le
     (Complex.continuous_ofReal.comp (Real.continuous_exp.comp
       (continuous_const.mul (continuous_norm.pow 2)))).aestronglyMeasurable
@@ -160,7 +190,8 @@ lemma memLp_heatFourier {s : ℝ} (hs : 0 ≤ s) (f : Lp ℂ 2 (volume : Measure
 
 /-- Convolution with the Gaussian kernel is the inverse Fourier transform of the damped
 Fourier transform: `∫ g(x - y) f(y) dy = 𝓕⁻(e^{-s‖·‖²} 𝓕 f)(x)` for every `x`. -/
-lemma integral_heatKernel_mul {s : ℝ} (hs : 0 < s) (f : Lp ℂ 2 (volume : Measure V)) (x : V) :
+lemma integral_heatKernel_mul {s : ℝ} (hs : 0 < s) (f : Lp ℂ 2 (volume : Measure V))
+    (x : V) :
     ∫ y, (heatKernel s (x - y) : ℂ) * f y = 𝓕⁻ (heatFourier s f) x := by
   set T := (memLp_twistedMultiplier hs x).toLp _
   have hT := coeFn_fourierInv_toLp (integrable_twistedMultiplier hs x)

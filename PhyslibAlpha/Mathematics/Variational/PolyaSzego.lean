@@ -11,7 +11,38 @@ public import PhyslibAlpha.Mathematics.Variational.RieszEuclidean
 /-!
 # The Pólya–Szegő inequality
 
-TODO
+Symmetric decreasing rearrangement does not increase the Dirichlet energy.
+
+## i. Overview
+
+The Dirichlet energy of `f ∈ L²(V)` is `D(f) = ∫ |2π ξ|² |𝓕 f(ξ)|² dξ`, which is `‖∇f‖₂²` for
+`f ∈ H¹`. The proof goes through the heat kernel. The Gaussian kernel `g_s` is continuous and
+strictly radially decreasing, so it is its own rearrangement, and the Riesz rearrangement
+inequality gives `∫∫ f g_s f ≤ ∫∫ f* g_s f*` for nonnegative `f`. On the Fourier side this reads
+`∫ e^{-s‖ξ‖²} |𝓕 f|² ≤ ∫ e^{-s‖ξ‖²} |𝓕 f*|²`. The rearrangement preserves the `L²` norm, so by
+Plancherel `∫ (1 - e^{-s‖ξ‖²}) / s |𝓕 f*|² ≤ ∫ (1 - e^{-s‖ξ‖²}) / s |𝓕 f|²`. As `s → 0` the
+weight increases to `‖ξ‖²` from below, and Fatou's lemma gives `D(f*) ≤ D(f)`.
+
+## ii. Key results
+
+- `symmRearrange_radial` : a continuous strictly radially decreasing function is its own
+  rearrangement.
+- `integral_sq_symmRearrange` : the rearrangement preserves the `L²` norm.
+- `heatForm_le_symmRearrange` : the heat kernel form increases under rearrangement.
+- `dirichletEnergy_symmRearrange_le` : the Pólya–Szegő inequality.
+
+## iii. Table of contents
+
+- A. Rearrangement of strictly radially decreasing functions
+- B. The `L²` norm of the rearrangement
+- C. The heat kernel form increases under rearrangement
+- D. The Dirichlet energy
+
+## iv. References
+
+- E. H. Lieb and M. Loss, *Analysis*, 2nd ed., AMS (2001), Lemma 7.17 and Sec. 3.4.
+- G. Pólya and G. Szegő, *Isoperimetric Inequalities in Mathematical Physics*, Princeton
+  University Press (1951).
 -/
 
 @[expose] public noncomputable section
