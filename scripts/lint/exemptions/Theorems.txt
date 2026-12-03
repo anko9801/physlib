@@ -548,6 +548,7 @@ Strichartz.norm_adjoint_le
 Strichartz.norm_duhamel_le
 Strichartz.lintegral_eLpNorm_schrodinger_rpow_le
 Strichartz.lintegral_eLpNorm_duhamel_rpow_le
+LensTransform.lintegral_eLpNorm_lens_rpow_le
 CubicSchrodinger.exists_unique_solution
 L2Convolution.integral_mul_fourierChar
 SobolevFour.eLpNorm_phys_four_le
