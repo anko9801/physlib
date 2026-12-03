@@ -287,7 +287,8 @@ lemma densityMap_embed_ae (gap : τ.s + 2 ≤ σ.s) (F : Profile d) :
       (amplitude_embed_ae gap F)] with ζ h₁ h₂
   rw [h₁, h₂]
 
-/-- The derivative of the density in amplitudes: `Dk(δ)(η) = ∫ f conj δ(· - η) + δ conj f(· - η)`. -/
+/-- The derivative of the density in amplitudes:
+`Dk(δ)(η) = ∫ f conj δ(· - η) + δ conj f(· - η)`. -/
 lemma densityDeriv_embed_ae (gap : τ.s + 2 ≤ σ.s) (F h : Profile d)
     {δ : EuclideanSpace ℝ (Fin d) → ℂ}
     (hδ : (fun ξ => amplitude τ.toIndex h ξ) =ᵐ[volume] δ) :
@@ -313,5 +314,381 @@ lemma densityDeriv_embed_ae (gap : τ.s + 2 ≤ σ.s) (F h : Profile d)
     filter_upwards [hδ, (measurePreserving_sub_right volume η).quasiMeasurePreserving.ae
       (amplitude_embed_ae gap F)] with ζ h₃ h₄
     rw [h₃, h₄]
+
+/-! ### C.1. Integrability for Fubini's theorem -/
+
+private lemma lintegral_mul_le_l2 {c g : EuclideanSpace ℝ (Fin d) → ℝ≥0∞} (hc : Measurable c)
+    (hg : Measurable g) : ∫⁻ η, c η * g η ≤ l2 c * l2 g := by
+  have h := ENNReal.lintegral_mul_le_Lp_mul_Lq volume Real.HolderConjugate.two_two
+    hc.aemeasurable hg.aemeasurable
+  simpa only [Pi.mul_apply, ENNReal.rpow_two, l2] using h
+
+private lemma l2_neg (a : EuclideanSpace ℝ (Fin d) → ℝ≥0∞) : l2 (fun y => a (-y)) = l2 a := by
+  simp only [l2]
+  rw [lintegral_neg_eq_self (fun y => a y ^ 2)]
+
+private lemma lintegral_neg' (a : EuclideanSpace ℝ (Fin d) → ℝ≥0∞) :
+    ∫⁻ y, a (-y) = ∫⁻ y, a y :=
+  lintegral_neg_eq_self a
+
+/-- `∫ c(η) ∫ b(ζ) a(ζ - η)` is finite for `c, b ∈ L²` and `a ∈ L¹`. -/
+private lemma lintegral_mul_conv_lt_top {a b c : EuclideanSpace ℝ (Fin d) → ℝ≥0∞}
+    (ha : Measurable a) (hb : Measurable b) (hc : Measurable c) (ha1 : ∫⁻ y, a y < ⊤)
+    (hb2 : l2 b < ⊤) (hc2 : l2 c < ⊤) :
+    ∫⁻ η, c η * ∫⁻ ζ, b ζ * a (ζ - η) < ⊤ := by
+  have han : Measurable fun y => a (-y) := ha.comp measurable_neg
+  have heq : ∀ η, ∫⁻ ζ, b ζ * a (ζ - η) = ∫⁻ ζ, b ζ * (fun y => a (-y)) (η - ζ) := fun η => by
+    simp only [neg_sub]
+  have hg : Measurable fun η => ∫⁻ ζ, b ζ * a (ζ - η) := by
+    simp only [heq]
+    exact (ENNReal.measurable_convolution_integrand hb han).lintegral_prod_right'
+  refine (lintegral_mul_le_l2 hc hg).trans_lt (ENNReal.mul_lt_top hc2 ?_)
+  have hconv := l2_convolution_le' han hb
+  simp only [← heq, lintegral_neg' a] at hconv
+  exact hconv.trans_lt (ENNReal.mul_lt_top ha1 hb2)
+
+/-- `∫ c(η) ∫ a(ζ) b(ζ - η)` is finite for `c, b ∈ L²` and `a ∈ L¹`. -/
+private lemma lintegral_mul_conv_lt_top' {a b c : EuclideanSpace ℝ (Fin d) → ℝ≥0∞}
+    (ha : Measurable a) (hb : Measurable b) (hc : Measurable c) (ha1 : ∫⁻ y, a y < ⊤)
+    (hb2 : l2 b < ⊤) (hc2 : l2 c < ⊤) :
+    ∫⁻ η, c η * ∫⁻ ζ, a ζ * b (ζ - η) < ⊤ := by
+  have hbn : Measurable fun y => b (-y) := hb.comp measurable_neg
+  have heq : ∀ η, ∫⁻ ζ, a ζ * b (ζ - η) = ∫⁻ ζ, a ζ * (fun y => b (-y)) (η - ζ) := fun η => by
+    simp only [neg_sub]
+  have hg : Measurable fun η => ∫⁻ ζ, a ζ * b (ζ - η) := by
+    simp only [heq]
+    exact (ENNReal.measurable_convolution_integrand ha hbn).lintegral_prod_right'
+  refine (lintegral_mul_le_l2 hc hg).trans_lt (ENNReal.mul_lt_top hc2 ?_)
+  have hconv := l2_convolution_le ha hbn
+  simp only [← heq, l2_neg b] at hconv
+  exact hconv.trans_lt (ENNReal.mul_lt_top ha1 hb2)
+
+variable {σ : Index d}
+
+private lemma enorm_m_le (η : EuclideanSpace ℝ (Fin d)) :
+    ‖(m.toFun η : ℂ)‖ₑ ≤ (m.bound : ℝ≥0∞) := by
+  rw [← ofReal_norm, Complex.norm_real, ← ENNReal.ofReal_coe_nnreal]
+  exact ENNReal.ofReal_le_ofReal (by simpa [Real.norm_eq_abs] using m.abs_le η)
+
+private lemma l2_autocorrelation_lt_top (F : Profile d) : l2 (autocorrelation σ F) < ⊤ := by
+  rw [l2]
+  exact ENNReal.rpow_lt_top_of_nonneg (by norm_num)
+    (lintegral_sq_autocorrelation_lt_top σ F).ne
+
+private lemma stronglyMeasurable_mk (F : Profile d) :
+    StronglyMeasurable fun η : EuclideanSpace ℝ (Fin d) =>
+      (m.toFun η : ℂ) * (starRingEnd ℂ) (densityAmplitude σ F η) :=
+  (Complex.measurable_ofReal.comp m.measurable).stronglyMeasurable.mul
+    (Complex.continuous_conj.comp_stronglyMeasurable (stronglyMeasurable_densityAmplitude σ F))
+
+private lemma enorm_mk_le (F : Profile d) (η : EuclideanSpace ℝ (Fin d)) :
+    ‖(m.toFun η : ℂ) * (starRingEnd ℂ) (densityAmplitude σ F η)‖ₑ ≤
+      (m.bound : ℝ≥0∞) * autocorrelation σ F η := by
+  rw [eNorm_mul, ← ofReal_norm ((starRingEnd ℂ) _), Complex.norm_conj, ofReal_norm]
+  exact mul_le_mul (enorm_m_le m η) (enorm_densityAmplitude_le σ F η) zero_le zero_le
+
+variable {δ : EuclideanSpace ℝ (Fin d) → ℂ}
+
+private lemma integrable_first (F : Profile d) (hδ : StronglyMeasurable δ)
+    (hδ2 : l2 (fun ξ => ‖δ ξ‖ₑ) < ⊤) :
+    Integrable (fun z : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) =>
+      ((m.toFun z.1 : ℂ) * (starRingEnd ℂ) (densityAmplitude σ F z.1)) *
+        (δ z.2 * (starRingEnd ℂ) (amplitude σ F (z.2 - z.1)))) (volume.prod volume) := by
+  have hf := stronglyMeasurable_amplitude σ F
+  refine ⟨((stronglyMeasurable_mk m F).comp_measurable measurable_fst).mul
+    ((hδ.comp_measurable measurable_snd).mul (Complex.continuous_conj.comp_stronglyMeasurable
+      (hf.comp_measurable (measurable_snd.sub measurable_fst)))) |>.aestronglyMeasurable, ?_⟩
+  have ha := measurable_modulus σ F
+  have hb : Measurable fun ξ => ‖δ ξ‖ₑ := hδ.measurable.eNorm
+  have hκ := measurable_autocorrelation σ F
+  have hbound : ∀ z : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d),
+      ‖((m.toFun z.1 : ℂ) * (starRingEnd ℂ) (densityAmplitude σ F z.1)) *
+        (δ z.2 * (starRingEnd ℂ) (amplitude σ F (z.2 - z.1)))‖ₑ ≤
+      (m.bound : ℝ≥0∞) * autocorrelation σ F z.1 * (‖δ z.2‖ₑ * modulus σ F (z.2 - z.1)) :=
+    fun z => by
+      have hc : ‖(starRingEnd ℂ) (amplitude σ F (z.2 - z.1))‖ₑ = modulus σ F (z.2 - z.1) := by
+        rw [modulus, ← ofReal_norm ((starRingEnd ℂ) _), Complex.norm_conj, ofReal_norm]
+      have hk : ‖(starRingEnd ℂ) (densityAmplitude σ F z.1)‖ₑ ≤ autocorrelation σ F z.1 := by
+        rw [← ofReal_norm ((starRingEnd ℂ) _), Complex.norm_conj, ofReal_norm]
+        exact enorm_densityAmplitude_le σ F z.1
+      rw [eNorm_mul, eNorm_mul, eNorm_mul, hc]
+      exact mul_le_mul (mul_le_mul (enorm_m_le m z.1) hk zero_le zero_le) le_rfl zero_le zero_le
+  refine (lintegral_mono hbound).trans_lt ?_
+  rw [lintegral_prod (fun z : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) =>
+      (m.bound : ℝ≥0∞) * autocorrelation σ F z.1 * (‖δ z.2‖ₑ * modulus σ F (z.2 - z.1)))
+    ((measurable_const.mul (hκ.comp measurable_fst)).mul
+      ((hb.comp measurable_snd).mul (ha.comp (measurable_snd.sub measurable_fst)))).aemeasurable]
+  have hg : Measurable fun x => ∫⁻ y, ‖δ y‖ₑ * modulus σ F (y - x) :=
+    ((hb.comp measurable_snd).mul
+      (ha.comp (measurable_snd.sub measurable_fst))).lintegral_prod_right'
+  have hin : ∀ x, ∫⁻ y, (m.bound : ℝ≥0∞) * autocorrelation σ F x *
+      (‖δ y‖ₑ * modulus σ F (y - x)) = m.bound * (autocorrelation σ F x *
+        ∫⁻ y, ‖δ y‖ₑ * modulus σ F (y - x)) := fun x => by
+    rw [lintegral_const_mul _ (f := fun y => ‖δ y‖ₑ * modulus σ F (y - x))
+      (hb.mul (ha.comp (measurable_id.sub_const x))), mul_assoc]
+  simp only [hin]
+  rw [lintegral_const_mul _ (f := fun x => autocorrelation σ F x *
+    ∫⁻ y, ‖δ y‖ₑ * modulus σ F (y - x)) (hκ.mul hg)]
+  exact ENNReal.mul_lt_top ENNReal.coe_lt_top (lintegral_mul_conv_lt_top ha hb hκ
+    (lintegral_modulus_lt_top σ F) hδ2 (l2_autocorrelation_lt_top F))
+
+private lemma integrable_second (F : Profile d) (hδ : StronglyMeasurable δ)
+    (hδ2 : l2 (fun ξ => ‖δ ξ‖ₑ) < ⊤) :
+    Integrable (fun z : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) =>
+      ((m.toFun z.1 : ℂ) * (starRingEnd ℂ) (densityAmplitude σ F z.1)) *
+        (amplitude σ F z.2 * (starRingEnd ℂ) (δ (z.2 - z.1)))) (volume.prod volume) := by
+  have hf := stronglyMeasurable_amplitude σ F
+  refine ⟨((stronglyMeasurable_mk m F).comp_measurable measurable_fst).mul
+    ((hf.comp_measurable measurable_snd).mul (Complex.continuous_conj.comp_stronglyMeasurable
+      (hδ.comp_measurable (measurable_snd.sub measurable_fst)))) |>.aestronglyMeasurable, ?_⟩
+  have ha := measurable_modulus σ F
+  have hb : Measurable fun ξ => ‖δ ξ‖ₑ := hδ.measurable.eNorm
+  have hκ := measurable_autocorrelation σ F
+  have hbound : ∀ z : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d),
+      ‖((m.toFun z.1 : ℂ) * (starRingEnd ℂ) (densityAmplitude σ F z.1)) *
+        (amplitude σ F z.2 * (starRingEnd ℂ) (δ (z.2 - z.1)))‖ₑ ≤
+      (m.bound : ℝ≥0∞) * autocorrelation σ F z.1 * (modulus σ F z.2 * ‖δ (z.2 - z.1)‖ₑ) :=
+    fun z => by
+      have hc : ‖(starRingEnd ℂ) (δ (z.2 - z.1))‖ₑ = ‖δ (z.2 - z.1)‖ₑ := by
+        rw [← ofReal_norm ((starRingEnd ℂ) _), Complex.norm_conj, ofReal_norm]
+      have hk : ‖(starRingEnd ℂ) (densityAmplitude σ F z.1)‖ₑ ≤ autocorrelation σ F z.1 := by
+        rw [← ofReal_norm ((starRingEnd ℂ) _), Complex.norm_conj, ofReal_norm]
+        exact enorm_densityAmplitude_le σ F z.1
+      rw [eNorm_mul, eNorm_mul, eNorm_mul, hc]
+      exact mul_le_mul (mul_le_mul (enorm_m_le m z.1) hk zero_le zero_le) le_rfl zero_le zero_le
+  refine (lintegral_mono hbound).trans_lt ?_
+  rw [lintegral_prod (fun z : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) =>
+      (m.bound : ℝ≥0∞) * autocorrelation σ F z.1 * (modulus σ F z.2 * ‖δ (z.2 - z.1)‖ₑ))
+    ((measurable_const.mul (hκ.comp measurable_fst)).mul
+      ((ha.comp measurable_snd).mul (hb.comp (measurable_snd.sub measurable_fst)))).aemeasurable]
+  have hg : Measurable fun x => ∫⁻ y, modulus σ F y * ‖δ (y - x)‖ₑ :=
+    ((ha.comp measurable_snd).mul
+      (hb.comp (measurable_snd.sub measurable_fst))).lintegral_prod_right'
+  have hin : ∀ x, ∫⁻ y, (m.bound : ℝ≥0∞) * autocorrelation σ F x *
+      (modulus σ F y * ‖δ (y - x)‖ₑ) = m.bound * (autocorrelation σ F x *
+        ∫⁻ y, modulus σ F y * ‖δ (y - x)‖ₑ) := fun x => by
+    rw [lintegral_const_mul _ (f := fun y => modulus σ F y * ‖δ (y - x)‖ₑ)
+      (ha.mul (hb.comp (measurable_id.sub_const x))), mul_assoc]
+  simp only [hin]
+  rw [lintegral_const_mul _ (f := fun x => autocorrelation σ F x *
+    ∫⁻ y, modulus σ F y * ‖δ (y - x)‖ₑ) (hκ.mul hg)]
+  exact ENNReal.mul_lt_top ENNReal.coe_lt_top (lintegral_mul_conv_lt_top' ha hb hκ
+    (lintegral_modulus_lt_top σ F) hδ2 (l2_autocorrelation_lt_top F))
+
+/-! ### C.2. The Fubini identities -/
+
+/-- `∫ m conj(k) ∫ δ conj f(· - η) = ∫ δ conj Γ`. -/
+private lemma fubini_first (F : Profile d) (hδ : StronglyMeasurable δ)
+    (hδ2 : l2 (fun ξ => ‖δ ξ‖ₑ) < ⊤) :
+    ∫ η, ((m.toFun η : ℂ) * (starRingEnd ℂ) (densityAmplitude σ F η)) *
+        ∫ ζ, δ ζ * (starRingEnd ℂ) (amplitude σ F (ζ - η)) =
+      ∫ ζ, δ ζ * (starRingEnd ℂ) (meanField m σ F ζ) := by
+  simp_rw [← integral_const_mul]
+  rw [integral_integral_swap (integrable_first m F hδ hδ2)]
+  refine integral_congr_ae (ae_of_all _ fun ζ => ?_)
+  simp only [meanField]
+  rw [← integral_conj, ← integral_const_mul]
+  refine integral_congr_ae (ae_of_all _ fun η => ?_)
+  simp only [map_mul, Complex.conj_ofReal]
+  ring
+
+lemma densityAmplitude_neg (F : Profile d) (η : EuclideanSpace ℝ (Fin d)) :
+    densityAmplitude σ F (-η) = (starRingEnd ℂ) (densityAmplitude σ F η) := by
+  rw [densityAmplitude, densityAmplitude, ← integral_conj]
+  rw [← integral_add_right_eq_self (fun ζ => (starRingEnd ℂ) (amplitude σ F ζ *
+    (starRingEnd ℂ) (amplitude σ F (ζ - η)))) η]
+  refine integral_congr_ae (ae_of_all _ fun ζ => ?_)
+  simp only [map_mul, Complex.conj_conj, add_sub_cancel_right, sub_neg_eq_add]
+  ring
+
+/-- The second Fubini integral is the conjugate of the first, by the symmetry
+`k(-η) = conj k(η)` and the evenness of `m`. -/
+private lemma second_eq_conj_first (hm : ∀ η, m.toFun (-η) = m.toFun η) (F : Profile d) :
+    ∫ η, ((m.toFun η : ℂ) * (starRingEnd ℂ) (densityAmplitude σ F η)) *
+        ∫ ζ, amplitude σ F ζ * (starRingEnd ℂ) (δ (ζ - η)) =
+      (starRingEnd ℂ) (∫ η, ((m.toFun η : ℂ) * (starRingEnd ℂ) (densityAmplitude σ F η)) *
+        ∫ ζ, δ ζ * (starRingEnd ℂ) (amplitude σ F (ζ - η))) := by
+  rw [← integral_conj, ← integral_neg_eq_self]
+  refine integral_congr_ae (ae_of_all _ fun η => ?_)
+  simp only [map_mul, Complex.conj_ofReal, Complex.conj_conj, hm, densityAmplitude_neg]
+  congr 1
+  rw [← integral_conj]
+  conv_rhs => rw [← integral_add_right_eq_self _ η]
+  refine integral_congr_ae (ae_of_all _ fun ζ => ?_)
+  simp only [map_mul, Complex.conj_conj, sub_neg_eq_add, add_sub_cancel_right]
+  ring
+
+/-! ### C.3. Assembling the Hamiltonian identity -/
+
+private lemma integrable_norm_mul (p q : Profile d) :
+    Integrable (fun ξ => ‖p ξ‖ * ‖q ξ‖) := by
+  have h := ((Lp.memLp p).integrable_mul (Lp.memLp q)).norm
+  exact h.congr (ae_of_all _ fun ξ => by simp)
+
+private lemma stronglyMeasurable_meanField (F : Profile d) :
+    StronglyMeasurable (meanField m σ F) := by
+  have hf := stronglyMeasurable_amplitude σ F
+  have hk := stronglyMeasurable_densityAmplitude σ F
+  have h : StronglyMeasurable fun z : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) =>
+      ((m.toFun z.2 : ℂ) * densityAmplitude σ F z.2) * amplitude σ F (z.1 - z.2) :=
+    (((Complex.measurable_ofReal.comp m.measurable).stronglyMeasurable.comp_measurable
+      measurable_snd).mul (hk.comp_measurable measurable_snd)).mul
+      (hf.comp_measurable measurable_sub)
+  exact h.integral_prod_right'
+
+private lemma norm_amplitude_le (F : Profile d) (ξ : EuclideanSpace ℝ (Fin d)) :
+    ‖amplitude σ F ξ‖ ≤ ‖F ξ‖ := by
+  rw [amplitude, norm_mul, norm_inv, Complex.norm_real,
+    Real.norm_of_nonneg (weight_pos σ.s ξ).le]
+  exact mul_le_of_le_one_left (norm_nonneg _) (inv_le_one_of_one_le₀ (one_le_weight σ.nonneg ξ))
+
+private lemma norm_dispersion_amplitude_le (gap : τ.s + 2 ≤ σ.s) (F : Profile d)
+    (ξ : EuclideanSpace ℝ (Fin d)) :
+    ‖(dispersion ξ : ℂ) * amplitude σ F ξ‖ ≤ (2 * Real.pi) ^ 2 * ‖F ξ‖ := by
+  have hd : 0 ≤ dispersion ξ := by unfold dispersion; positivity
+  have h := dispersion_mul_ratio_le gap ξ
+  have hτ := one_le_weight τ.nonneg ξ
+  have hσ := weight_pos σ.s ξ
+  have hle : dispersion ξ / weight σ.s ξ ≤ (2 * Real.pi) ^ 2 := by
+    refine le_trans ?_ h
+    rw [mul_div_assoc', div_le_div_iff_of_pos_right hσ]
+    exact le_mul_of_one_le_right hd hτ
+  rw [norm_mul, amplitude, norm_mul, norm_inv, Complex.norm_real, Complex.norm_real,
+    Real.norm_of_nonneg hd, Real.norm_of_nonneg hσ.le, ← mul_assoc, ← div_eq_mul_inv]
+  exact mul_le_mul_of_nonneg_right hle (norm_nonneg _)
+
+/-- **The Hamiltonian identity.** The energy does not change in the direction of the flow. -/
+lemma energyDeriv_flow (hm : ∀ η, m.toFun (-η) = m.toFun η) (gap : τ.s + 2 ≤ σ.s)
+    (F : Profile d) :
+    energyDeriv τ m (embed gap F) (flow gap F + embed gap ((equation σ m).nonlinearity F)) = 0 := by
+  set G := embed gap F
+  set h := flow gap F + embed gap ((equation σ m).nonlinearity F)
+  set δ : EuclideanSpace ℝ (Fin d) → ℂ := ⇑(unweight τ.toIndex h)
+  set f := amplitude σ F
+  set k := densityAmplitude σ F
+  set Γ := meanField m σ F
+  have hδm : StronglyMeasurable δ := Lp.stronglyMeasurable _
+  have hδ2 : l2 (fun ξ => ‖δ ξ‖ₑ) < ⊤ := by
+    rw [l2_eq_ofReal_norm]
+    exact ENNReal.ofReal_lt_top
+  have hamp : (fun ξ => amplitude τ.toIndex h ξ) =ᵐ[volume] δ := by
+    filter_upwards [unweight_apply_ae τ.toIndex h] with ξ hξ
+    show amplitude τ.toIndex h ξ = (unweight τ.toIndex h) ξ
+    rw [hξ, amplitude, smul_eq_mul]
+  have hvel : δ =ᵐ[volume] velocity m σ F := hamp.symm.trans (amplitude_velocity_ae m gap F)
+  -- the four terms of the derivative in amplitudes
+  have hT1 : inner ℝ G (kinetic τ h) =
+      ∫ ξ, (δ ξ * (starRingEnd ℂ) ((dispersion ξ : ℂ) * f ξ)).re := by
+    rw [inner_kinetic_eq]
+    refine integral_congr_ae ?_
+    filter_upwards [amplitude_embed_ae gap F, hamp] with ξ h₁ h₂
+    rw [h₁, h₂, map_mul, Complex.conj_ofReal]
+    congr 1
+    ring
+  have hT2 : inner ℝ h (kinetic τ G) =
+      ∫ ξ, (δ ξ * (starRingEnd ℂ) ((dispersion ξ : ℂ) * f ξ)).re := by
+    rw [inner_kinetic_eq]
+    refine integral_congr_ae ?_
+    filter_upwards [amplitude_embed_ae gap F, hamp] with ξ h₁ h₂
+    rw [h₁, h₂, map_mul, Complex.conj_ofReal, ← Complex.conj_re]
+    congr 1
+    simp only [map_mul, Complex.conj_conj, Complex.conj_ofReal]
+    ring
+  set A₁ := fun η => ∫ ζ, δ ζ * (starRingEnd ℂ) (f (ζ - η))
+  set A₂ := fun η => ∫ ζ, f ζ * (starRingEnd ℂ) (δ (ζ - η))
+  have hDk := densityDeriv_embed_ae gap F h hamp
+  have hT3 : inner ℝ (densityMap τ G) (interaction m (densityDeriv τ G h)) =
+      ∫ η, (((m.toFun η : ℂ) * (starRingEnd ℂ) (k η)) * (A₂ η + A₁ η)).re := by
+    rw [inner_interaction_eq]
+    refine integral_congr_ae ?_
+    filter_upwards [densityMap_embed_ae gap F, hDk] with η h₁ h₂
+    rw [h₁, h₂]
+    congr 1
+    ring
+  have hT4 : inner ℝ (densityDeriv τ G h) (interaction m (densityMap τ G)) =
+      ∫ η, (((m.toFun η : ℂ) * (starRingEnd ℂ) (k η)) * (A₂ η + A₁ η)).re := by
+    rw [inner_interaction_eq]
+    refine integral_congr_ae ?_
+    filter_upwards [densityMap_embed_ae gap F, hDk] with η h₁ h₂
+    rw [h₁, h₂, ← Complex.conj_re]
+    congr 1
+    simp only [map_mul, map_add, Complex.conj_conj, Complex.conj_ofReal]
+    ring
+  -- integrability
+  have hI₁ : Integrable fun η => ((m.toFun η : ℂ) * (starRingEnd ℂ) (k η)) * A₁ η :=
+    (integrable_first m (σ := σ) F hδm hδ2).integral_prod_left.congr
+      (ae_of_all _ fun η => by dsimp only; exact integral_const_mul _ _)
+  have hI₂ : Integrable fun η => ((m.toFun η : ℂ) * (starRingEnd ℂ) (k η)) * A₂ η :=
+    (integrable_second m (σ := σ) F hδm hδ2).integral_prod_left.congr
+      (ae_of_all _ fun η => by dsimp only; exact integral_const_mul _ _)
+  have hΓ : ∀ᵐ ξ ∂volume, ‖Γ ξ‖ ≤ ‖((equation σ m).nonlinearity F) ξ‖ := by
+    filter_upwards [unweight_apply_ae σ ((equation σ m).nonlinearity F),
+      unweight_nonlinearity_ae σ m F] with ξ h₁ h₂
+    have h₃ : amplitude σ ((equation σ m).nonlinearity F) ξ = -Complex.I * Γ ξ := by
+      rw [amplitude, ← smul_eq_mul, ← h₁]
+      exact h₂
+    calc ‖Γ ξ‖ = ‖amplitude σ ((equation σ m).nonlinearity F) ξ‖ := by rw [h₃]; simp
+      _ ≤ _ := norm_amplitude_le _ ξ
+  have hIa : Integrable fun ξ => δ ξ * (starRingEnd ℂ) ((dispersion ξ : ℂ) * f ξ) := by
+    refine ((integrable_norm_mul (unweight τ.toIndex h) F).const_mul ((2 * Real.pi) ^ 2)).mono'
+      (hδm.mul (Complex.continuous_conj.comp_stronglyMeasurable
+        ((Complex.measurable_ofReal.comp measurable_dispersion).stronglyMeasurable.mul
+          (stronglyMeasurable_amplitude σ F)))).aestronglyMeasurable (ae_of_all _ fun ξ => ?_)
+    rw [norm_mul, Complex.norm_conj]
+    exact (mul_le_mul_of_nonneg_left (norm_dispersion_amplitude_le gap F ξ)
+      (norm_nonneg _)).trans_eq (by ring)
+  have hIb : Integrable fun ξ => δ ξ * (starRingEnd ℂ) (Γ ξ) := by
+    refine (integrable_norm_mul (unweight τ.toIndex h) ((equation σ m).nonlinearity F)).mono'
+      (hδm.mul (Complex.continuous_conj.comp_stronglyMeasurable
+        (stronglyMeasurable_meanField m F))).aestronglyMeasurable ?_
+    filter_upwards [hΓ] with ξ hξ
+    rw [norm_mul, Complex.norm_conj]
+    exact mul_le_mul_of_nonneg_left hξ (norm_nonneg _)
+  -- the interaction term is twice the real part of `∫ δ conj Γ`
+  have hInt : ∫ η, (((m.toFun η : ℂ) * (starRingEnd ℂ) (k η)) * (A₂ η + A₁ η)).re =
+      2 * (∫ ξ, δ ξ * (starRingEnd ℂ) (Γ ξ)).re := by
+    have h₁ : ∫ η, (((m.toFun η : ℂ) * (starRingEnd ℂ) (k η)) * (A₂ η + A₁ η)).re =
+        (∫ η, (((m.toFun η : ℂ) * (starRingEnd ℂ) (k η)) * A₂ η +
+          ((m.toFun η : ℂ) * (starRingEnd ℂ) (k η)) * A₁ η)).re := by
+      have hre := integral_re (𝕜 := ℂ) (hI₂.add hI₁)
+      simp only [RCLike.re_to_complex, Pi.add_apply] at hre
+      rw [← hre]
+      refine integral_congr_ae (ae_of_all _ fun η => ?_)
+      simp only [mul_add]
+    rw [h₁, integral_add hI₂ hI₁, second_eq_conj_first m hm F, fubini_first m F hδm hδ2,
+      Complex.add_re, Complex.conj_re]
+    ring
+  have hKin : ∫ ξ, (δ ξ * (starRingEnd ℂ) ((dispersion ξ : ℂ) * f ξ)).re =
+      (∫ ξ, δ ξ * (starRingEnd ℂ) ((dispersion ξ : ℂ) * f ξ)).re := by
+    have hre := integral_re (𝕜 := ℂ) hIa
+    simp only [RCLike.re_to_complex] at hre
+    exact hre
+  have hzero : (∫ ξ, δ ξ * (starRingEnd ℂ) ((dispersion ξ : ℂ) * f ξ) +
+      δ ξ * (starRingEnd ℂ) (Γ ξ)).re = 0 := by
+    have hre := integral_re (𝕜 := ℂ) (hIa.add hIb)
+    simp only [RCLike.re_to_complex, Pi.add_apply] at hre
+    rw [← hre]
+    refine integral_eq_zero_of_ae ?_
+    filter_upwards [hvel] with ξ hξ
+    rw [hξ, velocity, ← mul_add, ← map_add, mul_assoc, Complex.mul_conj]
+    simp
+  have hz : (∫ ξ, δ ξ * (starRingEnd ℂ) ((dispersion ξ : ℂ) * f ξ)).re +
+      (∫ ξ, δ ξ * (starRingEnd ℂ) (Γ ξ)).re = 0 := by
+    rw [← Complex.add_re, ← integral_add hIa hIb]
+    exact hzero
+  rw [energyDeriv_apply, hT1, hT2, hT3, hT4, hInt, hKin]
+  linarith
+
+/-! ## D. Conservation of energy -/
+
+/-- **Conservation of energy.** For an even interaction (contact plus dipolar), every `Hˢ`
+solution of the Gross–Pitaevskii equation with `s ≥ t + 2` conserves the energy
+`E = ‖∇u‖² + ½ ∫ (V * |u|²) |u|²`, computed in `Hᵗ`. -/
+theorem energy_eq (hm : ∀ η, m.toFun (-η) = m.toFun η) (gap : τ.s + 2 ≤ σ.s)
+    {F₀ : Profile d} {T : ℝ} {F : ℝ → Profile d}
+    (hF : (equation σ m).IsMildOn F₀ (Icc 0 T) F) {t : ℝ} (ht : t ∈ Icc 0 T) :
+    energy τ m (embed gap (F t)) = energy τ m (embed gap F₀) :=
+  hF.energy_eq (embed gap) (flow gap) (hasDerivAt_embed_free m gap) (energy τ m)
+    (energyDeriv τ m) (hasFDerivAt_energy τ m) (energyDeriv_flow m hm gap) ht
 
 end ColdAtoms.GrossPitaevskiiEnergy
