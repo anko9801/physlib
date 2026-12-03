@@ -10,12 +10,13 @@ public import PhyslibAlpha.Mathematics.Variational.ConcentrationCompactness
 public import PhyslibAlpha.Mathematics.Variational.ConcentrationFunction
 
 /-!
-# Lions' alternative for the one-dimensional attractive Gross–Pitaevskii functional
+# Lions' alternative and ground states for the 1D attractive Gross–Pitaevskii functional
 
 The energy `E(u) = ∫ |u'|² - λ ∫ u⁴` on `H¹(ℝ)` satisfies Lions' alternative
 `ConcentrationCompactness.LionsAlternative` at every mass `m`: along a subsequence, a minimizing
 sequence converges in `L²` up to translations, or vanishes with nonnegative limit energy, or
-splits with limit energy at least `I(α) + I(m - α)`.
+splits with limit energy at least `I(α) + I(m - α)`. For `λ > 0` and `m > 0` the infimum
+`I(m)` is attained (the bright soliton).
 
 ## i. Overview
 
@@ -37,6 +38,12 @@ splits up to `O(1/R)`, the quartic term up to the mass of an annulus, which the 
 profile makes small, and a rescaling by `√(α / β)` moves the masses of the pieces to `α` and
 `m - α`.
 
+For `λ > 0` a wide cutoff rescaled to mass `μ` has negative energy, so `I(μ) < 0`, and the
+scaling `u ↦ √θ u` gives strict subadditivity. Lions' alternative then makes minimizing
+sequences converge in `L²` up to translations. Along such a sequence `∫ u⁴` converges, being
+Lipschitz in `L²` under the uniform `L^∞` bound, and the closedness of the weak gradient bounds
+the kinetic energy of the limit, so the limit is a minimizer.
+
 ## ii. Key results
 
 - `HasWeakGrad.ae_eq` : weak derivatives are unique.
@@ -44,6 +51,8 @@ profile makes small, and a rescaling by `√(α / β)` moves the masses of the p
 - `exists_kinetic_le_energy` : coercivity at fixed mass.
 - `groundEnergy_add_le_of_dichotomy` : the energy bound in the dichotomy case.
 - `lionsAlternative_gpEnergy` : Lions' alternative for the attractive GP functional.
+- `strictSubadditiveAt_gpEnergy` : strict subadditivity of the ground-state energy.
+- `exists_minimizer_gpEnergy` : existence of a ground state.
 
 ## iii. Table of contents
 
@@ -56,6 +65,7 @@ profile makes small, and a rescaling by `√(α / β)` moves the masses of the p
 - G. Splitting a state with a cutoff
 - H. The dichotomy case
 - I. Lions' alternative
+- J. Existence of a minimizer
 
 ## iv. References
 
@@ -1006,5 +1016,281 @@ theorem lionsAlternative_gpEnergy {lam : ℝ} (hlam : 0 ≤ lam) (m : ℝ) :
     rw [hliminf]
     exact groundEnergy_add_le_of_dichotomy hlam hM hTφ hpos hlt
       (by rwa [ENNReal.ofReal_toReal hαtop]) hlimE
+
+/-! ## J. Existence of a minimizer -/
+
+section Minimizer
+
+/-- A smooth compactly supported function has its gradient as weak gradient. -/
+lemma hasWeakGrad_of_contDiff {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {ψ : E → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (hc : HasCompactSupport ψ) : HasWeakGrad ψ (∇ ψ) := by
+  have hψ1 : ContDiff ℝ 1 ψ := hψ.of_le (by exact_mod_cast le_top)
+  have hgc : Continuous (∇ ψ) := continuous_gradient hψ1
+  have hgs : HasCompactSupport (∇ ψ) :=
+    (hc.fderiv (𝕜 := ℝ)).comp_left (g := (InnerProductSpace.toDual ℝ E).symm) (by simp)
+  refine ⟨hψ.continuous.memLp_of_hasCompactSupport hc,
+    hgc.memLp_of_hasCompactSupport hgs, fun φ hφ hφc v => ?_⟩
+  have hφ1 : ContDiff ℝ 1 φ := hφ.of_le (by exact_mod_cast le_top)
+  have hdφ : Continuous fun x => fderiv ℝ φ x v :=
+    (hφ1.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have hdψ : Continuous fun x => fderiv ℝ ψ x v :=
+    (hψ1.continuous_fderiv one_ne_zero).clm_apply continuous_const
+  have key := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (μ := volume) (f := ψ)
+    (g := φ) (v := v)
+    ((hdψ.mul hφ.continuous).integrable_of_hasCompactSupport hφc.mul_left)
+    ((hψ.continuous.mul hdφ).integrable_of_hasCompactSupport hc.mul_right)
+    ((hψ.continuous.mul hφ.continuous).integrable_of_hasCompactSupport hc.mul_right)
+    (fun x _ => hψ1.differentiable one_ne_zero x) (fun x _ => hφ1.differentiable one_ne_zero x)
+  rw [key]; simp only [inner_gradient_eq_fderiv]
+
+lemma hasCompactSupport_cutoff_line {R : ℝ} (hR : 0 < R) :
+    HasCompactSupport (ConcentrationCompactness.cutoff (E := ℝ) R) :=
+  HasCompactSupport.intro (isCompact_closedBall (0 : ℝ) (2 * R)) fun x hx =>
+    cutoff_eq_zero hR (by
+      rw [Metric.mem_closedBall, dist_zero_right, not_le] at hx; exact hx.le)
+
+lemma hasWeakGrad_cutoff_line {R : ℝ} (hR : 0 < R) :
+    HasWeakGrad (ConcentrationCompactness.cutoff (E := ℝ) R)
+      (∇ (ConcentrationCompactness.cutoff (E := ℝ) R)) :=
+  hasWeakGrad_of_contDiff (contDiff_cutoff R) (hasCompactSupport_cutoff_line hR)
+
+/-- The powers of the cutoff at scale `R` have integral at least `2R`. -/
+lemma two_mul_le_integral_cutoff_pow {R : ℝ} (hR : 0 < R) {n : ℕ} (hn : n ≠ 0) :
+    2 * R ≤ ∫ x : ℝ, ConcentrationCompactness.cutoff R x ^ n := by
+  have hint : Integrable fun x : ℝ => ConcentrationCompactness.cutoff R x ^ n :=
+    ((contDiff_cutoff (E := ℝ) R).continuous.pow n).integrable_of_hasCompactSupport
+      ((hasCompactSupport_cutoff_line hR).comp_left (g := fun t : ℝ => t ^ n)
+        (zero_pow hn))
+  calc 2 * R = ∫ x in closedBall (0 : ℝ) R, (1 : ℝ) := by
+        rw [setIntegral_const, smul_eq_mul, mul_one, Real.volume_real_closedBall hR.le]
+    _ = ∫ x in closedBall (0 : ℝ) R, ConcentrationCompactness.cutoff R x ^ n :=
+        setIntegral_congr_fun measurableSet_closedBall fun x hx => by
+          rw [cutoff_eq_one hR (by simpa using hx), one_pow]
+    _ ≤ _ := setIntegral_le_integral hint
+        (Eventually.of_forall fun x => pow_nonneg (cutoff_nonneg R x) n)
+
+/-- A function below `c` on `closedBall 0 (2R)` and below `0` outside has integral at most
+`4 R c`. -/
+lemma integral_le_of_le_indicator {f : ℝ → ℝ} {R c : ℝ} (hR : 0 < R) (hf : Integrable f)
+    (hle : ∀ x, f x ≤ (closedBall (0 : ℝ) (2 * R)).indicator (fun _ => c) x) :
+    ∫ x, f x ≤ 4 * R * c := by
+  have hs : MeasurableSet (closedBall (0 : ℝ) (2 * R)) := measurableSet_closedBall
+  have hi : Integrable ((closedBall (0 : ℝ) (2 * R)).indicator fun _ => c) :=
+    (integrable_indicator_iff hs).2 (integrableOn_const measure_closedBall_lt_top.ne)
+  refine (integral_mono hf hi hle).trans_eq ?_
+  rw [integral_indicator_const _ hs, Real.volume_real_closedBall (by positivity), smul_eq_mul]
+  ring
+
+namespace H1Line
+
+/-- The cutoff at scale `R` as a state. -/
+def bump {R : ℝ} (hR : 0 < R) : H1Line := ofFun _ _ (hasWeakGrad_cutoff_line hR)
+
+lemma two_mul_le_mass_bump {R : ℝ} (hR : 0 < R) : 2 * R ≤ (bump hR).mass := by
+  rw [bump, mass_ofFun]; exact two_mul_le_integral_cutoff_pow hR two_ne_zero
+
+lemma two_mul_le_quartic_bump {R : ℝ} (hR : 0 < R) : 2 * R ≤ (bump hR).quartic := by
+  rw [bump, quartic_ofFun]; exact two_mul_le_integral_cutoff_pow hR four_ne_zero
+
+lemma mass_bump_le {R : ℝ} (hR : 0 < R) : (bump hR).mass ≤ 4 * R := by
+  rw [bump, mass_ofFun]
+  have := integral_le_of_le_indicator (c := 1) hR
+    (hasWeakGrad_cutoff_line hR).memLp.integrable_sq fun x => by
+      by_cases hx : x ∈ closedBall (0 : ℝ) (2 * R)
+      · rw [Set.indicator_of_mem hx]
+        exact pow_le_one₀ (cutoff_nonneg R x) (cutoff_le_one R x)
+      · rw [Set.indicator_of_notMem hx, cutoff_eq_zero hR (by
+          rw [Metric.mem_closedBall, dist_zero_right, not_le] at hx; exact hx.le)]
+        simp
+  simpa using this
+
+lemma kinetic_bump_le {R L : ℝ} (hR : 0 < R)
+    (hL : ∀ x : ℝ, ‖∇ (ConcentrationCompactness.cutoff R) x‖ ≤ L / R) :
+    (bump hR).kinetic ≤ 4 * R * (L / R) ^ 2 := by
+  rw [bump, kinetic_ofFun]
+  refine integral_le_of_le_indicator hR
+    (hasWeakGrad_cutoff_line hR).memLp_grad.norm.integrable_sq fun x => ?_
+  by_cases hx : x ∈ closedBall (0 : ℝ) (2 * R)
+  · rw [Set.indicator_of_mem hx]
+    exact pow_le_pow_left₀ (norm_nonneg _) (hL x) 2
+  · rw [Set.indicator_of_notMem hx, gradient_cutoff_eq_zero hR (by
+      rw [Metric.mem_closedBall, dist_zero_right, not_le] at hx; exact hx)]
+    simp
+
+end H1Line
+
+/-- For `λ > 0` every positive mass carries a state of negative energy: a wide cutoff,
+rescaled to the mass. -/
+lemma exists_mass_eq_gpEnergy_neg {lam μ : ℝ} (hlam : 0 < lam) (hμ : 0 < μ) :
+    ∃ w : H1Line, w.mass = μ ∧ gpEnergy lam w < 0 := by
+  obtain ⟨L, hL0, hL⟩ := exists_cutoff_bound_line
+  set R := 32 * L ^ 2 / (lam * μ) + 1
+  have hR : 0 < R := by positivity
+  set b := H1Line.bump hR
+  have hM2 := H1Line.two_mul_le_mass_bump hR
+  have hM4 := H1Line.mass_bump_le hR
+  have hQ := H1Line.two_mul_le_quartic_bump hR
+  have hT := H1Line.kinetic_bump_le hR (hL R hR)
+  have hM : 0 < b.mass := by linarith
+  set t := μ / b.mass
+  have ht : 0 < t := by positivity
+  refine ⟨H1Line.constMul (Real.sqrt t) b, ?_, ?_⟩
+  · rw [H1Line.mass_constMul, Real.sq_sqrt ht.le]; simp only [t]; field_simp
+  · rw [gpEnergy, H1Line.kinetic_constMul, H1Line.quartic_constMul,
+      show Real.sqrt t ^ 4 = (Real.sqrt t ^ 2) ^ 2 by ring, Real.sq_sqrt ht.le]
+    have hMT : b.mass * b.kinetic ≤ 16 * L ^ 2 :=
+      calc b.mass * b.kinetic ≤ 4 * R * b.kinetic :=
+            mul_le_mul_of_nonneg_right hM4 b.kinetic_nonneg
+        _ ≤ 4 * R * (4 * R * (L / R) ^ 2) := by gcongr
+        _ = 16 * L ^ 2 := by field_simp; ring
+    have hRl : lam * μ * R = 32 * L ^ 2 + lam * μ := by simp only [R]; field_simp
+    have hQl : lam * μ * (2 * R) ≤ lam * μ * b.quartic :=
+      mul_le_mul_of_nonneg_left hQ (by positivity)
+    have he : t * b.kinetic - lam * (t ^ 2 * b.quartic) =
+        t / b.mass * (b.mass * b.kinetic - lam * μ * b.quartic) := by
+      simp only [t]; field_simp
+    rw [he]
+    exact mul_neg_of_pos_of_neg (by positivity) (by nlinarith)
+
+lemma groundEnergy_gpEnergy_neg {lam μ : ℝ} (hlam : 0 < lam) (hμ : 0 < μ) :
+    groundEnergy (gpEnergy lam) H1Line.mass μ < 0 := by
+  obtain ⟨w, hw, hE⟩ := exists_mass_eq_gpEnergy_neg hlam hμ
+  exact (csInf_le (bddBelow_gpEnergy hlam.le μ) ⟨w, hw, rfl⟩).trans_lt hE
+
+/-- Strict subadditivity of the ground-state energy, from the scaling `u ↦ √θ u`. -/
+lemma strictSubadditiveAt_gpEnergy {lam : ℝ} (hlam : 0 < lam) (m : ℝ) :
+    StrictSubadditiveAt (groundEnergy (gpEnergy lam) H1Line.mass) m := by
+  refine strictSubadditiveAt_of_scaling fun μ θ hμ hθ _ => ?_
+  obtain ⟨w, hw, -⟩ := exists_mass_eq_gpEnergy_neg hlam hμ
+  have hfun : (fun u : H1Line => u.kinetic + -(lam * u.quartic)) = gpEnergy lam :=
+    funext fun u => (sub_eq_add_neg _ _).symm
+  have key := scaling_lt_of_quadratic_quartic (T := H1Line.kinetic)
+    (V := fun v => -(lam * v.quartic)) (M := H1Line.mass)
+    (fun θ u => H1Line.constMul (Real.sqrt θ) u) H1Line.kinetic_nonneg
+    (fun θ hθ u => by rw [H1Line.mass_constMul, Real.sq_sqrt hθ.le])
+    (fun θ hθ u => by
+      simp only [H1Line.kinetic_constMul, H1Line.quartic_constMul]
+      rw [show Real.sqrt θ ^ 4 = (Real.sqrt θ ^ 2) ^ 2 by ring, Real.sq_sqrt hθ.le]; ring)
+    hθ ⟨w, hw⟩ (by rw [hfun]; exact bddBelow_gpEnergy hlam.le (θ * μ))
+    (by rw [hfun]; exact groundEnergy_gpEnergy_neg hlam hμ)
+  rw [hfun] at key
+  exact key
+
+namespace H1Line
+
+lemma quartic_smul (y : ℝ) (u : H1Line) : (y • u).quartic = u.quartic := by
+  rw [smul_def, quartic_ofFun]
+  exact integral_add_right_eq_self (fun x => u.toFun x ^ 4) y
+
+lemma mass_eq_norm_sq (u : H1Line) : u.mass = ‖u.val‖ ^ 2 := by
+  rw [Lp.norm_sq_eq_integral_vec]
+  simp only [Real.norm_eq_abs, sq_abs]; rfl
+
+lemma continuous_val : Continuous val := continuous_subtype_val
+
+/-- The quartic term is Lipschitz in `L²` on states with `u² ≤ B`:
+`|∫ u⁴ - ∫ v⁴| ≤ ‖u - v‖₂ · 2B (‖u‖₂ + ‖v‖₂)`. -/
+lemma abs_quartic_sub_le {u v : H1Line} {B : ℝ} (hB : 0 ≤ B)
+    (hu : ∀ᵐ x, u.toFun x ^ 2 ≤ B) (hv : ∀ᵐ x, v.toFun x ^ 2 ≤ B) :
+    |u.quartic - v.quartic| ≤ ‖u.val - v.val‖ * (2 * B * (‖u.val‖ + ‖v.val‖)) := by
+  have hs := u.hasWeakGrad.memLp
+  have ht := v.hasWeakGrad.memLp
+  set h : ℝ → ℝ := fun x => (u.toFun x + v.toFun x) * (u.toFun x ^ 2 + v.toFun x ^ 2)
+  have hbd : ∀ᵐ x, ‖h x‖ ≤ ‖(2 * B) * (u.toFun x + v.toFun x)‖ :=
+    (hu.and hv).mono fun x hx => by
+      simp only [h, norm_mul, Real.norm_eq_abs,
+        abs_of_nonneg (by positivity : 0 ≤ u.toFun x ^ 2 + v.toFun x ^ 2)]
+      rw [abs_two, abs_of_nonneg hB, mul_comm (2 * B)]; gcongr; linarith [hx.1, hx.2]
+  have hh : MemLp h 2 := ((hs.add ht).const_mul (2 * B)).of_le
+    ((hs.aestronglyMeasurable.add ht.aestronglyMeasurable).mul
+      ((hs.aestronglyMeasurable.pow 2).add (ht.aestronglyMeasurable.pow 2))) hbd
+  have hH : ‖hh.toLp h‖ ≤ 2 * B * (‖u.val‖ + ‖v.val‖) := by
+    calc ‖hh.toLp h‖ ≤ ‖(2 * B) • (u.val + v.val)‖ := by
+          refine Lp.norm_le_norm_of_ae_le ?_
+          filter_upwards [hh.coeFn_toLp, Lp.coeFn_smul (2 * B) (u.val + v.val),
+            Lp.coeFn_add u.val v.val, hbd] with x h1 h2 h3 h4
+          rw [h1, h2, Pi.smul_apply, h3, Pi.add_apply, smul_eq_mul]; exact h4
+      _ ≤ 2 * B * (‖u.val‖ + ‖v.val‖) := by
+          rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+          gcongr; exact norm_add_le _ _
+  have hin : u.quartic - v.quartic = ⟪u.val - v.val, hh.toLp h⟫ := by
+    rw [quartic, quartic, ← integral_sub u.integrable_pow_four v.integrable_pow_four,
+      MeasureTheory.L2.inner_def]
+    refine integral_congr_ae ?_
+    filter_upwards [hh.coeFn_toLp, Lp.coeFn_sub u.val v.val] with x h1 h2
+    rw [h1, h2]
+    simp only [Pi.sub_apply, h, toFun]
+    simp
+    ring
+  rw [hin]
+  exact (abs_real_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left hH (norm_nonneg _))
+
+end H1Line
+
+/-- **Existence of a ground state for the one-dimensional attractive Gross–Pitaevskii
+functional.** For `λ > 0` and `m > 0` the energy `∫ |u'|² - λ ∫ u⁴` attains its infimum on
+the states of mass `m` (the bright soliton). -/
+theorem exists_minimizer_gpEnergy {lam : ℝ} (hlam : 0 < lam) {m : ℝ} (hm : 0 < m) :
+    ∃ a : H1Line, a.mass = m ∧ gpEnergy lam a = groundEnergy (gpEnergy lam) H1Line.mass m := by
+  set I := groundEnergy (gpEnergy lam) H1Line.mass m
+  obtain ⟨w, hw, -⟩ := exists_mass_eq_gpEnergy_neg hlam hm
+  have hbdd := bddBelow_gpEnergy hlam.le m
+  obtain ⟨u, hu⟩ := exists_isMinimizingSeq ⟨w, hw⟩ hbdd
+  obtain ⟨φ, hφ, g, a, ha⟩ := (lionsAlternative_gpEnergy hlam.le m).exists_subseq_tendsto
+    (groundEnergy_gpEnergy_neg hlam hm) (strictSubadditiveAt_gpEnergy hlam m) hu
+  set v : ℕ → H1Line := fun k => g k • u (φ k)
+  have hvM : ∀ k, (v k).mass = m := fun k => by simp only [v]; rw [H1Line.mass_smul, hu.1]
+  have hvE : Tendsto (fun k => gpEnergy lam (v k)) atTop (𝓝 I) := by
+    have : ∀ k, gpEnergy lam (v k) = gpEnergy lam (u (φ k)) := fun k => by
+      simp only [v, gpEnergy, H1Line.kinetic_smul, H1Line.quartic_smul]
+    simp only [this]; exact hu.2.comp hφ.tendsto_atTop
+  obtain ⟨C, hC⟩ := exists_kinetic_le_energy hlam.le m
+  obtain ⟨Emax, hEmax⟩ := hvE.bddAbove_range
+  set B := 2 * Emax + C
+  have hvT : ∀ k, (v k).kinetic ≤ B := fun k =>
+    (hC _ (hvM k)).trans (by linarith [hEmax ⟨k, rfl⟩])
+  have hva : Tendsto (fun k => (v k).val) atTop (𝓝 a.val) :=
+    (H1Line.continuous_val.tendsto a).comp ha
+  have hma : a.mass = m := by
+    rw [H1Line.mass_eq_norm_sq]
+    refine tendsto_nhds_unique (hva.norm.pow 2) ?_
+    simp only [← H1Line.mass_eq_norm_sq, hvM]; exact tendsto_const_nhds
+  -- the kinetic energy of the limit is at most any eventual bound along the sequence
+  have hkin : ∀ D, (∀ᶠ k in atTop, (v k).kinetic ≤ D) → a.kinetic ≤ D := by
+    intro D hD
+    have hw' : Tendsto (fun k => (v k).hasWeakGrad.memLp.toLp (v k).toFun) atTop
+        (𝓝 a.val) := by
+      have : (fun k => (v k).hasWeakGrad.memLp.toLp (v k).toFun) = fun k => (v k).val :=
+        funext fun k => Lp.toLp_coeFn _ _
+      rw [this]; exact hva
+    obtain ⟨G, hG, hGD⟩ := HasWeakGrad.of_tendsto (fun k => (v k).hasWeakGrad) hw' hvT hD
+    have : a.kinetic = ∫ x, ‖G x‖ ^ 2 :=
+      integral_congr_ae ((a.hasWeakGrad.ae_eq hG).mono fun x hx => by simp only [hx])
+    rw [this]; exact hGD
+  have haT : a.kinetic ≤ B := hkin B (Eventually.of_forall hvT)
+  obtain ⟨Binf, hBinf0, hBinf⟩ := exists_ae_sq_le_of_bounded (m := m) (B := B)
+  -- the quartic term converges
+  have hQ : Tendsto (fun k => (v k).quartic) atTop (𝓝 a.quartic) := by
+    have h0 : Tendsto (fun k => ‖(v k).val - a.val‖) atTop (𝓝 0) :=
+      tendsto_iff_norm_sub_tendsto_zero.1 hva
+    have hR : Tendsto (fun k => ‖(v k).val - a.val‖ * (2 * Binf * (‖(v k).val‖ + ‖a.val‖)))
+        atTop (𝓝 0) := by
+      simpa using h0.mul ((hva.norm.add tendsto_const_nhds).const_mul (2 * Binf))
+    refine tendsto_iff_norm_sub_tendsto_zero.2
+      (squeeze_zero (fun k => norm_nonneg _) (fun k => ?_) hR)
+    rw [Real.norm_eq_abs]
+    exact H1Line.abs_quartic_sub_le hBinf0 (hBinf _ (hvM k) (hvT k)).1 (hBinf a hma haT).1
+  have hTlim : Tendsto (fun k => (v k).kinetic) atTop (𝓝 (I + lam * a.quartic)) := by
+    convert hvE.add (hQ.const_mul lam) using 1
+    funext k; simp only [gpEnergy]; ring
+  have haT' : a.kinetic ≤ I + lam * a.quartic :=
+    le_of_forall_pos_le_add fun δ hδ =>
+      hkin _ (hTlim.eventually (Iic_mem_nhds (lt_add_of_pos_right _ hδ)))
+  refine ⟨a, hma, le_antisymm ?_ (csInf_le hbdd ⟨a, hma, rfl⟩)⟩
+  show a.kinetic - lam * a.quartic ≤ I
+  linarith
+
+end Minimizer
 
 end ConcentrationCompactness
