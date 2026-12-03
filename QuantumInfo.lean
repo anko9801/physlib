@@ -18,6 +18,8 @@ public import QuantumInfo.Channels.Lindblad
 public import QuantumInfo.Channels.LindbladStationary
 public import QuantumInfo.Channels.MatrixMap
 public import QuantumInfo.Channels.Pinching
+public import QuantumInfo.Channels.QuasiFreeWeakCoupling
+public import QuantumInfo.Channels.TimeOrderedIntegrals
 public import QuantumInfo.Channels.Unbundled
 public import QuantumInfo.Channels.WeakCoupling
 public import QuantumInfo.ClassicalInfo.Capacity
