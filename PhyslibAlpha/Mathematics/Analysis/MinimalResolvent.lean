@@ -53,9 +53,10 @@ nonnegative function of time. So the minimal quantum dynamical semigroup, the ev
 Laplace transform is the minimal resolvent, is conservative under the Chebotarev–Fagnola
 hypotheses.
 
-The translation of the operator conditions on unbounded `G`, `Lₗ` and `C` into these resolvent
-inequalities, and the construction of the minimal semigroup from its resolvent
-(Hille–Yosida), are not formalized here.
+The minimal semigroup itself is constructed from these resolvents by the Hille–Yosida theorem
+in `PhyslibAlpha.Mathematics.Analysis.MinimalSemigroup`, which discharges the assumed semigroup
+of the time-domain results below. `PhyslibAlpha.Mathematics.Analysis.DissipativeOrbit` derives
+the resolvent inequalities from the operator conditions on `G`, `Lₗ` and `C` on vector states.
 
 ## ii. Key results
 
@@ -148,6 +149,8 @@ equality, that is, when the formal generator annihilates the trace. -/
 
 /-- The partial sums `∑_{n < N} R⁰ Kⁿ` of the Dyson series. -/
 def partialSum (N : ℕ) : E →L[ℝ] E := ∑ n ∈ range N, d.free * d.jump ^ n
+
+@[simp] lemma partialSum_zero : d.partialSum 0 = 0 := by simp [partialSum]
 
 lemma partialSum_succ (N : ℕ) (x : E) :
     d.partialSum (N + 1) x = d.partialSum N x + d.free ((d.jump ^ N) x) := by
@@ -399,7 +402,11 @@ namespace Evolution
 variable {d} (S : d.Evolution)
 
 /-- The Laplace transform ∫₀^∞ e^{-λ t} T_t x dt of the evolution at the rate of d. -/
-def laplace (x : E) : E := ∫ t in Ioi 0, Real.exp (-d.rate * t) • S.map t x
+@[expose] def laplace (x : E) : E := ∫ t in Ioi 0, Real.exp (-d.rate * t) • S.map t x
+
+omit [IsOrderedAddMonoid E] [CompleteSpace E] in
+lemma laplace_def (x : E) :
+    S.laplace x = ∫ t in Ioi 0, Real.exp (-d.rate * t) • S.map t x := rfl
 
 omit [IsOrderedAddMonoid E] [CompleteSpace E] in
 lemma integrableOn_laplace (x : E) :
