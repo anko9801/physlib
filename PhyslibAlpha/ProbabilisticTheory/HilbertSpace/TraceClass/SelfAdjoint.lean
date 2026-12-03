@@ -186,7 +186,7 @@ lemma isSelfAdjoint_kraus (A : H →L[ℂ] H) {T : TraceClass H} (hT : IsSelfAdj
 /-- The resolvent data of a quantum master equation on self-adjoint trace class at the rate
 `rate`: the free resolvent `R⁰ = (rate - 𝓖)⁻¹`, the jump operator `K = 𝓙 R⁰`, and the
 dissipativity relation `rate tr (R⁰ ρ) + tr (K ρ) ≤ tr ρ` on positive states. -/
-def resolventPerturbation (rate : ℝ) (hrate : 0 < rate)
+@[expose] def resolventPerturbation (rate : ℝ) (hrate : 0 < rate)
     (free jump : SelfAdjointTraceClass H →L[ℝ] SelfAdjointTraceClass H)
     (hfree : ∀ x, 0 ≤ x → 0 ≤ free x) (hjump : ∀ x, 0 ≤ x → 0 ≤ jump x)
     (hdiss : ∀ x, 0 ≤ x → rate * realTrace (free x) + realTrace (jump x) ≤ realTrace x) :

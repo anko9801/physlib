@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Analysis.LocallyConvex.Barrelled
 public import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
+public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+public import Mathlib.MeasureTheory.Integral.ExpDecay
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Topology.Baire.CompleteMetrizable
 public import Mathlib.Topology.Order.MonotoneConvergence
@@ -41,9 +44,19 @@ two hypotheses read `tr (K ρ) ≤ c (R⁰ ρ)` (the jump rate `∑ₗ Lₗ†L�
 the second one makes `∑ₙ c (R⁰ Kⁿ ρ)` finite, so `tr (Kⁿ ρ) → 0` wherever `c ρ` is finite,
 and a density argument extends conservativity to the whole positive cone.
 
-The translation of the operator conditions on `G`, `Lₗ` and `C` into these resolvent
-inequalities, and the passage from the resolvent to the time-dependent semigroup, are not
-formalized here.
+A bounded jump part never loses trace: if `K = 𝓙 R⁰` with `𝓙` bounded, the weight
+`‖tr‖ ‖𝓙‖ tr` satisfies the Chebotarev–Fagnola hypotheses, whatever the free part.
+
+In the time domain, a trace-nonincreasing evolution preserves the trace exactly when its
+Laplace transform `∫₀^∞ e^{-λ t} T_t dt` does, because the trace it loses is a continuous
+nonnegative function of time. So the minimal quantum dynamical semigroup, the evolution whose
+Laplace transform is the minimal resolvent, is conservative under the Chebotarev–Fagnola
+hypotheses.
+
+The minimal semigroup itself is constructed from these resolvents by the Hille–Yosida theorem
+in `PhyslibAlpha.Mathematics.Analysis.MinimalSemigroup`, which discharges the assumed semigroup
+of the time-domain results below. `PhyslibAlpha.Mathematics.Analysis.DissipativeOrbit` derives
+the resolvent inequalities from the operator conditions on `G`, `Lₗ` and `C` on vector states.
 
 ## ii. Key results
 
@@ -52,6 +65,9 @@ formalized here.
 - `ResolventPerturbation.rate_mul_tr_minimalResolvent_le` : it does not increase the trace.
 - `ResolventPerturbation.isConservative_iff` : conservativity is honesty, `tr (Kⁿ ρ) → 0`.
 - `ResolventPerturbation.isConservative_of_lyapunov` : the Chebotarev–Fagnola criterion.
+- `ResolventPerturbation.isConservative_of_jump_eq` : bounded jumps never lose trace.
+- `ResolventPerturbation.Evolution.conserved_iff` : conservativity in time and in resolvent agree.
+- `ResolventPerturbation.Evolution.conserved_of_lyapunov` : Chebotarev–Fagnola in time.
 - `ResolventPerturbation.minimalResolvent_le` : it lies below every positive supersolution.
 
 ## iii. Table of contents
@@ -61,7 +77,8 @@ formalized here.
 - C. The minimal resolvent
 - D. Conservativity and honesty
 - E. The Chebotarev–Fagnola criterion
-- F. Positivity and minimality
+- F. The time-dependent semigroup
+- G. Positivity and minimality
 
 ## iv. References
 
@@ -76,7 +93,7 @@ F. Fagnola, *Quantum Markov semigroups and quantum flows*, Proyecciones 18 (1999
 
 public noncomputable section
 
-open Filter Set Finset
+open Filter Set Finset MeasureTheory
 open scoped Topology ENNReal
 
 /-! ## A. Positive perturbation data -/
@@ -125,13 +142,15 @@ lemma jump_pow_nonneg (n : ℕ) {x : E} (hx : 0 ≤ x) : 0 ≤ (d.jump ^ n) x :=
 
 /-- The perturbation is formally conservative when the dissipativity relation is an
 equality, that is, when the formal generator annihilates the trace. -/
-def IsFormallyConservative : Prop :=
+@[expose] def IsFormallyConservative : Prop :=
   ∀ x, d.rate * d.tr (d.free x) + d.tr (d.jump x) = d.tr x
 
 /-! ## B. Partial sums of the Dyson series -/
 
 /-- The partial sums `∑_{n < N} R⁰ Kⁿ` of the Dyson series. -/
 def partialSum (N : ℕ) : E →L[ℝ] E := ∑ n ∈ range N, d.free * d.jump ^ n
+
+@[simp] lemma partialSum_zero : d.partialSum 0 = 0 := by simp [partialSum]
 
 lemma partialSum_succ (N : ℕ) (x : E) :
     d.partialSum (N + 1) x = d.partialSum N x + d.free ((d.jump ^ N) x) := by
@@ -247,7 +266,7 @@ lemma rate_mul_tr_minimalResolvent_le {x : E} (hx : 0 ≤ x) :
 /-! ## D. Conservativity and honesty -/
 
 /-- The minimal resolvent is conservative when it preserves the trace, `λ tr (R ρ) = tr ρ`. -/
-def IsConservative : Prop := ∀ x, 0 ≤ x → d.rate * d.tr (d.minimalResolvent x) = d.tr x
+@[expose] def IsConservative : Prop := ∀ x, 0 ≤ x → d.rate * d.tr (d.minimalResolvent x) = d.tr x
 
 /-- For a formally conservative perturbation the trace lost by the minimal resolvent is the
 trace carried by `Kⁿ ρ` in the limit of infinitely many jumps. -/
@@ -341,7 +360,159 @@ theorem isConservative_of_lyapunov (hF : d.IsFormallyConservative) (c : E → �
   change d.rate * d.tr (d.minimalResolvent y) = d.tr y
   linarith
 
-/-! ## F. Positivity and minimality -/
+/-- A bounded jump part never loses trace: if K = 𝓙 R⁰ for a bounded operator 𝓙, the minimal
+resolvent of a formally conservative perturbation is conservative, however unbounded the free
+part 𝓖 is. This is the Chebotarev–Fagnola criterion with the weight ‖tr‖ ‖𝓙‖ tr. -/
+lemma isConservative_of_jump_eq (hF : d.IsFormallyConservative) (J : E →L[ℝ] E)
+    (hJ : ∀ x, d.jump x = J (d.free x)) : d.IsConservative := by
+  set M := ‖d.tr‖ * ‖J‖
+  have hM : 0 ≤ M := by positivity
+  have htrJ (y : E) (hy : 0 ≤ y) : d.tr (J y) ≤ M * d.tr y :=
+    calc d.tr (J y) ≤ ‖d.tr‖ * ‖J y‖ := (Real.le_norm_self _).trans (d.tr.le_opNorm _)
+      _ ≤ ‖d.tr‖ * (‖J‖ * d.tr y) := by
+          gcongr; exact (J.le_opNorm y).trans (by gcongr; exact d.norm_le_tr y hy)
+      _ = M * d.tr y := by ring
+  refine d.isConservative_of_lyapunov hF (fun x => ENNReal.ofReal (M * d.tr x)) d.rate_pos
+    (fun x hx => ?_) (fun x hx => ?_) fun x hx => subset_closure ⟨hx, ENNReal.ofReal_ne_top⟩
+  · rw [hJ]; exact ENNReal.ofReal_le_ofReal (htrJ _ (d.free_nonneg x hx))
+  · have h1 := d.dissipation x hx
+    rw [sub_zero, ← ENNReal.ofReal_mul d.rate_pos.le, ← ENNReal.ofReal_add
+      (mul_nonneg hM (d.tr_nonneg (d.jump_nonneg x hx)))
+      (mul_nonneg d.rate_pos.le (mul_nonneg hM (d.tr_nonneg (d.free_nonneg x hx))))]
+    apply ENNReal.ofReal_le_ofReal
+    calc M * d.tr (d.jump x) + d.rate * (M * d.tr (d.free x))
+        = M * (d.rate * d.tr (d.free x) + d.tr (d.jump x)) := by ring
+      _ ≤ M * d.tr x := mul_le_mul_of_nonneg_left h1 hM
+
+/-! ## F. The time-dependent semigroup -/
+
+/-- A strongly continuous, uniformly bounded, trace-nonincreasing evolution on the state space,
+such as a quantum dynamical semigroup acting on trace class. -/
+structure Evolution where
+  /-- The evolution maps. -/
+  map : ℝ → E →L[ℝ] E
+  continuous_map_apply : ∀ x, Continuous fun t => map t x
+  /-- A uniform bound on the evolution maps. -/
+  bound : ℝ
+  norm_map_le : ∀ t, 0 ≤ t → ‖map t‖ ≤ bound
+  tr_map_le : ∀ t, 0 ≤ t → ∀ x, 0 ≤ x → d.tr (map t x) ≤ d.tr x
+
+namespace Evolution
+
+variable {d} (S : d.Evolution)
+
+/-- The Laplace transform ∫₀^∞ e^{-λ t} T_t x dt of the evolution at the rate of d. -/
+@[expose] def laplace (x : E) : E := ∫ t in Ioi 0, Real.exp (-d.rate * t) • S.map t x
+
+omit [IsOrderedAddMonoid E] [CompleteSpace E] in
+lemma laplace_def (x : E) :
+    S.laplace x = ∫ t in Ioi 0, Real.exp (-d.rate * t) • S.map t x := rfl
+
+omit [IsOrderedAddMonoid E] [CompleteSpace E] in
+lemma integrableOn_laplace (x : E) :
+    IntegrableOn (fun t => Real.exp (-d.rate * t) • S.map t x) (Ioi 0) := by
+  refine Integrable.mono' ((exp_neg_integrableOn_Ioi 0 d.rate_pos).mul_const (S.bound * ‖x‖))
+    ((((Real.continuous_exp.comp (continuous_const.mul continuous_id)).smul
+      (S.continuous_map_apply x))).aestronglyMeasurable)
+    (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht => ?_)
+  rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+  gcongr
+  exact ((S.map t).le_opNorm x).trans (by gcongr; exact S.norm_map_le t (le_of_lt ht))
+
+omit [IsOrderedAddMonoid E] in
+/-- The trace of the Laplace transform is the Laplace transform of the trace. -/
+lemma tr_laplace (x : E) :
+    d.tr (S.laplace x) = ∫ t in Ioi 0, Real.exp (-d.rate * t) * d.tr (S.map t x) := by
+  rw [laplace, ← d.tr.integral_comp_comm (S.integrableOn_laplace x)]
+  simp only [map_smul, smul_eq_mul]
+
+omit [IsOrderedAddMonoid E] [CompleteSpace E] in
+lemma integrableOn_loss (x : E) :
+    IntegrableOn (fun t => Real.exp (-d.rate * t) * (d.tr x - d.tr (S.map t x))) (Ioi 0) := by
+  simp only [mul_sub]
+  exact ((exp_neg_integrableOn_Ioi 0 d.rate_pos).mul_const _).sub
+    (by
+      have := d.tr.integrable_comp (S.integrableOn_laplace x)
+      simp only [map_smul, smul_eq_mul] at this
+      exact this)
+
+omit [IsOrderedAddMonoid E] in
+/-- The trace lost by the Laplace transform is the Laplace transform of the trace lost along the
+evolution. -/
+lemma rate_mul_tr_laplace (x : E) :
+    d.rate * d.tr (S.laplace x) = d.tr x -
+      d.rate * ∫ t in Ioi 0, Real.exp (-d.rate * t) * (d.tr x - d.tr (S.map t x)) := by
+  have h1 : IntegrableOn (fun t => Real.exp (-d.rate * t) * d.tr x) (Ioi 0) :=
+    (exp_neg_integrableOn_Ioi 0 d.rate_pos).mul_const _
+  have h2 : IntegrableOn (fun t => Real.exp (-d.rate * t) * d.tr (S.map t x)) (Ioi 0) := by
+    have := d.tr.integrable_comp (S.integrableOn_laplace x)
+    simp only [map_smul, smul_eq_mul] at this
+    exact this
+  have hint : ∫ t in Ioi (0 : ℝ), Real.exp (-d.rate * t) = d.rate⁻¹ := by
+    rw [integral_exp_mul_Ioi (neg_neg_of_pos d.rate_pos)]
+    simp
+  have hsplit : ∫ t in Ioi 0, Real.exp (-d.rate * t) * (d.tr x - d.tr (S.map t x)) =
+      d.tr x * d.rate⁻¹ - d.tr (S.laplace x) := by
+    simp only [mul_sub]
+    rw [integral_sub h1 h2, integral_mul_const, hint, S.tr_laplace, mul_comm]
+  rw [hsplit]
+  have : d.rate * (d.tr x * d.rate⁻¹) = d.tr x := by
+    rw [mul_comm, mul_assoc, inv_mul_cancel₀ d.rate_pos.ne', mul_one]
+  linear_combination this
+
+omit [IsOrderedAddMonoid E] in
+/-- A trace-nonincreasing evolution preserves the trace exactly when its Laplace transform
+does, since a continuous nonnegative loss with vanishing Laplace transform vanishes. -/
+lemma conserved_iff :
+    (∀ t, 0 ≤ t → ∀ x, 0 ≤ x → d.tr (S.map t x) = d.tr x) ↔
+      ∀ x, 0 ≤ x → d.rate * d.tr (S.laplace x) = d.tr x := by
+  refine ⟨fun h x hx => ?_, fun h t ht x hx => ?_⟩
+  · rw [S.rate_mul_tr_laplace, setIntegral_eq_zero_of_forall_eq_zero fun t ht => by
+      rw [h t (le_of_lt ht) x hx, sub_self, mul_zero]]
+    ring
+  -- The loss g t = e^{-λ t} (tr x - tr (T_t x)) is continuous, nonnegative and integrates to 0.
+  set g : ℝ → ℝ := fun t => Real.exp (-d.rate * t) * (d.tr x - d.tr (S.map t x))
+  have hg : Continuous g := (Real.continuous_exp.comp (continuous_const.mul continuous_id)).mul
+    (continuous_const.sub (d.tr.continuous.comp (S.continuous_map_apply x)))
+  have hg0 : ∫ t in Ioi 0, g t = 0 := by
+    have := S.rate_mul_tr_laplace x
+    rw [h x hx] at this
+    exact (mul_eq_zero.1 (by linarith : d.rate * ∫ t in Ioi 0, g t = 0)).resolve_left
+      d.rate_pos.ne'
+  have hnn : 0 ≤ᵐ[volume.restrict (Ioi 0)] g := ae_restrict_of_forall_mem measurableSet_Ioi
+    fun s hs => mul_nonneg (Real.exp_pos _).le (sub_nonneg.2 (S.tr_map_le s (le_of_lt hs) x hx))
+  have hae := (setIntegral_eq_zero_iff_of_nonneg_ae hnn (S.integrableOn_loss x)).1 hg0
+  have heq : EqOn g 0 (Ioi 0) :=
+    Measure.eqOn_open_of_ae_eq hae isOpen_Ioi hg.continuousOn continuousOn_const
+  have heq' : EqOn g 0 (Set.Ici 0) := by
+    simpa only [closure_Ioi] using heq.closure hg continuous_const
+  have := heq' (show t ∈ Set.Ici 0 from ht)
+  simp only [g, Pi.zero_apply, mul_eq_zero, Real.exp_ne_zero, false_or, sub_eq_zero] at this
+  exact this.symm
+
+/-- An evolution whose Laplace transform is the minimal resolvent, the minimal quantum dynamical
+semigroup, preserves the trace exactly when the minimal resolvent does. -/
+lemma conserved_iff_isConservative (hS : ∀ x, S.laplace x = d.minimalResolvent x) :
+    (∀ t, 0 ≤ t → ∀ x, 0 ≤ x → d.tr (S.map t x) = d.tr x) ↔ d.IsConservative := by
+  rw [S.conserved_iff]
+  simp only [hS]
+  rfl
+
+/-- The Chebotarev–Fagnola criterion for the minimal quantum dynamical semigroup: under the
+hypotheses of ResolventPerturbation.isConservative_of_lyapunov, the evolution whose Laplace
+transform is the minimal resolvent preserves the trace at all times. -/
+lemma conserved_of_lyapunov (hS : ∀ x, S.laplace x = d.minimalResolvent x)
+    (hF : d.IsFormallyConservative) (c : E → ℝ≥0∞) {b : ℝ} (hb : b < d.rate)
+    (hrate : ∀ x, 0 ≤ x → ENNReal.ofReal (d.tr (d.jump x)) ≤ c (d.free x))
+    (hdrift : ∀ x, 0 ≤ x → c (d.jump x) + ENNReal.ofReal (d.rate - b) * c (d.free x) ≤ c x)
+    (hdense : ∀ x, 0 ≤ x → x ∈ closure {y | 0 ≤ y ∧ c y ≠ ∞}) (t : ℝ) (ht : 0 ≤ t) (x : E)
+    (hx : 0 ≤ x) : d.tr (S.map t x) = d.tr x :=
+  (S.conserved_iff_isConservative hS).2
+    (d.isConservative_of_lyapunov hF c hb hrate hdrift hdense) t ht x hx
+
+end Evolution
+
+/-! ## G. Positivity and minimality -/
 
 omit [CompleteSpace E] in
 lemma partialSum_add_le {R : E →L[ℝ] E}

@@ -7,8 +7,10 @@ module
 
 public import QuantumInfo.Capacity.Capacity
 public import QuantumInfo.Capacity.Capacity_doc
+public import QuantumInfo.Channels.BornMarkov
 public import QuantumInfo.Channels.Bundled
 public import QuantumInfo.Channels.CPTP
+public import QuantumInfo.Channels.DaviesGenerator
 public import QuantumInfo.Channels.DegradableOrder
 public import QuantumInfo.Channels.Dual
 public import QuantumInfo.Channels.Lindblad
@@ -16,6 +18,7 @@ public import QuantumInfo.Channels.LindbladStationary
 public import QuantumInfo.Channels.MatrixMap
 public import QuantumInfo.Channels.Pinching
 public import QuantumInfo.Channels.Unbundled
+public import QuantumInfo.Channels.WeakCoupling
 public import QuantumInfo.ClassicalInfo.Capacity
 public import QuantumInfo.ClassicalInfo.Channel
 public import QuantumInfo.ClassicalInfo.Distribution
