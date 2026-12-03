@@ -328,6 +328,7 @@ public import PhyslibAlpha.Mathematics.Fourier.Plancherel
 public import PhyslibAlpha.Mathematics.Fourier.SchwartzDecay
 public import PhyslibAlpha.Mathematics.Fourier.SobolevProduct
 public import PhyslibAlpha.Mathematics.Fourier.Strichartz
+public import PhyslibAlpha.Mathematics.Fourier.StrichartzInhomogeneous
 public import PhyslibAlpha.Mathematics.Geometry.Simplex
 public import PhyslibAlpha.Mathematics.Geometry.Sphere.Fourier
 public import PhyslibAlpha.Mathematics.Geometry.Sphere.Polar
