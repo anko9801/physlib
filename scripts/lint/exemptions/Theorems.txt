@@ -133,8 +133,13 @@ MatrixMap.choi_map_inv
 MatrixMap.choi_matrix_inj
 MatrixMap.toMatrix_comp
 MatrixMap.gkls
+MatrixMap.davies_evolution
 MatrixMap.exists_stationary
 MatrixMap.tendsto_evolution_stationary
+WeakCoupling.tendstoUniformlyOn_vanHove
+WeakCoupling.tendstoUniformlyOn_weakCoupling
+MatrixMap.tendstoUniformlyOn_bornMarkov
+MatrixMap.bornMarkov_evolution
 MatrixMap.kron_def
 MatrixMap.kron_comp_distrib
 MatrixMap.kron_map_of_kron_state

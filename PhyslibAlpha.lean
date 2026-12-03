@@ -271,9 +271,14 @@ public import PhyslibAlpha.Mathematics.AlgebraGeneration
 public import PhyslibAlpha.Mathematics.AlgebraRepresentation
 public import PhyslibAlpha.Mathematics.Analysis.AnalyticEvolution
 public import PhyslibAlpha.Mathematics.Analysis.BirmanSchwinger
+public import PhyslibAlpha.Mathematics.Analysis.C0Semigroup
+public import PhyslibAlpha.Mathematics.Analysis.DissipativeOrbit
+public import PhyslibAlpha.Mathematics.Analysis.HilleYosida
 public import PhyslibAlpha.Mathematics.Analysis.IsometricEvolution
+public import PhyslibAlpha.Mathematics.Analysis.IsometricLaplace
 public import PhyslibAlpha.Mathematics.Analysis.LocalOperator
 public import PhyslibAlpha.Mathematics.Analysis.MinimalResolvent
+public import PhyslibAlpha.Mathematics.Analysis.MinimalSemigroup
 public import PhyslibAlpha.Mathematics.Analysis.Normed.HolderDual
 public import PhyslibAlpha.Mathematics.Analysis.RealBounds
 public import PhyslibAlpha.Mathematics.Analysis.SemilinearEvolution
@@ -615,6 +620,7 @@ public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.IdealNorm
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Kernel
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Kraus
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Lindblad
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.MasterResolvent
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Pairing
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.Polar
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.RankOne
