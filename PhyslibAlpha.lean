@@ -866,6 +866,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.FockSpace
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskii
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskiiEnergy
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskiiGlobal
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskiiMoment
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskiiScaling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskiiSobolev
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeProduct
