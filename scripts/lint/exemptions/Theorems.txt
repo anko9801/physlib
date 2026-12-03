@@ -535,6 +535,7 @@ ColdAtoms.GrossPitaevskiiEnergy.energy_eq
 ColdAtoms.GrossPitaevskiiGlobal.exists_unique_global
 ColdAtoms.GrossPitaevskiiMoment.quotient_le_exp
 ColdAtoms.GrossPitaevskiiMoment.quotient_bounded_global
+ColdAtoms.GrossPitaevskiiVirial.not_global_of_energy_neg
 Dispersive.dispersive_estimate
 Dispersive.norm_integral_schrodinger_le
 RieszThorin.norm_integral_le
