@@ -81,6 +81,8 @@ LinearPMap.minMaxValue_eq_eigenvalue
 LinearPMap.essentialSpectrum_add
 LinearPMap.finrank_eigenspace_eq
 LinearPMap.essentialSpectrum_eq_Ici
+LinearPMap.minMaxValue_eq_eigenvalue_of_isCompactOperator
+LinearPMap.le_card_of_minMaxValue_lt
 OneParameterUnitaryGroup.exists_isSelfAdjoint_eq_unitaryGroup
 
 [QuantumInfo]

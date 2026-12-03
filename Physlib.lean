@@ -482,6 +482,7 @@ public import Physlib.QuantumMechanics.Operators.SpectralTheory.Basic
 public import Physlib.QuantumMechanics.Operators.SpectralTheory.BirmanSchwinger
 public import Physlib.QuantumMechanics.Operators.SpectralTheory.BoundaryTriple
 public import Physlib.QuantumMechanics.Operators.SpectralTheory.ClosedForm
+public import Physlib.QuantumMechanics.Operators.SpectralTheory.CompactResolvent
 public import Physlib.QuantumMechanics.Operators.SpectralTheory.Duhamel
 public import Physlib.QuantumMechanics.Operators.SpectralTheory.EssentialSpectrum
 public import Physlib.QuantumMechanics.Operators.SpectralTheory.Friedrichs

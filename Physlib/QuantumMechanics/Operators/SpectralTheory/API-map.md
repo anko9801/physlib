@@ -85,6 +85,12 @@ the Birman–Schwinger operator exceeds one. [18] The HVZ theorem places the ess
 operator that splits into cluster operators at infinity on the half-line above the lowest cluster
 threshold: a localisation by a partition of unity with compact error bounds it from below, and
 isometries that move the clusters apart carry the spectrum of each cluster operator into it. [19]
+For an operator bounded below with compact resolvent, the lower bound on the complement of the
+eigenvectors follows once every eigenvector orthogonal to them has eigenvalue at least Λ, because
+the norm of a compact positive operator on an invariant subspace is an eigenvalue there. This
+gives Courant–Fischer for such operators with no extra hypothesis, and when the Birman–Schwinger
+operator is compact, the number of min-max values below E is at most the number of its
+eigenvalues above one, so the two counts agree. [20]
 Verifying these two hypotheses for N-body Schrödinger operators on L²(ℝ³ᴺ) (the IMS formula and
 the decay of the inter-cluster interactions) is not yet formalized. [TODO]
 
@@ -140,6 +146,9 @@ the decay of the inter-cluster interactions) is not yet formalized. [TODO]
 19. Physlib/QuantumMechanics/Operators/SpectralTheory/HVZ.lean — `mem_essentialSpectrum_of_forall`,
    `essentialSpectrum_subset_real`, `IsClusterLocalisation`, `le_re_of_mem_essentialSpectrum`,
    `IsEscapeAtInfinity`, `IsEscapeAtInfinity.spectrum_subset`, `essentialSpectrum_eq_Ici`
+20. Physlib/QuantumMechanics/Operators/SpectralTheory/CompactResolvent.lean —
+   `re_inner_le_of_isCompactOperator`, `le_formValue_of_isCompactOperator`,
+   `minMaxValue_eq_eigenvalue_of_isCompactOperator`, `le_card_of_minMaxValue_lt`
 
 ## References
 
