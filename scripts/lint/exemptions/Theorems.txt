@@ -539,6 +539,9 @@ Strichartz.norm_inner_le
 Strichartz.enorm_sum_piece_sq_le
 Strichartz.enorm_sum_integral_inner_sq_le
 Strichartz.norm_adjoint_le
+Strichartz.norm_duhamel_le
+Strichartz.lintegral_eLpNorm_schrodinger_rpow_le
+Strichartz.lintegral_eLpNorm_duhamel_rpow_le
 GlasseyBlowup.lifespan_le
 GammaConvergence.SeqGammaTendsto.isMinOn_of_tendsto
 GammaConvergence.SeqGammaTendsto.exists_isMinOn
