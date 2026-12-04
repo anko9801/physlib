@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.Analysis.Complex.Basic
 
 /-!
@@ -153,28 +154,28 @@ end IsTrajectory
 /-! ## B. The characteristic polynomial -/
 
 /-- The characteristic polynomial of the rotating-frame centre-of-mass motion. -/
-def charPoly (ωx ωy Ω : ℝ) (λ' : ℝ) : ℝ :=
-  (λ' ^ 2 + (ωx ^ 2 - Ω ^ 2)) * (λ' ^ 2 + (ωy ^ 2 - Ω ^ 2)) + 4 * Ω ^ 2 * λ' ^ 2
+def charPoly (ωx ωy Ω : ℝ) (μ : ℝ) : ℝ :=
+  (μ ^ 2 + (ωx ^ 2 - Ω ^ 2)) * (μ ^ 2 + (ωy ^ 2 - Ω ^ 2)) + 4 * Ω ^ 2 * μ ^ 2
 
 /-- **Exponential modes.** A real root `λ` of the characteristic polynomial gives the trajectory
 `X = 2 Ω λ e^{λ t}`, `Y = (λ² + ω_x² - Ω²) e^{λ t}`. -/
-lemma isTrajectory_exp {ωx ωy Ω λ' : ℝ} (hλ : charPoly ωx ωy Ω λ' = 0) :
-    IsTrajectory ωx ωy Ω (fun t => 2 * Ω * λ' * exp (λ' * t))
-      (fun t => (λ' ^ 2 + (ωx ^ 2 - Ω ^ 2)) * exp (λ' * t))
-      (fun t => λ' * (2 * Ω * λ' * exp (λ' * t)))
-      (fun t => λ' * ((λ' ^ 2 + (ωx ^ 2 - Ω ^ 2)) * exp (λ' * t))) := by
-  have he : ∀ t, HasDerivAt (fun t => exp (λ' * t)) (λ' * exp (λ' * t)) t := fun t => by
-    simpa [mul_comm] using ((hasDerivAt_id t).const_mul λ').exp
+lemma isTrajectory_exp {ωx ωy Ω μ : ℝ} (hμ : charPoly ωx ωy Ω μ = 0) :
+    IsTrajectory ωx ωy Ω (fun t => 2 * Ω * μ * exp (μ * t))
+      (fun t => (μ ^ 2 + (ωx ^ 2 - Ω ^ 2)) * exp (μ * t))
+      (fun t => μ * (2 * Ω * μ * exp (μ * t)))
+      (fun t => μ * ((μ ^ 2 + (ωx ^ 2 - Ω ^ 2)) * exp (μ * t))) := by
+  have he : ∀ t, HasDerivAt (fun t => exp (μ * t)) (μ * exp (μ * t)) t := fun t => by
+    simpa [mul_comm] using ((hasDerivAt_id t).const_mul μ).exp
   refine ⟨fun t => ?_, fun t => ?_, fun t => ?_, fun t => ?_⟩
-  · convert (he t).const_mul (2 * Ω * λ') using 1; ring
-  · convert (he t).const_mul (λ' ^ 2 + (ωx ^ 2 - Ω ^ 2)) using 1; ring
-  · convert (he t).const_mul (λ' * (2 * Ω * λ')) using 1
+  · convert (he t).const_mul (2 * Ω * μ) using 1; ring
+  · convert (he t).const_mul (μ ^ 2 + (ωx ^ 2 - Ω ^ 2)) using 1; ring
+  · convert (he t).const_mul (μ * (2 * Ω * μ)) using 1
     · ext s; ring
     · ring
-  · convert (he t).const_mul (λ' * (λ' ^ 2 + (ωx ^ 2 - Ω ^ 2))) using 1
+  · convert (he t).const_mul (μ * (μ ^ 2 + (ωx ^ 2 - Ω ^ 2))) using 1
     · ext s; ring
-    · unfold charPoly at hλ
-      linear_combination (-exp (λ' * t)) * hλ
+    · unfold charPoly at hμ
+      linear_combination (-exp (μ * t)) * hμ
 
 /-! ## C. The instability window -/
 
@@ -194,15 +195,15 @@ lemma mul_neg_iff_window (ωx ωy Ω : ℝ) :
 /-- **The instability window.** In a trap with `ω_x² + ω_y² > 0`, a growing exponential mode
 `λ > 0` exists if and only if `Ω²` lies strictly between `ω_x²` and `ω_y²`. -/
 lemma exists_pos_root_iff {ωx ωy Ω : ℝ} (hω : 0 < ωx ^ 2 + ωy ^ 2) :
-    (∃ λ' > 0, charPoly ωx ωy Ω λ' = 0) ↔ (ωx ^ 2 - Ω ^ 2) * (ωy ^ 2 - Ω ^ 2) < 0 := by
+    (∃ μ > 0, charPoly ωx ωy Ω μ = 0) ↔ (ωx ^ 2 - Ω ^ 2) * (ωy ^ 2 - Ω ^ 2) < 0 := by
   set a := ωx ^ 2 - Ω ^ 2
   set b := ωy ^ 2 - Ω ^ 2
   have hB : 0 < a + b + 4 * Ω ^ 2 := by simp only [a, b]; nlinarith [sq_nonneg Ω]
   constructor
-  · rintro ⟨λ', hλ, h⟩
+  · rintro ⟨μ, hμ, h⟩
     unfold charPoly at h
-    have hs : 0 < λ' ^ 2 := by positivity
-    have : a * b = -(λ' ^ 2 * λ' ^ 2 + (a + b + 4 * Ω ^ 2) * λ' ^ 2) := by
+    have hs : 0 < μ ^ 2 := by positivity
+    have : a * b = -(μ ^ 2 * μ ^ 2 + (a + b + 4 * Ω ^ 2) * μ ^ 2) := by
       linear_combination h
     rw [this]
     have := mul_pos hB hs
@@ -224,46 +225,46 @@ lemma exists_pos_root_iff {ωx ωy Ω : ℝ} (hω : 0 < ωx ^ 2 + ωy ^ 2) :
     linear_combination (1 / 4) * hr
 
 /-- **Runaway.** A growing mode with `Ω ≠ 0` gives a trajectory that leaves every bounded set. -/
-lemma not_bounded_of_root {ωx ωy Ω λ' : ℝ} (hΩ : Ω ≠ 0) (hλ : 0 < λ')
-    (M : ℝ) : ∃ t, M < |2 * Ω * λ' * exp (λ' * t)| := by
-  set k := 2 * |Ω| * λ'
+lemma not_bounded_of_root {ωx ωy Ω μ : ℝ} (hΩ : Ω ≠ 0) (hμ : 0 < μ)
+    (M : ℝ) : ∃ t, M < |2 * Ω * μ * exp (μ * t)| := by
+  set k := 2 * |Ω| * μ
   have hk : 0 < k := by simp only [k]; have := abs_pos.2 hΩ; positivity
-  refine ⟨|M| / (k * λ'), ?_⟩
-  have habs : |2 * Ω * λ' * exp (λ' * (|M| / (k * λ')))| =
-      k * exp (λ' * (|M| / (k * λ'))) := by
-    simp only [k, abs_mul, abs_two, abs_of_pos hλ, abs_of_pos (exp_pos _)]
+  refine ⟨|M| / (k * μ), ?_⟩
+  have habs : |2 * Ω * μ * exp (μ * (|M| / (k * μ)))| =
+      k * exp (μ * (|M| / (k * μ))) := by
+    simp only [k, abs_mul, abs_two, abs_of_pos hμ, abs_of_pos (exp_pos _)]
   rw [habs]
-  have h1 := Real.add_one_le_exp (λ' * (|M| / (k * λ')))
-  have h2 : k * (λ' * (|M| / (k * λ'))) = |M| := by field_simp
+  have h1 := Real.add_one_le_exp (μ * (|M| / (k * μ)))
+  have h2 : k * (μ * (|M| / (k * μ))) = |M| := by field_simp
   have h3 : M ≤ |M| := le_abs_self M
   nlinarith [mul_le_mul_of_nonneg_left h1 hk.le]
 
 /-! ## D. Spectral stability outside the window -/
 
 /-- The characteristic polynomial at a complex exponent. -/
-def charPolyC (ωx ωy Ω : ℝ) (λ' : ℂ) : ℂ :=
-  (λ' ^ 2 + ((ωx ^ 2 - Ω ^ 2 : ℝ) : ℂ)) * (λ' ^ 2 + ((ωy ^ 2 - Ω ^ 2 : ℝ) : ℂ)) +
-    4 * (Ω : ℂ) ^ 2 * λ' ^ 2
+def charPolyC (ωx ωy Ω : ℝ) (μ : ℂ) : ℂ :=
+  (μ ^ 2 + ((ωx ^ 2 - Ω ^ 2 : ℝ) : ℂ)) * (μ ^ 2 + ((ωy ^ 2 - Ω ^ 2 : ℝ) : ℂ)) +
+    4 * (Ω : ℂ) ^ 2 * μ ^ 2
 
-private lemma re_eq_zero_of_sq_eq {λ' : ℂ} {r : ℝ} (hr : r < 0) (h : λ' ^ 2 = (r : ℂ)) :
-    λ'.re = 0 := by
+private lemma re_eq_zero_of_sq_eq {μ : ℂ} {r : ℝ} (hr : r < 0) (h : μ ^ 2 = (r : ℂ)) :
+    μ.re = 0 := by
   have hre := congrArg Complex.re h
   have him := congrArg Complex.im h
   simp only [sq, Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im] at hre him
   by_contra hne
-  have : λ'.im = 0 := by
-    have : λ'.re * (2 * λ'.im) = 0 := by linarith
+  have : μ.im = 0 := by
+    have : μ.re * (2 * μ.im) = 0 := by linarith
     rcases mul_eq_zero.1 this with h | h
     · exact absurd h hne
     · linarith
   rw [this] at hre
-  nlinarith [sq_nonneg λ'.re]
+  nlinarith [sq_nonneg μ.re]
 
 /-- **Spectral stability outside the window.** If `Ω²` is not in the closed window, i.e.
 `(ω_x² - Ω²)(ω_y² - Ω²) > 0`, every exponent of the centre-of-mass motion is purely imaginary. -/
 lemma re_eq_zero_of_root {ωx ωy Ω : ℝ} (hω : 0 < ωx ^ 2 + ωy ^ 2)
-    (hab : 0 < (ωx ^ 2 - Ω ^ 2) * (ωy ^ 2 - Ω ^ 2)) {λ' : ℂ} (h : charPolyC ωx ωy Ω λ' = 0) :
-    λ'.re = 0 := by
+    (hab : 0 < (ωx ^ 2 - Ω ^ 2) * (ωy ^ 2 - Ω ^ 2)) {μ : ℂ} (h : charPolyC ωx ωy Ω μ = 0) :
+    μ.re = 0 := by
   set a := ωx ^ 2 - Ω ^ 2
   set b := ωy ^ 2 - Ω ^ 2
   set B := a + b + 4 * Ω ^ 2
@@ -276,7 +277,7 @@ lemma re_eq_zero_of_root {ωx ωy Ω : ℝ} (hω : 0 < ωx ^ 2 + ωy ^ 2)
   have hr : r ^ 2 = B ^ 2 - 4 * (a * b) := Real.sq_sqrt hD
   have hr0 : 0 ≤ r := Real.sqrt_nonneg _
   have hrB : r < B := by nlinarith
-  have hfac : (λ' ^ 2 - (((r - B) / 2 : ℝ) : ℂ)) * (λ' ^ 2 - (((-r - B) / 2 : ℝ) : ℂ)) = 0 := by
+  have hfac : (μ ^ 2 - (((r - B) / 2 : ℝ) : ℂ)) * (μ ^ 2 - (((-r - B) / 2 : ℝ) : ℂ)) = 0 := by
     have hr' : (r : ℂ) ^ 2 = (B : ℂ) ^ 2 - 4 * ((a : ℂ) * b) := by exact_mod_cast hr
     unfold charPolyC at h
     simp only [B, a, b] at hr' ⊢
