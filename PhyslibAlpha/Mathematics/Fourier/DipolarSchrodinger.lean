@@ -97,88 +97,35 @@ lemma toReal_eight_thirds : (8 / 3 : ℝ≥0∞).toReal = 8 / 3 := by norm_num [
 
 lemma toReal_eight_fifths : (8 / 5 : ℝ≥0∞).toReal = 8 / 5 := by norm_num [ENNReal.toReal_div]
 
-lemma toReal_four_thirds : (4 / 3 : ℝ≥0∞).toReal = 4 / 3 := by norm_num [ENNReal.toReal_div]
-
-lemma admissible :
-    (Module.finrank ℝ Space : ℝ) / 2 * (2 / (4 / 3 : ℝ) - 1) = 2 - 2 / (8 / 5 : ℝ) := by
-  rw [finrank_euclideanSpace_fin]
-  norm_num
+/-- The pair `(8/3, 4)` with dual exponents `(8/5, 4/3)` is admissible on `ℝ³`. -/
+lemma admissibleSpace : Admissible Space (8 / 3) (8 / 5) where
+  one_lt := by rw [toReal_eight_fifths]; norm_num
+  lt_two := by rw [toReal_eight_fifths]; norm_num
+  holderConjugate := by
+    rw [toReal_eight_thirds, toReal_eight_fifths, Real.holderConjugate_iff]
+    norm_num
+  scaling := by
+    rw [finrank_euclideanSpace_fin, toReal_eight_fifths]
+    norm_num
 
 /-- The constant of the homogeneous estimate `L²_x → L^{8/3}_t L⁴_x` and of the energy estimate
 of the Duhamel term. -/
-abbrev freeConst : ℝ := adjointConstReal (8 / 5)
+abbrev freeConst : ℝ := adjointConstReal (8 / 5 : ℝ≥0∞).toReal
 
 /-- The constant of the retarded estimate `L^{8/5}_t L^{4/3}_x → L^{8/3}_t L⁴_x`. -/
-abbrev duhamelConst : ℝ := retardedConst (8 / 3) (8 / 5)
+abbrev duhamelConst : ℝ := retardedConst (8 / 3 : ℝ≥0∞).toReal (8 / 5 : ℝ≥0∞).toReal
 
 lemma freeConst_nonneg : 0 ≤ freeConst := Real.sqrt_nonneg _
 
-lemma duhamelConst_nonneg : 0 ≤ duhamelConst :=
-  div_nonneg (sq_nonneg _) (sub_nonneg.2 (Real.rpow_le_one_of_one_le_of_nonpos (by norm_num)
-    (by norm_num)))
-
-lemma eLpNorm_le_ofReal_of_lintegral_rpow {g : ℝ → ℝ≥0∞} (hg : AEMeasurable g) {c : ℝ}
-    (hc : 0 ≤ c) {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ⊤)
-    (h : ∫⁻ t, g t ^ p.toReal ≤ ENNReal.ofReal (c ^ p.toReal)) :
-    eLpNorm g p volume ≤ ENNReal.ofReal c := by
-  have hpr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hg.aestronglyMeasurable]
-  simp only [eNorm_eq_self]
-  calc (∫⁻ t, g t ^ p.toReal) ^ (1 / p.toReal) ≤
-        ENNReal.ofReal (c ^ p.toReal) ^ (1 / p.toReal) := ENNReal.rpow_le_rpow h (by positivity)
-    _ = ENNReal.ofReal c := by
-        rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity), ← Real.rpow_mul hc,
-          mul_one_div_cancel hpr.ne', Real.rpow_one]
-
-/-- The homogeneous Strichartz estimate `‖e^{itΔ}u₀‖_{L^{8/3}_t L⁴_x} ≤ C‖u₀‖₂` on `ℝ³`. -/
-lemma eLpNorm_schrodinger_le (u₀ : L2E) :
-    eLpNorm (fun t => eLpNorm (schrodinger t u₀) 4 volume) (8 / 3) volume ≤
-      ENNReal.ofReal (freeConst * ‖u₀‖) := by
-  refine eLpNorm_le_ofReal_of_lintegral_rpow
-    (measurable_eLpNorm_comp (continuous_schrodinger u₀) 4).aemeasurable
-    (mul_nonneg freeConst_nonneg (norm_nonneg _)) (by norm_num) (by finiteness) ?_
-  have h := lintegral_eLpNorm_schrodinger_rpow_le (ρ := 4 / 3) (r := 4) (q := 8 / 3)
-    (P := 8 / 5) (by rw [Real.holderConjugate_iff]; norm_num) (by norm_num) (by norm_num)
-    (by rw [Real.holderConjugate_iff]; norm_num) (by norm_num) (by norm_num) admissible u₀
-  rw [ENNReal.ofReal_ofNat] at h
-  rw [toReal_eight_thirds]
-  exact h
-
-/-- The retarded Strichartz estimate
-`‖∫_{s<t} e^{i(t-s)Δ}F(s) ds‖_{L^{8/3}_t L⁴_x} ≤ K‖F‖_{L^{8/5}_t L^{4/3}_x}` on `ℝ³`. -/
-lemma eLpNorm_duhamel_le (F : Z) :
-    eLpNorm (fun t => eLpNorm (duhamel (4 / 3) (8 / 5) t F) 4 volume) (8 / 3) volume ≤
-      ENNReal.ofReal (duhamelConst * ‖F‖) := by
-  refine eLpNorm_le_ofReal_of_lintegral_rpow
-    (measurable_eLpNorm_comp (continuous_duhamel (by finiteness) F) 4).aemeasurable
-    (mul_nonneg duhamelConst_nonneg (norm_nonneg _)) (by norm_num) (by finiteness) ?_
-  have h := lintegral_eLpNorm_duhamel_rpow_le (r := 4) (q := 8 / 3)
-    (by rw [toReal_four_thirds, Real.holderConjugate_iff]; norm_num)
-    (by rw [toReal_four_thirds]; norm_num) (by rw [toReal_four_thirds]; norm_num)
-    (by rw [toReal_eight_fifths, Real.holderConjugate_iff]; norm_num)
-    (by rw [toReal_eight_fifths]; norm_num) (by rw [toReal_eight_fifths]; norm_num)
-    (by rw [toReal_four_thirds, toReal_eight_fifths]; exact admissible) F
-  rw [ENNReal.ofReal_ofNat, toReal_eight_fifths] at h
-  rw [toReal_eight_thirds]
-  exact h
-
-/-- The energy estimate `‖∫_{s<t} e^{i(t-s)Δ}F(s) ds‖₂ ≤ C‖F‖_{L^{8/5}_t L^{4/3}_x}` on `ℝ³`. -/
-lemma norm_duhamel_le' (t : ℝ) (F : Z) :
-    ‖duhamel (4 / 3) (8 / 5) t F‖ ≤ freeConst * ‖F‖ := by
-  have h := norm_duhamel_le (E := Space) (4 / 3) (8 / 5)
-    (by rw [toReal_four_thirds]; norm_num) (by rw [toReal_four_thirds]; norm_num)
-    (by rw [toReal_eight_fifths]; norm_num) (by rw [toReal_eight_fifths]; norm_num)
-    (by rw [toReal_four_thirds, toReal_eight_fifths]; exact admissible) t F
-  rwa [toReal_eight_fifths] at h
+lemma duhamelConst_nonneg : 0 ≤ duhamelConst := admissibleSpace.retardedConst_nonneg
 
 /-- Translations commute with the Duhamel term on `ℝ³`. -/
 lemma duhamel_shift (t : ℝ) (q : Space) (F : Z) :
     duhamel (4 / 3) (8 / 5) t (shiftMixed (4 / 3) (8 / 5) q F) =
       translate q (duhamel (4 / 3) (8 / 5) t F) :=
-  duhamel_shiftMixed (4 / 3) (8 / 5)
-    (by rw [toReal_four_thirds]; norm_num) (by rw [toReal_four_thirds]; norm_num)
-    (by rw [toReal_eight_fifths]; norm_num) (by rw [toReal_eight_fifths]; norm_num)
-    (by rw [toReal_four_thirds, toReal_eight_fifths]; exact admissible) t q F
+  duhamel_shiftMixed (4 / 3) (8 / 5) (by rw [toReal_four_thirds]; norm_num)
+    (by rw [toReal_four_thirds]; norm_num) admissibleSpace.one_lt admissibleSpace.lt_two
+    admissibleSpace.scaling' t q F
 
 end Exponents
 
@@ -486,87 +433,12 @@ end SpaceTime
 
 section Flow
 
-/-- The curve `e^{itΔ}a + ∫_{s<t} e^{i(t-s)Δ}F(s) ds` in `L²`. -/
-def curveOf (a : L2E) (F : Z) (t : ℝ) : L2E := schrodinger t a + duhamel (4 / 3) (8 / 5) t F
-
-lemma continuous_curveOf (a : L2E) (F : Z) : Continuous (curveOf a F) :=
-  (continuous_schrodinger a).add (continuous_duhamel (by finiteness) F)
-
-lemma curveOf_sub (a b : L2E) (F G : Z) (t : ℝ) :
-    curveOf a F t - curveOf b G t = curveOf (a - b) (F - G) t := by
-  simp only [curveOf, duhamel, map_sub]
-  abel
-
-lemma norm_curveOf_le (a : L2E) (F : Z) (t : ℝ) : ‖curveOf a F t‖ ≤ ‖a‖ + freeConst * ‖F‖ :=
-  (norm_add_le _ _).trans (add_le_add (norm_schrodinger t a).le (norm_duhamel_le' t F))
-
 lemma translate_curveOf (q : Space) (a : L2E) (F : Z) (t : ℝ) :
     translate q (curveOf a F t) = curveOf (translate q a) (shiftMixed (4 / 3) (8 / 5) q F) t := by
   calc translate q (curveOf a F t) =
         translate q (schrodinger t a) + translate q (duhamel (4 / 3) (8 / 5) t F) :=
         (translate q).map_add _ _
     _ = _ := congrArg₂ (· + ·) (translate_schrodinger q t a) (duhamel_shift t q F).symm
-
-lemma eLpNorm_curveOf_le (a : L2E) (F : Z) :
-    eLpNorm (fun t => eLpNorm (curveOf a F t) 4 volume) (8 / 3) volume ≤
-      ENNReal.ofReal (freeConst * ‖a‖) + ENNReal.ofReal (duhamelConst * ‖F‖) := by
-  set f : ℝ → ℝ≥0∞ := fun t => eLpNorm (schrodinger t a) 4 volume
-  set g : ℝ → ℝ≥0∞ := fun t => eLpNorm (duhamel (4 / 3) (8 / 5) t F) 4 volume
-  have hpt : ∀ t, ‖eLpNorm (curveOf a F t) 4 volume‖ₑ ≤ ‖(f + g) t‖ₑ := fun t => by
-    rw [eNorm_eq_self, eNorm_eq_self, curveOf, eLpNorm_congr_ae (Lp.coeFn_add _ _)]
-    exact eLpNorm_add_le (by norm_num)
-  calc eLpNorm (fun t => eLpNorm (curveOf a F t) 4 volume) (8 / 3) volume ≤
-        eLpNorm (f + g) (8 / 3) volume :=
-        eLpNorm_mono_eNorm ((measurable_eLpNorm_comp (continuous_curveOf a F)
-          4).aemeasurable.aestronglyMeasurable) hpt
-    _ ≤ eLpNorm f (8 / 3) volume + eLpNorm g (8 / 3) volume := eLpNorm_add_le (Fact.out)
-    _ ≤ _ := add_le_add (eLpNorm_schrodinger_le a) (eLpNorm_duhamel_le F)
-
-lemma eLpNorm_liftLp_curveOf_le (a : L2E) (F : Z) :
-    eLpNorm (fun t => liftLp 4 (curveOf a F t)) (8 / 3) volume ≤
-      ENNReal.ofReal (freeConst * ‖a‖) + ENNReal.ofReal (duhamelConst * ‖F‖) := by
-  refine (eLpNorm_mono_eNorm (stronglyMeasurable_liftLp (by norm_num)
-    (continuous_curveOf a F)).aestronglyMeasurable fun t => ?_).trans (eLpNorm_curveOf_le a F)
-  rw [eNorm_eq_self]
-  exact enorm_liftLp_le _
-
-lemma memLp_flowOf (T : ℝ) (a : L2E) (F : Z) :
-    MemLp ((Icc 0 T).indicator fun t => liftLp 4 (curveOf a F t)) (8 / 3) volume :=
-  (eLpNorm_indicator_le _ measurableSet_Icc.nullMeasurableSet).trans_lt
-    ((eLpNorm_liftLp_curveOf_le a F).trans_lt (by finiteness))
-
-/-- The Duhamel map `1_{[0,T]}(t)(e^{itΔ}a + ∫_{s<t} e^{i(t-s)Δ}F(s) ds)` into
-`L^{8/3}_t L⁴_x`. -/
-def flowOf (T : ℝ) (a : L2E) (F : Z) : Y := (memLp_flowOf T a F).toLp _
-
-lemma coeFn_flowOf (T : ℝ) (a : L2E) (F : Z) :
-    ⇑(flowOf T a F) =ᵐ[volume] (Icc 0 T).indicator fun t => liftLp 4 (curveOf a F t) :=
-  MemLp.coeFn_toLp _
-
-lemma norm_flowOf_sub_le (T : ℝ) (a b : L2E) (F G : Z) :
-    ‖flowOf T a F - flowOf T b G‖ ≤ freeConst * ‖a - b‖ + duhamelConst * ‖F - G‖ := by
-  have hae : ⇑(flowOf T a F - flowOf T b G) =ᵐ[volume] (Icc 0 T).indicator
-      fun t => liftLp 4 (curveOf a F t) - liftLp 4 (curveOf b G t) := by
-    filter_upwards [Lp.coeFn_sub (flowOf T a F) (flowOf T b G), coeFn_flowOf T a F,
-      coeFn_flowOf T b G] with t h1 h2 h3
-    rw [h1, Pi.sub_apply, h2, h3]
-    by_cases ht : t ∈ Icc 0 T
-    · simp only [indicator_of_mem ht]
-    · simp only [indicator_of_notMem ht, sub_zero]
-  have hpt : ∀ t, ‖liftLp 4 (curveOf a F t) - liftLp 4 (curveOf b G t)‖ₑ ≤
-      ‖eLpNorm (curveOf (a - b) (F - G) t) 4 volume‖ₑ := fun t => by
-    rw [eNorm_eq_self, ← curveOf_sub]
-    exact enorm_liftLp_sub_le _ _
-  have := freeConst_nonneg
-  have := duhamelConst_nonneg
-  refine norm_le_of_enorm_le (by positivity) ?_
-  rw [Lp.eNorm_def, eLpNorm_congr_ae hae]
-  refine (eLpNorm_indicator_le _ measurableSet_Icc.nullMeasurableSet).trans
-    ((eLpNorm_mono_eNorm ((stronglyMeasurable_liftLp (by norm_num) (continuous_curveOf a F)).sub
-      (stronglyMeasurable_liftLp (by norm_num) (continuous_curveOf b G))).aestronglyMeasurable
-        hpt).trans ((eLpNorm_curveOf_le _ _).trans (le_of_eq ?_)))
-  rw [← ENNReal.ofReal_add (mul_nonneg freeConst_nonneg (norm_nonneg _))
-    (mul_nonneg duhamelConst_nonneg (norm_nonneg _))]
 
 lemma liftLp_translate (q : Space) (v : L2E) :
     liftLp 4 (translate q v) = shift 4 q (liftLp 4 v) := by
@@ -596,11 +468,13 @@ lemma liftLp_translate (q : Space) (v : L2E) :
 
 /-- Translations commute with the Duhamel map. -/
 lemma shiftMixed_flowOf (T : ℝ) (q : Space) (a : L2E) (F : Z) :
-    shiftMixed 4 (8 / 3) q (flowOf T a F) =
-      flowOf T (translate q a) (shiftMixed (4 / 3) (8 / 5) q F) := by
+    shiftMixed 4 (8 / 3) q (flowOf admissibleSpace T a F) =
+      flowOf admissibleSpace T (translate q a) (shiftMixed (4 / 3) (8 / 5) q F) := by
   apply Lp.ext
-  filter_upwards [shiftMixed_apply_ae 4 (8 / 3) q (flowOf T a F), coeFn_flowOf T a F,
-    coeFn_flowOf T (translate q a) (shiftMixed (4 / 3) (8 / 5) q F)] with t h1 h2 h3
+  filter_upwards [shiftMixed_apply_ae 4 (8 / 3) q (flowOf admissibleSpace T a F),
+    admissibleSpace.coeFn_flowOf T a F,
+    admissibleSpace.coeFn_flowOf T (translate q a) (shiftMixed (4 / 3) (8 / 5) q F)]
+    with t h1 h2 h3
   refine h1.trans (Eq.trans ?_ h3.symm)
   refine (congrArg (shift 4 q) h2).trans ?_
   by_cases ht : t ∈ Icc 0 T
@@ -627,10 +501,11 @@ map satisfies `‖Φ(t)‖₄ ≤ K^{1/4}(‖a‖₂ + C‖F‖ + Mₐ + C M_F)`
 lemma norm_apply_flowOf_le (T : ℝ) (a : L2E) (F : Z) {Ma MF : ℝ} (hMa : 0 ≤ Ma)
     (hMF : 0 ≤ MF) (ha : ∀ q, ‖translate q a - a‖ ≤ Ma * ‖q‖)
     (hF : ∀ q, ‖shiftMixed (4 / 3) (8 / 5) q F - F‖ ≤ MF * ‖q‖) :
-    ∀ᵐ t, ‖flowOf T a F t‖ ≤ sobConst * (‖a‖ + freeConst * ‖F‖ + (Ma + freeConst * MF)) := by
+    ∀ᵐ t, ‖flowOf admissibleSpace T a F t‖ ≤
+      sobConst * (‖a‖ + freeConst * ‖F‖ + (Ma + freeConst * MF)) := by
   have hC := freeConst_nonneg
   have hS := sobConst_nonneg
-  filter_upwards [coeFn_flowOf T a F] with t ht
+  filter_upwards [admissibleSpace.coeFn_flowOf T a F] with t ht
   rw [ht]
   by_cases hm : t ∈ Icc 0 T
   · rw [indicator_of_mem hm]
@@ -639,7 +514,7 @@ lemma norm_apply_flowOf_le (T : ℝ) (a : L2E) (F : Z) {Ma MF : ℝ} (hMa : 0 �
         (Ma + freeConst * MF) * ‖q‖ := by
       intro q
       rw [translate_curveOf, curveOf_sub]
-      refine (norm_curveOf_le _ _ t).trans ?_
+      refine (admissibleSpace.norm_curveOf_le _ _ t).trans ?_
       have h1 := ha q
       have h2 := hF q
       have := norm_nonneg q
@@ -653,7 +528,7 @@ lemma norm_apply_flowOf_le (T : ℝ) (a : L2E) (F : Z) {Ma MF : ℝ} (hMa : 0 �
       norm_le_of_enorm_le (by positivity) ((enorm_liftLp_le _).trans h4)
     refine hl.trans ?_
     gcongr
-    exact norm_curveOf_le a F t
+    exact admissibleSpace.norm_curveOf_le a F t
   · rw [indicator_of_notMem hm, norm_zero]
     positivity
 
@@ -668,7 +543,7 @@ variable (Kop : L2E →L[ℂ] L2E)
 
 /-- The Duhamel map `u ↦ 1_{[0,T]}(e^{itΔ}u₀ + ∫_0^t e^{i(t-s)Δ}N(u(s)) ds)` of the equation
 `∂ₜu = iΔu + 𝒦(|u|²)u`. -/
-def duhamelMap (u₀ : L2E) (T : ℝ) (u : Y) : Y := flowOf T u₀ (nlT Kop T u)
+def duhamelMap (u₀ : L2E) (T : ℝ) (u : Y) : Y := flowOf admissibleSpace T u₀ (nlT Kop T u)
 
 /-- The set of `u ∈ L^{8/3}_t L⁴_x` with `‖u(t)‖₄ ≤ A` for almost every `t` and
 `‖u(· + q) - u‖ ≤ B|q|` for every `q`. -/
@@ -741,12 +616,14 @@ lemma mapsTo_duhamelMap {A B T δ : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (hT : 0 �
     linarith
   · have hq := norm_nonneg q
     calc ‖shiftMixed 4 (8 / 3) q (duhamelMap Kop u₀ T u) - duhamelMap Kop u₀ T u‖ =
-          ‖flowOf T (translate q u₀) (shiftMixed (4 / 3) (8 / 5) q (nlT Kop T u)) -
-            flowOf T u₀ (nlT Kop T u)‖ :=
-          congrArg (fun x => ‖x - flowOf T u₀ (nlT Kop T u)‖) (shiftMixed_flowOf T q u₀ _)
+          ‖flowOf admissibleSpace T (translate q u₀)
+              (shiftMixed (4 / 3) (8 / 5) q (nlT Kop T u)) -
+            flowOf admissibleSpace T u₀ (nlT Kop T u)‖ :=
+          congrArg (fun x => ‖x - flowOf admissibleSpace T u₀ (nlT Kop T u)‖)
+            (shiftMixed_flowOf T q u₀ _)
       _ ≤ freeConst * ‖translate q u₀ - u₀‖ + duhamelConst *
             ‖shiftMixed (4 / 3) (8 / 5) q (nlT Kop T u) - nlT Kop T u‖ :=
-          norm_flowOf_sub_le T _ _ _ _
+          admissibleSpace.norm_flowOf_sub_le T _ _ _ _
       _ ≤ freeConst * (M₀ * ‖q‖) + duhamelConst * (3 * ‖Kop‖ * A ^ 2 * B * δ * ‖q‖) := by
           gcongr
           · exact h₀ q
@@ -764,7 +641,7 @@ lemma dist_duhamelMap_le {A B T δ : ℝ} (hA : 0 ≤ A) (hT : 0 ≤ T) (hTδ : 
   have hD := duhamelConst_nonneg
   have hk := norm_nonneg Kop
   have hd := norm_nonneg (u - w)
-  refine (norm_flowOf_sub_le T _ _ _ _).trans ?_
+  refine (admissibleSpace.norm_flowOf_sub_le T _ _ _ _).trans ?_
   have h0 : freeConst * ‖u₀ - u₀‖ = 0 := by rw [sub_self, norm_zero, mul_zero]
   have h1 : ‖nlT Kop T u - nlT Kop T w‖ ≤ 3 * ‖Kop‖ * A ^ 2 * ‖u - w‖ * δ :=
     (norm_nlT_sub_le hT hA hu.1 hw.1).trans_eq (congrArg _ hTδ)
@@ -877,18 +754,8 @@ theorem exists_unique_solution :
       dist (duhamelMap Kop u₀ (existenceTime ‖Kop‖ ‖u₀‖ M₀) u)
         (duhamelMap Kop u₀ (existenceTime ‖Kop‖ ‖u₀‖ M₀) w) ≤ 1 / 2 * dist u w :=
     fun hu hw => dist_duhamelMap_le u₀ hA hT hTδ hs.2 hu hw
-  have hc : ContractingWith (1 / 2 : NNReal) (hsf.restrict _ _ _) := by
-    refine ⟨by rw [← NNReal.coe_lt_coe]; norm_num, ?_⟩
-    refine LipschitzWith.of_dist_le_mul fun x y => ?_
-    simp only [Subtype.dist_eq, MapsTo.val_restrict_apply, NNReal.coe_div, NNReal.coe_one,
-      NNReal.coe_ofNat]
-    exact hdist x.2 y.2
-  obtain ⟨u, hu, hfix, -⟩ := hc.exists_fixedPoint' (isClosed_solutionSet _ _).isComplete hsf
-    (zero_mem_solutionSet hA hB) (edist_ne_top _ _)
-  refine ⟨u, ⟨hu, hfix⟩, fun w ⟨hw, hwfix⟩ => ?_⟩
-  have h := hdist hw hu
-  rw [hwfix, hfix] at h
-  exact dist_le_zero.1 (by linarith [dist_nonneg (x := w) (y := u)])
+  exact existsUnique_fixedPoint_of_half (isClosed_solutionSet _ _) (zero_mem_solutionSet hA hB)
+    hsf hdist
 
 include hM₀ h₀ in
 /-- **Local well-posedness in `H¹(ℝ³)` with a dipolar interaction.** The conclusion of
