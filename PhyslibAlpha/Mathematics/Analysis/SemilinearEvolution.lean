@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.ODE.ExistUnique
 public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.ODE.Gronwall
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Tactic.Ring
 
