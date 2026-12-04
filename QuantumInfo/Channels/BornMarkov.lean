@@ -189,38 +189,6 @@ lemma interaction_eq_sum_conj (E : d → ℝ) {S : Matrix d d ℂ} (hS : S.IsHer
 
 /-! ## C. The Born kernel -/
 
-lemma sandwich_sum_left {κ : Type*} (t : Finset κ) (X : κ → Matrix d d ℂ) (Y : Matrix d d ℂ) :
-    sandwich (∑ i ∈ t, X i) Y = ∑ i ∈ t, sandwich (X i) Y := by
-  apply LinearMap.ext
-  intro ρ
-  simp [Matrix.sum_mul]
-
-lemma sandwich_sum_right {κ : Type*} (t : Finset κ) (X : Matrix d d ℂ) (Y : κ → Matrix d d ℂ) :
-    sandwich X (∑ i ∈ t, Y i) = ∑ i ∈ t, sandwich X (Y i) := by
-  apply LinearMap.ext
-  intro ρ
-  simp [Matrix.mul_sum]
-
-lemma sandwich_smul_left (c : ℂ) (X Y : Matrix d d ℂ) :
-    sandwich (c • X) Y = c • sandwich X Y := by
-  apply LinearMap.ext
-  intro ρ
-  simp
-
-lemma sandwich_smul_right (c : ℂ) (X Y : Matrix d d ℂ) :
-    sandwich X (c • Y) = c • sandwich X Y := by
-  apply LinearMap.ext
-  intro ρ
-  simp
-
-lemma sandwich_sum_smul {κ κ' : Type*} [Fintype κ] [Fintype κ'] (a : κ → ℂ)
-    (X : κ → Matrix d d ℂ) (b : κ' → ℂ) (Y : κ' → Matrix d d ℂ) :
-    sandwich (∑ i, a i • X i) (∑ j, b j • Y j) = ∑ i, ∑ j, (a i * b j) • sandwich (X i) (Y j) := by
-  simp only [sandwich_sum_left, sandwich_sum_right, sandwich_smul_left, sandwich_smul_right,
-    Finset.smul_sum, smul_smul]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by rw [mul_comm]
-
 omit [DecidableEq d] in
 lemma sum_smul_mul_sum_smul {κ κ' : Type*} [Fintype κ] [Fintype κ'] (a : κ → ℂ)
     (X : κ → Matrix d d ℂ) (b : κ' → ℂ) (Y : κ' → Matrix d d ℂ) :
