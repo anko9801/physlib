@@ -271,8 +271,7 @@ lemma exists_rotEnergy_lt [Nonempty {φ : X // 0 < L φ}]
   simp only [rotEnergy]; linarith
 
 /-- **Lowering above `Ω_c`.** For `Ω > Ω_c` the ground energy drops strictly. -/
-lemma groundEnergy_lt_of_critical_lt (hb : BddBelow (Set.range E₀))
-    [Nonempty {φ : X // 0 < L φ}] {Ω : ℝ} (hc : criticalFrequency E₀ L < Ω)
+lemma groundEnergy_lt_of_critical_lt [Nonempty {φ : X // 0 < L φ}] {Ω : ℝ} (hc : criticalFrequency E₀ L < Ω)
     (hbΩ : BddBelow (Set.range (rotEnergy E₀ L Ω))) :
     groundEnergy E₀ L Ω < groundEnergy E₀ L 0 := by
   obtain ⟨φ, -, hφ⟩ := exists_rotEnergy_lt hc
@@ -360,12 +359,16 @@ lemma not_bddBelow {Ω : ℝ} (hΩ : ω ^ 2 < Ω ^ 2) :
   rintro ⟨M, hM⟩
   set c := (Ω ^ 2 - ω ^ 2) / 2 with hc
   have hc0 : 0 < c := by rw [hc]; linarith
-  obtain ⟨a, ha⟩ := exists_gt ((rotEnergy E₀ L Ω ψ₀ - M + 1) / c)
+  obtain ⟨a, ha⟩ := exists_gt (max 1 ((rotEnergy E₀ L Ω ψ₀ - M + 1) / c))
   have h := hM (Set.mem_range_self (K.shift a (Ω * a)))
   rw [K.rotEnergy_shift] at h
-  have ha' : rotEnergy E₀ L Ω ψ₀ - M + 1 < c * a := by rwa [div_lt_iff₀' hc0] at ha
-  have hsq : a ≤ a ^ 2 + 1 / 4 := by nlinarith [sq_nonneg (a - 1 / 2)]
-  nlinarith [mul_le_mul_of_nonneg_left hsq hc0.le]
+  have ha1 : 1 < a := (le_max_left _ _).trans_lt ha
+  have ha' : rotEnergy E₀ L Ω ψ₀ - M + 1 < c * a := by
+    rw [← div_lt_iff₀' hc0]; exact (le_max_right _ _).trans_lt ha
+  have hsq : a ≤ a ^ 2 := by nlinarith
+  have : c * a ≤ c * a ^ 2 := mul_le_mul_of_nonneg_left hsq hc0.le
+  rw [hc] at this ha'
+  nlinarith
 
 end KohnFamily
 
