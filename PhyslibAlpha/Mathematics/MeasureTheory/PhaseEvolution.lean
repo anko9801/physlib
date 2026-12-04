@@ -280,14 +280,10 @@ for example the free Schrödinger group read through the Fourier transform. -/
     conjPhaseMul e hω t v = e.symm (phaseMul μ hω t (e v)) := rfl
 
 /-- The transported phase evolution is a jointly continuous isometric group. -/
-@[expose] def phaseGroup (e : F ≃ₗᵢ[ℂ] Lp E 2 μ) (hω : Measurable ω) : IsometricGroup F where
-  free t := (conjPhaseMul e hω t).restrictScalars ℝ
-  free_norm t v := by simp [norm_phaseMul_apply]
-  free_zero v := by simp
-  free_add s t v := by simp [phaseMul_add]
-  free_joint := continuous_prod_of_continuous_lipschitzWith' _ 1
-    (fun t => (AddMonoidHomClass.isometry_of_norm ((conjPhaseMul e hω t).restrictScalars ℝ)
-      (fun v => by simp [norm_phaseMul_apply])).lipschitzWith)
+@[expose] def phaseGroup (e : F ≃ₗᵢ[ℂ] Lp E 2 μ) (hω : Measurable ω) : IsometricGroup F :=
+  .ofContinuous (fun t => (conjPhaseMul e hω t).restrictScalars ℝ)
+    (fun t v => by simp [norm_phaseMul_apply]) (fun v => by simp)
+    (fun s t v => by simp [phaseMul_add])
     (fun v => e.symm.continuous.comp (continuous_phaseMul hω (e v)))
 
 @[simp] lemma phaseGroup_free (e : F ≃ₗᵢ[ℂ] Lp E 2 μ) (hω : Measurable ω) (t : ℝ) (v : F) :

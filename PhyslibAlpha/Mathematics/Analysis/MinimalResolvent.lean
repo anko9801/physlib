@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.LocallyConvex.Barrelled
+public import PhyslibAlpha.Mathematics.Analysis.C0Semigroup
 public import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -410,14 +411,10 @@ lemma laplace_def (x : E) :
 
 omit [IsOrderedAddMonoid E] [CompleteSpace E] in
 lemma integrableOn_laplace (x : E) :
-    IntegrableOn (fun t => Real.exp (-d.rate * t) • S.map t x) (Ioi 0) := by
-  refine Integrable.mono' ((exp_neg_integrableOn_Ioi 0 d.rate_pos).mul_const (S.bound * ‖x‖))
-    ((((Real.continuous_exp.comp (continuous_const.mul continuous_id)).smul
-      (S.continuous_map_apply x))).aestronglyMeasurable)
-    (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht => ?_)
-  rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-  gcongr
-  exact ((S.map t).le_opNorm x).trans (by gcongr; exact S.norm_map_le t (le_of_lt ht))
+    IntegrableOn (fun t => Real.exp (-d.rate * t) • S.map t x) (Ioi 0) :=
+  integrableOn_exp_smul_of_norm_le (C := S.bound * ‖x‖) (ω := 0)
+    (S.continuous_map_apply x).continuousOn (fun t ht => by
+      simpa using (S.map t).le_of_opNorm_le (S.norm_map_le t ht) x) d.rate_pos
 
 omit [IsOrderedAddMonoid E] in
 /-- The trace of the Laplace transform is the Laplace transform of the trace. -/
