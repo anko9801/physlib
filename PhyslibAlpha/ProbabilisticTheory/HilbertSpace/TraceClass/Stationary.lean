@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.MasterResolvent
+public import PhyslibAlpha.ProbabilisticTheory.HilbertSpace.TraceClass.GKLS
 
 /-!
 # Stationary states of quantum Markov semigroups on the trace class
@@ -207,13 +208,6 @@ variable {T : ℝ → SelfAdjointTraceClass H →L[ℝ] SelfAdjointTraceClass H}
   (hω : realTrace ω = 1) (hD : ∀ a, 0 ≤ a → (δ * realTrace a) • ω ≤ T t₀ a)
 include h0 hadd hpos htr ht₀ hδ hω0 hω hD
 
-omit hpos htr hδ hω0 hω hD in
-lemma semigroup_natCast_mul (n : ℕ) : T (n * t₀) = T t₀ ^ n := by
-  induction n with
-  | zero => simpa using h0
-  | succ n ih =>
-    rw [Nat.cast_succ, add_mul, one_mul, hadd _ _ (by positivity) ht₀.le, ih, pow_succ]
-
 /-- **Existence of a stationary state and exponential convergence.** Under the Doeblin condition
 `T_{t₀} ρ ≥ δ Tr(ρ) ω`, the semigroup has a stationary state `ρ_∞`, and every state `σ` satisfies
 `‖T_t σ - ρ_∞‖₁ ≤ 2 (1 - δ)^⌊t / t₀⌋`. -/
@@ -264,7 +258,7 @@ theorem exists_stationary_of_doeblin :
     rwa [le_div_iff₀ ht₀] at h
   have hr : 0 ≤ t - n * t₀ := by linarith
   have hT : T t = T (t - n * t₀) * S ^ n := by
-    rw [← semigroup_natCast_mul h0 hadd ht₀ n, ← hadd _ _ hr (by positivity)]
+    rw [← semigroup_natCast_mul h0 hadd t₀ ht₀.le n, ← hadd _ _ hr (by positivity)]
     congr 1
     ring
   have hdiff : T t σ - ρ = T (t - n * t₀) ((S ^ n) (σ - ρ)) := by

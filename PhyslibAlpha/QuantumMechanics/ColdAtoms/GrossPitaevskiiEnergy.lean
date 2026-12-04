@@ -365,7 +365,8 @@ private lemma lintegral_mul_conv_lt_top' {a b c : EuclideanSpace ℝ (Fin d) →
 
 variable {σ : Index d}
 
-private lemma enorm_m_le (η : EuclideanSpace ℝ (Fin d)) :
+/-- The interaction kernel is bounded pointwise by its bound. -/
+lemma enorm_kernel_le (η : EuclideanSpace ℝ (Fin d)) :
     ‖(m.toFun η : ℂ)‖ₑ ≤ (m.bound : ℝ≥0∞) := by
   rw [← ofReal_norm, Complex.norm_real, ← ENNReal.ofReal_coe_nnreal]
   exact ENNReal.ofReal_le_ofReal (by simpa [Real.norm_eq_abs] using m.abs_le η)
@@ -385,7 +386,7 @@ private lemma enorm_mk_le (F : Profile d) (η : EuclideanSpace ℝ (Fin d)) :
     ‖(m.toFun η : ℂ) * (starRingEnd ℂ) (densityAmplitude σ F η)‖ₑ ≤
       (m.bound : ℝ≥0∞) * autocorrelation σ F η := by
   rw [eNorm_mul, ← ofReal_norm ((starRingEnd ℂ) _), Complex.norm_conj, ofReal_norm]
-  exact mul_le_mul (enorm_m_le m η) (enorm_densityAmplitude_le σ F η) zero_le zero_le
+  exact mul_le_mul (enorm_kernel_le m η) (enorm_densityAmplitude_le σ F η) zero_le zero_le
 
 variable {δ : EuclideanSpace ℝ (Fin d) → ℂ}
 
@@ -412,7 +413,8 @@ private lemma integrable_first (F : Profile d) (hδ : StronglyMeasurable δ)
         rw [← ofReal_norm ((starRingEnd ℂ) _), Complex.norm_conj, ofReal_norm]
         exact enorm_densityAmplitude_le σ F z.1
       rw [eNorm_mul, eNorm_mul, eNorm_mul, hc]
-      exact mul_le_mul (mul_le_mul (enorm_m_le m z.1) hk zero_le zero_le) le_rfl zero_le zero_le
+      exact mul_le_mul (mul_le_mul (enorm_kernel_le m z.1) hk zero_le zero_le) le_rfl
+        zero_le zero_le
   refine (lintegral_mono hbound).trans_lt ?_
   rw [lintegral_prod (fun z : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) =>
       (m.bound : ℝ≥0∞) * autocorrelation σ F z.1 * (‖δ z.2‖ₑ * modulus σ F (z.2 - z.1)))
@@ -455,7 +457,8 @@ private lemma integrable_second (F : Profile d) (hδ : StronglyMeasurable δ)
         rw [← ofReal_norm ((starRingEnd ℂ) _), Complex.norm_conj, ofReal_norm]
         exact enorm_densityAmplitude_le σ F z.1
       rw [eNorm_mul, eNorm_mul, eNorm_mul, hc]
-      exact mul_le_mul (mul_le_mul (enorm_m_le m z.1) hk zero_le zero_le) le_rfl zero_le zero_le
+      exact mul_le_mul (mul_le_mul (enorm_kernel_le m z.1) hk zero_le zero_le) le_rfl
+        zero_le zero_le
   refine (lintegral_mono hbound).trans_lt ?_
   rw [lintegral_prod (fun z : EuclideanSpace ℝ (Fin d) × EuclideanSpace ℝ (Fin d) =>
       (m.bound : ℝ≥0∞) * autocorrelation σ F z.1 * (modulus σ F z.2 * ‖δ (z.2 - z.1)‖ₑ))

@@ -66,15 +66,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 local notation "L2V" => Lp ℂ 2 (volume : Measure V)
 
-private lemma schwartz_translate_toLp (q : V) (f : 𝓢(V, ℂ)) :
-    translate q (f.toLp 2) = (f.compSubConstCLM ℂ (-q)).toLp 2 := by
-  apply Lp.ext
-  filter_upwards [translate_apply_ae q (f.toLp 2),
-    (f.coeFn_toLp 2).comp_tendsto
-      (measurePreserving_add_right volume q).quasiMeasurePreserving.tendsto_ae,
-    (f.compSubConstCLM ℂ (-q)).coeFn_toLp 2] with x h₁ h₂ h₃
-  simpa [h₁, h₃] using h₂
-
 private lemma fourier_schwartz_translate (q : V) (f : 𝓢(V, ℂ)) (ξ : V) :
     𝓕 (f.compSubConstCLM ℂ (-q)) ξ =
       Complex.exp (-Complex.I * ((-1 : ℝ) * translationPhase q ξ : ℝ)) • 𝓕 f ξ := by
