@@ -64,7 +64,7 @@ omit [CompleteSpace E] in
   toIsometricGroup := p.toIsometricGroup
   nonlinearity := p.generator
   lipschitzBound _ := ‖p.generator‖₊
-  lipschitzOn _ := p.generator.lipschitz.lipschitzOnWith
+  lipschitzOn _ := p.generator.lipschitzWith.lipschitzOnWith
 
 /-- A continuous solution of the variation-of-constants equation on a set of times. -/
 @[expose] def IsMildOn (p : IsometricEvolution E) (a : E) (S : Set ℝ) (u : ℝ → E) : Prop :=
