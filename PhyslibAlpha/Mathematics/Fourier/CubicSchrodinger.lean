@@ -40,6 +40,10 @@ fixed function is lower semicontinuous on `L²`.
   depends only on `‖u₀‖₂`.
 - `CubicSchrodinger.norm_flow_le`, `CubicSchrodinger.norm_flow_sub_le` : the bounds of the Duhamel
   map.
+- `CubicSchrodinger.Admissible.norm_flowOf_sub_le` : the Lipschitz bound of the linear Duhamel map
+  `(a, F) ↦ 1_{[0,T]}(e^{itΔ}a + ∫_{s<t} e^{i(t-s)Δ}F(s) ds)` for an admissible pair, shared with
+  `DipolarSchrodinger`.
+- `CubicSchrodinger.existsUnique_fixedPoint_of_half` : the contraction principle on a closed set.
 - `CubicSchrodinger.norm_cubeT_le`, `CubicSchrodinger.norm_cubeT_sub_le` : the space-time Hölder
   bounds of the cubic nonlinearity.
 - `CubicSchrodinger.continuous_duhamel` : the retarded Duhamel term is continuous in time.
@@ -51,8 +55,8 @@ fixed function is lower semicontinuous on `L²`.
 - C. Exponents and cubic Hölder bounds
 - D. The cubic nonlinearity
 - E. The truncated nonlinearity in space-time
-- F. The Strichartz estimates on the line
-- G. The Duhamel map
+- F. The Duhamel map for an admissible pair
+- G. The cubic Duhamel map on the line
 - H. Local well-posedness
 
 ## iv. References
@@ -532,175 +536,292 @@ lemma norm_cubeT_sub_le {T : ℝ} (hT : 0 ≤ T) (u w : Y) :
 
 end Truncated
 
-/-! ## F. The Strichartz estimates on the line -/
+/-! ## F. The Duhamel map for an admissible pair -/
 
-section Line
+section AdmissiblePair
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [hE : Fact (Module.finrank ℝ E = 1)]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {q P : ℝ≥0∞}
 
-local notation "L2E" => Lp ℂ 2 (volume : Measure E)
-local notation "Z" => Lp (Lp ℂ (4 / 3) (volume : Measure E)) (8 / 7) (volume : Measure ℝ)
+/-- The exponents `(q, 4)` of the solution and `(P, 4/3)` of the forcing are admissible on `E`:
+`1 < P < 2`, `1/q + 1/P = 1` and `(d/2)(2/(4/3) - 1) = 2 - 2/P`. -/
+structure Admissible (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (q P : ℝ≥0∞) : Prop where
+  one_lt : 1 < P.toReal
+  lt_two : P.toReal < 2
+  holderConjugate : q.toReal.HolderConjugate P.toReal
+  scaling : (Module.finrank ℝ E : ℝ) / 2 * (2 / (4 / 3 : ℝ) - 1) = 2 - 2 / P.toReal
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-include hE in
-lemma admissible : (Module.finrank ℝ E : ℝ) / 2 * (2 / (4 / 3 : ℝ) - 1) = 2 - 2 / (8 / 7 : ℝ) := by
-  rw [hE.out]
+lemma toReal_four_thirds : (4 / 3 : ℝ≥0∞).toReal = 4 / 3 := by norm_num [ENNReal.toReal_div]
+
+lemma holderConjugate_four_thirds : (4 / 3 : ℝ≥0∞).toReal.HolderConjugate 4 := by
+  rw [toReal_four_thirds, Real.holderConjugate_iff]
   norm_num
 
-/-- The constant of the homogeneous estimate `L²_x → L⁸_t L⁴_x`. -/
-abbrev freeConst : ℝ := adjointConstReal (8 / 7)
+namespace Admissible
 
-/-- The constant of the retarded estimate `L^{8/7}_t L^{4/3}_x → L⁸_t L⁴_x`. -/
-abbrev duhamelConst : ℝ := retardedConst 8 (8 / 7)
+variable (h : Admissible E q P)
+include h
 
-lemma freeConst_nonneg : 0 ≤ freeConst := Real.sqrt_nonneg _
+lemma q_pos : 0 < q.toReal := h.holderConjugate.pos
 
-lemma duhamelConst_nonneg : 0 ≤ duhamelConst :=
-  div_nonneg (sq_nonneg _) (sub_nonneg.2 (Real.rpow_le_one_of_one_le_of_nonpos (by norm_num)
-    (by norm_num)))
+lemma q_ne_zero : q ≠ 0 := fun hq => by simpa [hq] using h.q_pos
 
-lemma eLpNorm_le_ofReal_of_lintegral {g : ℝ → ℝ≥0∞} (hg : AEMeasurable g) {c : ℝ} (hc : 0 ≤ c)
-    (h : ∫⁻ t, g t ^ (8 : ℝ) ≤ ENNReal.ofReal (c ^ (8 : ℝ))) :
-    eLpNorm g 8 volume ≤ ENNReal.ofReal c := by
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by norm_num) (by norm_num) hg.aestronglyMeasurable]
-  simp only [eNorm_eq_self, ENNReal.toReal_ofNat]
-  calc (∫⁻ t, g t ^ (8 : ℝ)) ^ (1 / 8 : ℝ) ≤ ENNReal.ofReal (c ^ (8 : ℝ)) ^ (1 / 8 : ℝ) :=
-        ENNReal.rpow_le_rpow h (by norm_num)
+lemma q_ne_top : q ≠ ⊤ := fun hq => by simpa [hq] using h.q_pos
+
+lemma P_ne_top : P ≠ ⊤ := fun hP => absurd h.one_lt (by simp [hP])
+
+lemma retardedConst_nonneg : 0 ≤ retardedConst q.toReal P.toReal := by
+  have h1 := h.holderConjugate.inv_add_inv_eq_one
+  have h2 : 2⁻¹ < P.toReal⁻¹ := (inv_lt_inv₀ (by norm_num) (by linarith [h.one_lt])).2 h.lt_two
+  refine div_nonneg (sq_nonneg _) (sub_nonneg.2 (Real.rpow_le_one_of_one_le_of_nonpos
+    (by norm_num) ?_))
+  simp only [one_div]
+  linarith
+
+lemma scaling' :
+    (Module.finrank ℝ E : ℝ) / 2 * (2 / (4 / 3 : ℝ≥0∞).toReal - 1) = 2 - 2 / P.toReal := by
+  rw [toReal_four_thirds]
+  exact h.scaling
+
+end Admissible
+
+variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Fact (1 ≤ q)] [Fact (1 ≤ P)]
+
+local notation "L2E" => Lp ℂ 2 (volume : Measure E)
+
+lemma eLpNorm_le_ofReal_of_lintegral_rpow {g : ℝ → ℝ≥0∞} (hg : AEMeasurable g) {c : ℝ}
+    (hc : 0 ≤ c) {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ⊤)
+    (h : ∫⁻ t, g t ^ p.toReal ≤ ENNReal.ofReal (c ^ p.toReal)) :
+    eLpNorm g p volume ≤ ENNReal.ofReal c := by
+  have hpr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hg.aestronglyMeasurable]
+  simp only [eNorm_eq_self]
+  calc (∫⁻ t, g t ^ p.toReal) ^ (1 / p.toReal) ≤
+        ENNReal.ofReal (c ^ p.toReal) ^ (1 / p.toReal) := ENNReal.rpow_le_rpow h (by positivity)
     _ = ENNReal.ofReal c := by
-        rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), ← Real.rpow_mul hc]
-        norm_num
+        rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity), ← Real.rpow_mul hc,
+          mul_one_div_cancel hpr.ne', Real.rpow_one]
 
-omit hE in
 lemma measurable_eLpNorm_comp {U : ℝ → L2E} (hU : Continuous U) (s : ℝ≥0∞) :
     Measurable fun t => eLpNorm (U t) s volume :=
   ((lowerSemicontinuous_eLpNorm s).comp hU).measurable
 
-include hE in
-/-- The homogeneous Strichartz estimate `‖e^{itΔ}u₀‖_{L⁸_t L⁴_x} ≤ C‖u₀‖₂` on the line. -/
+namespace Admissible
+
+variable (h : Admissible E q P)
+include h
+
+omit [Fact (1 ≤ q)] [Fact (1 ≤ P)] in
+/-- The homogeneous Strichartz estimate `‖e^{itΔ}u₀‖_{L^q_t L⁴_x} ≤ C‖u₀‖₂`. -/
 lemma eLpNorm_schrodinger_le (u₀ : L2E) :
-    eLpNorm (fun t => eLpNorm (schrodinger t u₀) 4 volume) 8 volume ≤
-      ENNReal.ofReal (freeConst * ‖u₀‖) := by
-  refine eLpNorm_le_ofReal_of_lintegral
+    eLpNorm (fun t => eLpNorm (schrodinger t u₀) 4 volume) q volume ≤
+      ENNReal.ofReal (adjointConstReal P.toReal * ‖u₀‖) := by
+  refine eLpNorm_le_ofReal_of_lintegral_rpow
     (measurable_eLpNorm_comp (continuous_schrodinger u₀) 4).aemeasurable
-    (mul_nonneg freeConst_nonneg (norm_nonneg _)) ?_
-  have h := lintegral_eLpNorm_schrodinger_rpow_le (ρ := 4 / 3) (r := 4) (q := 8) (P := 8 / 7)
-    (by rw [Real.holderConjugate_iff]; norm_num) (by norm_num) (by norm_num)
-    (by rw [Real.holderConjugate_iff]; norm_num) (by norm_num) (by norm_num) admissible u₀
-  rwa [ENNReal.ofReal_ofNat] at h
+    (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _)) h.q_ne_zero h.q_ne_top ?_
+  have h' := lintegral_eLpNorm_schrodinger_rpow_le (ρ := 4 / 3) (r := 4)
+    (by rw [Real.holderConjugate_iff]; norm_num) (by norm_num) (by norm_num) h.holderConjugate
+    h.one_lt h.lt_two h.scaling u₀
+  rwa [ENNReal.ofReal_ofNat] at h'
 
-include hE in
+omit [Fact (1 ≤ q)] in
 /-- The retarded Strichartz estimate
-`‖∫_{s<t} e^{i(t-s)Δ}F(s) ds‖_{L⁸_t L⁴_x} ≤ K‖F‖_{L^{8/7}_t L^{4/3}_x}` on the line. -/
-lemma eLpNorm_duhamel_le (F : Z) :
-    eLpNorm (fun t => eLpNorm (duhamel (4 / 3) (8 / 7) t F) 4 volume) 8 volume ≤
-      ENNReal.ofReal (duhamelConst * ‖F‖) := by
-  have h43 : (4 / 3 : ℝ≥0∞).toReal = 4 / 3 := by norm_num [ENNReal.toReal_div]
-  have h87 : (8 / 7 : ℝ≥0∞).toReal = 8 / 7 := by norm_num [ENNReal.toReal_div]
-  refine eLpNorm_le_ofReal_of_lintegral
-    (measurable_eLpNorm_comp (continuous_duhamel (by finiteness) F) 4).aemeasurable
-    (mul_nonneg duhamelConst_nonneg (norm_nonneg _)) ?_
-  have h := lintegral_eLpNorm_duhamel_rpow_le (r := 4) (q := 8)
-    (by rw [h43, Real.holderConjugate_iff]; norm_num) (by rw [h43]; norm_num)
-    (by rw [h43]; norm_num) (by rw [h87, Real.holderConjugate_iff]; norm_num)
-    (by rw [h87]; norm_num) (by rw [h87]; norm_num) (by rw [h43, h87]; exact admissible) F
-  rwa [ENNReal.ofReal_ofNat, h87] at h
+`‖∫_{s<t} e^{i(t-s)Δ}F(s) ds‖_{L^q_t L⁴_x} ≤ K‖F‖_{L^P_t L^{4/3}_x}`. -/
+lemma eLpNorm_duhamel_le (F : Lp (Lp ℂ (4 / 3) (volume : Measure E)) P (volume : Measure ℝ)) :
+    eLpNorm (fun t => eLpNorm (duhamel (4 / 3) P t F) 4 volume) q volume ≤
+      ENNReal.ofReal (retardedConst q.toReal P.toReal * ‖F‖) := by
+  refine eLpNorm_le_ofReal_of_lintegral_rpow
+    (measurable_eLpNorm_comp (continuous_duhamel h.P_ne_top F) 4).aemeasurable
+    (mul_nonneg h.retardedConst_nonneg (norm_nonneg _)) h.q_ne_zero h.q_ne_top ?_
+  have h' := lintegral_eLpNorm_duhamel_rpow_le (r := 4) holderConjugate_four_thirds
+    (by rw [toReal_four_thirds]; norm_num) (by rw [toReal_four_thirds]; norm_num)
+    h.holderConjugate h.one_lt h.lt_two h.scaling' F
+  rwa [ENNReal.ofReal_ofNat] at h'
 
-end Line
+omit [Fact (1 ≤ q)] in
+/-- The energy estimate `‖∫_{s<t} e^{i(t-s)Δ}F(s) ds‖₂ ≤ C‖F‖_{L^P_t L^{4/3}_x}`. -/
+lemma norm_duhamel_le (t : ℝ)
+    (F : Lp (Lp ℂ (4 / 3) (volume : Measure E)) P (volume : Measure ℝ)) :
+    ‖duhamel (4 / 3) P t F‖ ≤ adjointConstReal P.toReal * ‖F‖ :=
+  Strichartz.norm_duhamel_le (4 / 3) P (by rw [toReal_four_thirds]; norm_num)
+    (by rw [toReal_four_thirds]; norm_num) h.one_lt h.lt_two h.scaling' t F
 
-/-! ## G. The Duhamel map -/
+end Admissible
+
+/-- The curve `e^{itΔ}a + ∫_{s<t} e^{i(t-s)Δ}F(s) ds` in `L²`. -/
+def curveOf (a : L2E) (F : Lp (Lp ℂ (4 / 3) (volume : Measure E)) P (volume : Measure ℝ))
+    (t : ℝ) : L2E :=
+  schrodinger t a + duhamel (4 / 3) P t F
+
+lemma continuous_curveOf (hP : P ≠ ⊤) (a : L2E)
+    (F : Lp (Lp ℂ (4 / 3) (volume : Measure E)) P (volume : Measure ℝ)) :
+    Continuous (curveOf a F) :=
+  (continuous_schrodinger a).add (continuous_duhamel hP F)
+
+lemma curveOf_sub (a b : L2E) (F G : Lp (Lp ℂ (4 / 3) (volume : Measure E)) P (volume : Measure ℝ))
+    (t : ℝ) : curveOf a F t - curveOf b G t = curveOf (a - b) (F - G) t := by
+  simp only [curveOf, duhamel, map_sub]
+  abel
+
+namespace Admissible
+
+variable (h : Admissible E q P)
+include h
+
+omit [Fact (1 ≤ q)] in
+lemma norm_curveOf_le (a : L2E)
+    (F : Lp (Lp ℂ (4 / 3) (volume : Measure E)) P (volume : Measure ℝ)) (t : ℝ) :
+    ‖curveOf a F t‖ ≤ ‖a‖ + adjointConstReal P.toReal * ‖F‖ :=
+  (norm_add_le _ _).trans (add_le_add (norm_schrodinger t a).le (h.norm_duhamel_le t F))
+
+lemma eLpNorm_curveOf_le (a : L2E)
+    (F : Lp (Lp ℂ (4 / 3) (volume : Measure E)) P (volume : Measure ℝ)) :
+    eLpNorm (fun t => eLpNorm (curveOf a F t) 4 volume) q volume ≤
+      ENNReal.ofReal (adjointConstReal P.toReal * ‖a‖) +
+        ENNReal.ofReal (retardedConst q.toReal P.toReal * ‖F‖) := by
+  set f : ℝ → ℝ≥0∞ := fun t => eLpNorm (schrodinger t a) 4 volume
+  set g : ℝ → ℝ≥0∞ := fun t => eLpNorm (duhamel (4 / 3) P t F) 4 volume
+  have hpt : ∀ t, ‖eLpNorm (curveOf a F t) 4 volume‖ₑ ≤ ‖(f + g) t‖ₑ := fun t => by
+    rw [eNorm_eq_self, eNorm_eq_self, curveOf, eLpNorm_congr_ae (Lp.coeFn_add _ _)]
+    exact eLpNorm_add_le (by norm_num)
+  calc eLpNorm (fun t => eLpNorm (curveOf a F t) 4 volume) q volume ≤ eLpNorm (f + g) q volume :=
+        eLpNorm_mono_eNorm ((measurable_eLpNorm_comp (continuous_curveOf h.P_ne_top a F)
+          4).aemeasurable.aestronglyMeasurable) hpt
+    _ ≤ eLpNorm f q volume + eLpNorm g q volume := eLpNorm_add_le Fact.out
+    _ ≤ _ := add_le_add (h.eLpNorm_schrodinger_le a) (h.eLpNorm_duhamel_le F)
+
+lemma eLpNorm_liftLp_curveOf_le (a : L2E)
+    (F : Lp (Lp ℂ (4 / 3) (volume : Measure E)) P (volume : Measure ℝ)) :
+    eLpNorm (fun t => liftLp 4 (curveOf a F t)) q volume ≤
+      ENNReal.ofReal (adjointConstReal P.toReal * ‖a‖) +
+        ENNReal.ofReal (retardedConst q.toReal P.toReal * ‖F‖) := by
+  refine (eLpNorm_mono_eNorm (stronglyMeasurable_liftLp (by norm_num)
+    (continuous_curveOf h.P_ne_top a F)).aestronglyMeasurable fun t => ?_).trans
+      (h.eLpNorm_curveOf_le a F)
+  rw [eNorm_eq_self]
+  exact enorm_liftLp_le _
+
+lemma memLp_flowOf (T : ℝ) (a : L2E)
+    (F : Lp (Lp ℂ (4 / 3) (volume : Measure E)) P (volume : Measure ℝ)) :
+    MemLp ((Icc 0 T).indicator fun t => liftLp 4 (curveOf a F t)) q volume :=
+  (eLpNorm_indicator_le _ measurableSet_Icc.nullMeasurableSet).trans_lt
+    ((h.eLpNorm_liftLp_curveOf_le a F).trans_lt (by finiteness))
+
+end Admissible
+
+/-- The Duhamel map `1_{[0,T]}(t)(e^{itΔ}a + ∫_{s<t} e^{i(t-s)Δ}F(s) ds)` into `L^q_t L⁴_x`. -/
+def flowOf (h : Admissible E q P) (T : ℝ) (a : L2E)
+    (F : Lp (Lp ℂ (4 / 3) (volume : Measure E)) P (volume : Measure ℝ)) :
+    Lp (Lp ℂ 4 (volume : Measure E)) q (volume : Measure ℝ) :=
+  (h.memLp_flowOf T a F).toLp _
+
+namespace Admissible
+
+variable (h : Admissible E q P)
+
+lemma coeFn_flowOf (T : ℝ) (a : L2E)
+    (F : Lp (Lp ℂ (4 / 3) (volume : Measure E)) P (volume : Measure ℝ)) :
+    ⇑(flowOf h T a F) =ᵐ[volume] (Icc 0 T).indicator fun t => liftLp 4 (curveOf a F t) :=
+  MemLp.coeFn_toLp _
+
+/-- The Duhamel map is bounded by `C‖a‖₂ + K‖F‖`. -/
+lemma norm_flowOf_le (T : ℝ) (a : L2E)
+    (F : Lp (Lp ℂ (4 / 3) (volume : Measure E)) P (volume : Measure ℝ)) :
+    ‖flowOf h T a F‖ ≤ adjointConstReal P.toReal * ‖a‖ +
+      retardedConst q.toReal P.toReal * ‖F‖ := by
+  have := h.retardedConst_nonneg
+  have : 0 ≤ adjointConstReal P.toReal := Real.sqrt_nonneg _
+  refine norm_le_of_enorm_le (by positivity) ?_
+  rw [Lp.eNorm_def, eLpNorm_congr_ae (h.coeFn_flowOf T a F), ENNReal.ofReal_add (by positivity)
+    (by positivity)]
+  exact (eLpNorm_indicator_le _ measurableSet_Icc.nullMeasurableSet).trans
+    (h.eLpNorm_liftLp_curveOf_le a F)
+
+/-- The Duhamel map is Lipschitz: `‖Φ(a, F) - Φ(b, G)‖ ≤ C‖a - b‖₂ + K‖F - G‖`. -/
+lemma norm_flowOf_sub_le (T : ℝ) (a b : L2E)
+    (F G : Lp (Lp ℂ (4 / 3) (volume : Measure E)) P (volume : Measure ℝ)) :
+    ‖flowOf h T a F - flowOf h T b G‖ ≤ adjointConstReal P.toReal * ‖a - b‖ +
+      retardedConst q.toReal P.toReal * ‖F - G‖ := by
+  have hae : ⇑(flowOf h T a F - flowOf h T b G) =ᵐ[volume] (Icc 0 T).indicator
+      fun t => liftLp 4 (curveOf a F t) - liftLp 4 (curveOf b G t) := by
+    filter_upwards [Lp.coeFn_sub (flowOf h T a F) (flowOf h T b G), h.coeFn_flowOf T a F,
+      h.coeFn_flowOf T b G] with t h1 h2 h3
+    rw [h1, Pi.sub_apply, h2, h3]
+    by_cases ht : t ∈ Icc 0 T
+    · simp only [indicator_of_mem ht]
+    · simp only [indicator_of_notMem ht, sub_zero]
+  have hpt : ∀ t, ‖liftLp 4 (curveOf a F t) - liftLp 4 (curveOf b G t)‖ₑ ≤
+      ‖eLpNorm (curveOf (a - b) (F - G) t) 4 volume‖ₑ := fun t => by
+    rw [eNorm_eq_self, ← curveOf_sub]
+    exact enorm_liftLp_sub_le _ _
+  have := h.retardedConst_nonneg
+  have : 0 ≤ adjointConstReal P.toReal := Real.sqrt_nonneg _
+  refine norm_le_of_enorm_le (by positivity) ?_
+  rw [Lp.eNorm_def, eLpNorm_congr_ae hae, ENNReal.ofReal_add (by positivity) (by positivity)]
+  refine (eLpNorm_indicator_le _ measurableSet_Icc.nullMeasurableSet).trans
+    ((eLpNorm_mono_eNorm ((stronglyMeasurable_liftLp (by norm_num)
+      (continuous_curveOf h.P_ne_top a F)).sub (stronglyMeasurable_liftLp (by norm_num)
+        (continuous_curveOf h.P_ne_top b G))).aestronglyMeasurable hpt).trans ?_)
+  exact h.eLpNorm_curveOf_le _ _
+
+end Admissible
+
+/-- **Banach's fixed point theorem on a closed set.** A self-map of a nonempty closed subset of a
+complete metric space that halves distances there has a unique fixed point in it. -/
+theorem existsUnique_fixedPoint_of_half {X : Type*} [MetricSpace X] [CompleteSpace X]
+    {s : Set X} (hs : IsClosed s) {x₀ : X} (hx₀ : x₀ ∈ s) {f : X → X} (hf : MapsTo f s s)
+    (hd : ∀ {u w}, u ∈ s → w ∈ s → dist (f u) (f w) ≤ 1 / 2 * dist u w) :
+    ∃! u, u ∈ s ∧ f u = u := by
+  have hc : ContractingWith (1 / 2 : NNReal) (hf.restrict f s s) := by
+    refine ⟨by rw [← NNReal.coe_lt_coe]; norm_num, LipschitzWith.of_dist_le_mul fun x y => ?_⟩
+    simp only [Subtype.dist_eq, MapsTo.val_restrict_apply, NNReal.coe_div, NNReal.coe_one,
+      NNReal.coe_ofNat]
+    exact hd x.2 y.2
+  obtain ⟨u, hu, hfix, -⟩ := hc.exists_fixedPoint' hs.isComplete hf hx₀ (edist_ne_top _ _)
+  refine ⟨u, ⟨hu, hfix⟩, fun w ⟨hw, hwfix⟩ => ?_⟩
+  have h := hd hw hu
+  rw [hwfix, hfix] at h
+  exact dist_le_zero.1 (by linarith [dist_nonneg (x := w) (y := u)])
+
+end AdmissiblePair
+
+/-! ## G. The cubic Duhamel map on the line -/
 
 section Flow
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [hE : Fact (Module.finrank ℝ E = 1)]
 
-local notation "L2E" => Lp ℂ 2 (volume : Measure E)
 local notation "Y" => Lp (Lp ℂ 4 (volume : Measure E)) 8 (volume : Measure ℝ)
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+include hE in
+/-- The pair `(8, 4)` with dual exponents `(8/7, 4/3)` is admissible on the line. -/
+lemma admissible : Admissible E 8 (8 / 7) where
+  one_lt := by norm_num [ENNReal.toReal_div]
+  lt_two := by norm_num [ENNReal.toReal_div]
+  holderConjugate := by norm_num [ENNReal.toReal_div, Real.holderConjugate_iff]
+  scaling := by rw [hE.out]; norm_num [ENNReal.toReal_div]
+
+/-- The constant of the homogeneous estimate `L²_x → L⁸_t L⁴_x`. -/
+abbrev freeConst : ℝ := adjointConstReal (8 / 7 : ℝ≥0∞).toReal
+
+/-- The constant of the retarded estimate `L^{8/7}_t L^{4/3}_x → L⁸_t L⁴_x`. -/
+abbrev duhamelConst : ℝ := retardedConst (8 : ℝ≥0∞).toReal (8 / 7 : ℝ≥0∞).toReal
+
+lemma freeConst_nonneg : 0 ≤ freeConst := Real.sqrt_nonneg _
+
+lemma duhamelConst_nonneg : 0 ≤ duhamelConst :=
+  div_nonneg (sq_nonneg _) (sub_nonneg.2 (Real.rpow_le_one_of_one_le_of_nonpos (by norm_num)
+    (by norm_num [ENNReal.toReal_div])))
 
 variable (κ : ℂ) (u₀ : Lp ℂ 2 (volume : Measure E)) (T : ℝ)
 
-/-- The right-hand side of the Duhamel formula `e^{itΔ}u₀ + κ∫_0^{min(t,T)} e^{i(t-s)Δ}|u|²u ds`,
-as a continuous curve in `L²`. -/
-def curve (u : Y) (t : ℝ) : L2E := schrodinger t u₀ + duhamel (4 / 3) (8 / 7) t (κ • cubeT T u)
-
-omit hE in
-lemma duhamel_sub (t : ℝ)
-    (F G : Lp (Lp ℂ (4 / 3) (volume : Measure E)) (8 / 7) (volume : Measure ℝ)) :
-    duhamel (4 / 3) (8 / 7) t F - duhamel (4 / 3) (8 / 7) t G =
-      duhamel (4 / 3) (8 / 7) t (F - G) := by
-  simp only [duhamel, map_sub]
-
-omit hE in
-lemma continuous_curve (u : Y) : Continuous (curve κ u₀ T u) :=
-  (continuous_schrodinger u₀).add (continuous_duhamel (by finiteness) _)
-
-omit hE in
-lemma stronglyMeasurable_liftLp_curve (u : Y) :
-    StronglyMeasurable fun t => liftLp 4 (curve κ u₀ T u t) :=
-  stronglyMeasurable_liftLp (by norm_num) (continuous_curve κ u₀ T u)
-
 include hE in
-lemma eLpNorm_liftLp_curve_le (u : Y) :
-    eLpNorm (fun t => liftLp 4 (curve κ u₀ T u t)) 8 volume ≤
-      ENNReal.ofReal (freeConst * ‖u₀‖) + ENNReal.ofReal (duhamelConst * ‖κ • cubeT T u‖) := by
-  set a : ℝ → ℝ≥0∞ := fun t => eLpNorm (schrodinger t u₀) 4 volume
-  set b : ℝ → ℝ≥0∞ := fun t => eLpNorm (duhamel (4 / 3) (8 / 7) t (κ • cubeT T u)) 4 volume
-  have hpt : ∀ t, ‖liftLp 4 (curve κ u₀ T u t)‖ₑ ≤ ‖(a + b) t‖ₑ := fun t => by
-    rw [eNorm_eq_self]
-    refine (enorm_liftLp_le _).trans ?_
-    rw [curve, eLpNorm_congr_ae (Lp.coeFn_add _ _)]
-    exact eLpNorm_add_le (by norm_num)
-  calc eLpNorm (fun t => liftLp 4 (curve κ u₀ T u t)) 8 volume ≤ eLpNorm (a + b) 8 volume :=
-        eLpNorm_mono_eNorm (stronglyMeasurable_liftLp_curve κ u₀ T u).aestronglyMeasurable hpt
-    _ ≤ eLpNorm a 8 volume + eLpNorm b 8 volume := eLpNorm_add_le (by norm_num)
-    _ ≤ _ := add_le_add (eLpNorm_schrodinger_le u₀) (eLpNorm_duhamel_le _)
-
-include hE in
-lemma memLp_flow (u : Y) :
-    MemLp ((Icc 0 T).indicator fun t => liftLp 4 (curve κ u₀ T u t)) 8 volume := by
-  rw [MemLp]
-  refine (eLpNorm_indicator_le _ measurableSet_Icc.nullMeasurableSet).trans_lt
-    ((eLpNorm_liftLp_curve_le κ u₀ T u).trans_lt ?_)
-  finiteness
-
 /-- The Duhamel map `u ↦ 1_{[0,T]}(t) (e^{itΔ}u₀ + κ∫_0^t e^{i(t-s)Δ}|u|²u(s) ds)` on
 `L⁸_t L⁴_x`. Its fixed points are the solutions of the cubic Schrödinger equation
 `i∂ₜu = -Δu + iκ|u|²u` on `[0, T]` in Duhamel form. -/
-def flow (u : Y) : Y := (memLp_flow κ u₀ T u).toLp _
-
-lemma coeFn_flow (u : Y) :
-    ⇑(flow κ u₀ T u) =ᵐ[volume] (Icc 0 T).indicator fun t => liftLp 4 (curve κ u₀ T u t) :=
-  MemLp.coeFn_toLp _
-
-lemma enorm_flow_le (u : Y) :
-    ‖flow κ u₀ T u‖ₑ ≤
-      ENNReal.ofReal (freeConst * ‖u₀‖) + ENNReal.ofReal (duhamelConst * ‖κ • cubeT T u‖) := by
-  rw [Lp.eNorm_def, eLpNorm_congr_ae (coeFn_flow κ u₀ T u)]
-  exact (eLpNorm_indicator_le _ measurableSet_Icc.nullMeasurableSet).trans
-    (eLpNorm_liftLp_curve_le κ u₀ T u)
-
-lemma enorm_flow_sub_le (u w : Y) :
-    ‖flow κ u₀ T u - flow κ u₀ T w‖ₑ ≤
-      ENNReal.ofReal (duhamelConst * ‖κ • (cubeT T u - cubeT T w)‖) := by
-  have hae : ⇑(flow κ u₀ T u - flow κ u₀ T w) =ᵐ[volume] (Icc 0 T).indicator
-      fun t => liftLp 4 (curve κ u₀ T u t) - liftLp 4 (curve κ u₀ T w t) := by
-    filter_upwards [Lp.coeFn_sub (flow κ u₀ T u) (flow κ u₀ T w), coeFn_flow κ u₀ T u,
-      coeFn_flow κ u₀ T w] with t h1 h2 h3
-    rw [h1, Pi.sub_apply, h2, h3]
-    by_cases ht : t ∈ Icc 0 T
-    · simp only [indicator_of_mem ht]
-    · simp only [indicator_of_notMem ht, sub_zero]
-  have hpt : ∀ t, ‖liftLp 4 (curve κ u₀ T u t) - liftLp 4 (curve κ u₀ T w t)‖ₑ ≤
-      ‖eLpNorm (duhamel (4 / 3) (8 / 7) t (κ • (cubeT T u - cubeT T w))) 4 volume‖ₑ := fun t => by
-    rw [eNorm_eq_self]
-    refine (enorm_liftLp_sub_le _ _).trans (le_of_eq ?_)
-    rw [curve, curve, add_sub_add_left_eq_sub, duhamel_sub, smul_sub]
-  rw [Lp.eNorm_def, eLpNorm_congr_ae hae]
-  refine (eLpNorm_indicator_le _ measurableSet_Icc.nullMeasurableSet).trans
-    ((eLpNorm_mono_eNorm ((stronglyMeasurable_liftLp_curve κ u₀ T u).sub
-      (stronglyMeasurable_liftLp_curve κ u₀ T w)).aestronglyMeasurable hpt).trans ?_)
-  exact eLpNorm_duhamel_le _
+def flow (u : Y) : Y := flowOf admissible T u₀ (κ • cubeT T u)
 
 variable {T}
 
@@ -709,26 +830,20 @@ variable {T}
 lemma norm_flow_le (hT : 0 ≤ T) (u : Y) :
     ‖flow κ u₀ T u‖ ≤ freeConst * ‖u₀‖ + duhamelConst * ‖κ‖ * Real.sqrt T * ‖u‖ ^ 3 := by
   have hK := duhamelConst_nonneg
-  have h1 : duhamelConst * ‖κ • cubeT T u‖ ≤ duhamelConst * ‖κ‖ * Real.sqrt T * ‖u‖ ^ 3 := by
-    rw [norm_smul]
-    calc duhamelConst * (‖κ‖ * ‖cubeT T u‖) ≤ duhamelConst * (‖κ‖ * (‖u‖ ^ 3 * Real.sqrt T)) := by
-          gcongr
-          exact norm_cubeT_le hT u
-      _ = _ := by ring
-  refine norm_le_of_enorm_le (by have := freeConst_nonneg; positivity)
-    ((enorm_flow_le κ u₀ T u).trans ?_)
-  rw [← ENNReal.ofReal_add (mul_nonneg freeConst_nonneg (norm_nonneg _))
-    (mul_nonneg hK (norm_nonneg _))]
-  exact ENNReal.ofReal_le_ofReal (add_le_add le_rfl h1)
+  refine (admissible.norm_flowOf_le T u₀ _).trans (add_le_add le_rfl ?_)
+  rw [norm_smul]
+  calc duhamelConst * (‖κ‖ * ‖cubeT T u‖) ≤ duhamelConst * (‖κ‖ * (‖u‖ ^ 3 * Real.sqrt T)) := by
+        gcongr
+        exact norm_cubeT_le hT u
+    _ = _ := by ring
 
 /-- The Duhamel map is Lipschitz on balls with constant `2K|κ|√T(‖u‖² + ‖w‖²)`. -/
 lemma norm_flow_sub_le (hT : 0 ≤ T) (u w : Y) :
     ‖flow κ u₀ T u - flow κ u₀ T w‖ ≤
       2 * duhamelConst * ‖κ‖ * Real.sqrt T * (‖u‖ ^ 2 + ‖w‖ ^ 2) * ‖u - w‖ := by
   have hK := duhamelConst_nonneg
-  refine norm_le_of_enorm_le (by positivity) ((enorm_flow_sub_le κ u₀ T u w).trans ?_)
-  refine ENNReal.ofReal_le_ofReal ?_
-  rw [norm_smul]
+  refine (admissible.norm_flowOf_sub_le T u₀ u₀ _ _).trans ?_
+  rw [sub_self, norm_zero, mul_zero, zero_add, ← smul_sub, norm_smul]
   calc duhamelConst * (‖κ‖ * ‖cubeT T u - cubeT T w‖)
       ≤ duhamelConst * (‖κ‖ * (2 * (‖u‖ ^ 2 + ‖w‖ ^ 2) * ‖u - w‖ * Real.sqrt T)) := by
         gcongr
@@ -839,26 +954,12 @@ datum `u₀ ∈ L²(ℝ)` and coupling `κ ∈ ℂ` there is a unique `u` in the
 `T > 0` depends only on `‖u₀‖₂`. -/
 theorem exists_unique_solution :
     ∃! u : Y, u ∈ Metric.closedBall 0 (radius ‖u₀‖) ∧ flow κ u₀ (localTime κ ‖u₀‖) u = u := by
-  set f := flow κ u₀ (localTime κ ‖u₀‖)
-  set s := Metric.closedBall (0 : Y) (radius ‖u₀‖)
   have hR0 : 0 ≤ radius ‖u₀‖ := by
     have := freeConst_nonneg
     rw [radius]
     positivity
-  have hsf := mapsTo_flow κ u₀
-  have hc : ContractingWith (1 / 2 : NNReal) (hsf.restrict f s s) := by
-    refine ⟨by rw [← NNReal.coe_lt_coe]; norm_num, ?_⟩
-    refine LipschitzWith.of_dist_le_mul fun x y => ?_
-    simp only [Subtype.dist_eq, MapsTo.val_restrict_apply, NNReal.coe_div, NNReal.coe_one,
-      NNReal.coe_ofNat]
-    exact dist_flow_le κ u₀ x.2 y.2
-  obtain ⟨u, hu, hfix, -⟩ := hc.exists_fixedPoint' Metric.isClosed_closedBall.isComplete hsf
-    (Metric.mem_closedBall_self hR0) (edist_ne_top _ _)
-  refine ⟨u, ⟨hu, hfix⟩, fun w ⟨hw, hwfix⟩ => ?_⟩
-  have h := dist_flow_le κ u₀ hw hu
-  rw [show flow κ u₀ (localTime κ ‖u₀‖) w = w from hwfix,
-    show flow κ u₀ (localTime κ ‖u₀‖) u = u from hfix] at h
-  exact dist_le_zero.1 (by linarith [dist_nonneg (x := w) (y := u)])
+  exact existsUnique_fixedPoint_of_half Metric.isClosed_closedBall
+    (Metric.mem_closedBall_self hR0) (mapsTo_flow κ u₀) (dist_flow_le κ u₀)
 
 end WellPosedness
 

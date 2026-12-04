@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.ODE.Gronwall
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Tactic.Ring
+import Physlib.Mathematics.ForMathlib.StrongConvergence
 
 /-!
 # Semilinear evolution equations with locally Lipschitz nonlinearity
@@ -692,34 +693,6 @@ section Hamiltonian
 
 variable {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
 
-omit [CompleteSpace E] in
-/-- Uniformly bounded operators converging strongly, applied to converging vectors, converge. -/
-lemma tendsto_apply_of_norm_le' {ι : Type*} {l : Filter ι} {U : ι → E →L[ℝ] Y}
-    {U₀ : E →L[ℝ] Y} {z : ι → E} {z₀ : E} {C : ℝ} (hU : ∀ i, ‖U i‖ ≤ C)
-    (hUz : Tendsto (fun i => U i z₀) l (𝓝 (U₀ z₀))) (hz : Tendsto z l (𝓝 z₀)) :
-    Tendsto (fun i => U i (z i)) l (𝓝 (U₀ z₀)) := by
-  have hC : Tendsto (fun i => C * ‖z i - z₀‖) l (𝓝 0) := by
-    simpa using (tendsto_iff_norm_sub_tendsto_zero.mp hz).const_mul C
-  have h : Tendsto (fun i => U i (z i - z₀)) l (𝓝 0) :=
-    squeeze_zero_norm (fun i => (U i).le_of_opNorm_le (hU i) _) hC
-  simpa using h.add hUz
-
-omit [CompleteSpace E] in
-/-- **Product rule** for a uniformly bounded, strongly continuous family of operators applied
-to a differentiable curve. -/
-lemma hasDerivAt_apply_of_norm_le' {U : ℝ → E →L[ℝ] Y} {y : ℝ → E} {y' : E} {d : Y} {s C : ℝ}
-    (hU : ∀ r, ‖U r‖ ≤ C) (hUc : ∀ v, Continuous fun r => U r v) (hy : HasDerivAt y y' s)
-    (hd : HasDerivAt (fun r => U r (y s)) d s) :
-    HasDerivAt (fun r => U r (y r)) (U s y' + d) s := by
-  rw [hasDerivAt_iff_tendsto_slope_zero] at hy hd ⊢
-  have hs : Tendsto (fun t : ℝ => s + t) (𝓝[≠] 0) (𝓝 s) := by
-    have h : Tendsto (fun t : ℝ => s + t) (𝓝 0) (𝓝 (s + 0)) := tendsto_const_nhds.add tendsto_id
-    simpa using h.mono_left nhdsWithin_le_nhds
-  have h1 := tendsto_apply_of_norm_le' (fun t => hU (s + t)) ((hUc y').tendsto s |>.comp hs) hy
-  refine (h1.add hd).congr fun t => ?_
-  simp only [map_sub, smul_sub, ContinuousLinearMap.map_smul_of_tower]
-  abel
-
 /-- **Differentiability in a weaker space.** If the free flow becomes differentiable after the
 embedding `J`, `d/dt J U(t) x = B U(t) x`, then so does every mild solution in the interior of
 its interval, with derivative `B u + J N(u)`. -/
@@ -739,7 +712,7 @@ lemma IsMildOn.hasDerivAt_map {p : SemilinearEvolution E} {a : E} {T : ℝ} {u :
   have hUc : ∀ x, Continuous fun s => (J ∘L p.free s) x := fun x =>
     J.continuous.comp (p.free_joint.comp (continuous_id.prodMk continuous_const))
   have h := (picard_deriv hz hv r (Ioo_subset_Icc_self hr)).hasDerivAt (Icc_mem_nhds hr.1 hr.2)
-  have hJ := hasDerivAt_apply_of_norm_le' hU hUc h (hJB r (v r))
+  have hJ := ContinuousLinearMap.hasDerivAt_apply_of_norm_le hU hUc h (hJB r (v r))
   have hc : ∀ x, p.free r (p.free (-r) x) = x := fun x => by
     rw [p.free_add, add_neg_cancel, p.free_zero]
   have hfun : (fun s => J (u s)) = fun s => (J ∘L p.free s) (v s) := by
@@ -777,7 +750,7 @@ lemma IsMildOn.energy_eq {p : SemilinearEvolution E} {a : E} {T : ℝ} {u : ℝ 
       HasDerivWithinAt (fun s => 𝓔 (J (p.free s (v s)))) 0 (Ioi r) r := by
     have h := (picard_deriv hz hv r (Ioo_subset_Icc_self hr)).hasDerivAt
       (Icc_mem_nhds hr.1 hr.2)
-    have hJ := hasDerivAt_apply_of_norm_le' hU hUc h (hJB r (v r))
+    have hJ := ContinuousLinearMap.hasDerivAt_apply_of_norm_le hU hUc h (hJB r (v r))
     have hE := (hD _).comp_hasDerivAt r hJ
     apply hE.hasDerivWithinAt.congr_deriv
     change D (J (p.free r (v r))) (J (p.free r (p.free (-r) (p.nonlinearity

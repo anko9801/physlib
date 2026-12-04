@@ -664,9 +664,6 @@ noncomputable def pairKernel (Z₀ A P : E →L[ℂ] E) (ω : α → ℝ) (R : �
     (j : α × α) (u : ℝ) : E →L[ℂ] E :=
   phase (-ω j.2) u • (R j.1 * memoryKernel Z₀ A P κ u * R j.2)
 
-lemma continuous_phase (ν : ℝ) : Continuous (phase ν) := by
-  unfold phase; fun_prop
-
 omit [Fintype α] in
 lemma continuous_pairKernel (Z₀ A P : E →L[ℂ] E) (ω : α → ℝ) (R : α → E →L[ℂ] E) (κ : ℝ)
     (j : α × α) : Continuous (pairKernel Z₀ A P ω R κ j) :=
@@ -682,13 +679,6 @@ lemma norm_pairKernel_le (Z₀ A P : E →L[ℂ] E) (ω : α → ℝ) (R : α �
       ≤ ‖R j.1‖ * ‖memoryKernel Z₀ A P κ u‖ * ‖R j.2‖ :=
         (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _))
     _ = _ := by ring
-
-lemma phase_mul_phase (ωa ωb t s : ℝ) :
-    phase ωa (-t) * phase ωb s = phase (ωb - ωa) t * phase (-ωb) (t - s) := by
-  simp only [phase, ← Complex.exp_add]
-  congr 1
-  push_cast
-  ring
 
 /-- **The interaction picture.** If the free dynamics on the range of `P` has the discrete
 decomposition `e^{t Z₀} P = Σ_a e^{i ω_a t} Π_a`, the interaction-picture state
@@ -731,7 +721,7 @@ theorem hasDerivAt_interaction (hP : P * P = P) (hPZ : Commute P Z₀) (hPAP : P
       map_smul, Fintype.sum_prod_type, pairKernel, pairFreq, hmul, Finset.smul_sum, smul_smul]
     refine Finset.sum_comm.trans (Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl
       fun b _ => ?_)
-    rw [mul_comm, phase_mul_phase]
+    rw [mul_comm, phase_mul_phase (c := ω b - ω a) (z := t) (e := -ω b) (w := t - s) (by ring)]
   have hint : ∀ j : α × α, IntervalIntegrable
       (fun s => pairKernel Z₀ A P ω R κ j (t - s) (y s)) volume 0 t := fun j =>
     (((continuous_pairKernel Z₀ A P ω R κ j).comp (continuous_const.sub continuous_id)).clm_apply
