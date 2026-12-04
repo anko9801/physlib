@@ -313,7 +313,7 @@ def timeReversal (ω g : ℝ) :
 /-- The lab-frame energy is bounded below by `0` for `g ≥ 0`. -/
 lemma bddBelow_energy {ω g : ℝ} (hg : 0 ≤ g) : BddBelow (Set.range fun S : State => S.energy ω g) :=
   ⟨0, Set.forall_mem_range.2 fun S => by
-    simpa using S.rotEnergy_nonneg ω g (Ω := 0) (by positivity) hg⟩
+    simpa using S.rotEnergy_nonneg ω g (Ω := 0) (by nlinarith [sq_nonneg ω]) hg⟩
 
 /-- For `|Ω| ≤ ω` and `g ≥ 0` the rotating energy is bounded below, so the ground energy is
 finite. -/
@@ -324,13 +324,14 @@ lemma bddBelow_rotEnergy {ω g Ω : ℝ} (hΩ : Ω ^ 2 ≤ ω ^ 2) (hg : 0 ≤ g
 
 /-- **Nucleation threshold for the concrete functional.** For `0 ≤ Ω < Ω_c`, every minimizer of
 the rotating Gross–Pitaevskii energy is a non-rotating ground state. -/
-lemma isMinimizer_zero_of_lt_critical [Nonempty State] {ω g Ω : ℝ} (hg : 0 ≤ g) (h0 : 0 ≤ Ω)
+lemma isMinimizer_zero_of_lt_critical {ω g Ω : ℝ} (hg : 0 ≤ g) (h0 : 0 ≤ Ω)
     (hc : Ω < RotatingVariational.criticalFrequency (fun S : State => S.energy ω g)
       (fun S => S.angularMomentum)) {S : State}
     (hS : RotatingVariational.IsMinimizer (fun S : State => S.energy ω g)
       (fun S => S.angularMomentum) Ω S) :
     S.angularMomentum = 0 ∧ RotatingVariational.IsMinimizer (fun S : State => S.energy ω g)
       (fun S => S.angularMomentum) 0 S :=
+  haveI : Nonempty State := ⟨S⟩
   RotatingVariational.isMinimizer_zero_of_lt_critical (timeReversal ω g) (bddBelow_energy hg) h0
     hc hS
 
