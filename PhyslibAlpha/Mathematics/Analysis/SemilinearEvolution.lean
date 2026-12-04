@@ -5,7 +5,10 @@ Authors: anko9801
 -/
 module
 
-public import PhyslibAlpha.Mathematics.Analysis.IsometricEvolution
+public import Mathlib.Analysis.ODE.ExistUnique
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.Tactic.Ring
 
 /-!
 # Semilinear evolution equations with locally Lipschitz nonlinearity
@@ -32,6 +35,7 @@ orthogonal to its argument conserves the norm (the particle number), which is su
 
 ## ii. Key results
 
+- `IsometricGroup` : a jointly continuous group of linear isometries, the free evolution.
 - `SemilinearEvolution.IsMildOn.eqOn` : mild solutions with the same initial value agree.
 - `SemilinearEvolution.exists_unique_local` : local existence and uniqueness.
 - `SemilinearEvolution.IsMildOn.dist_le` : Lipschitz dependence on the initial value.
@@ -67,6 +71,37 @@ open MeasureTheory Filter Set Metric
 open scoped Topology NNReal
 
 /-! ## A. The equation and the interaction picture -/
+
+/-- A jointly continuous group of linear isometries of a Banach space. -/
+structure IsometricGroup (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] where
+  /-- The free group. -/
+  free : ℝ → E →L[ℝ] E
+  /-- Each free map preserves the norm. -/
+  free_norm : ∀ t a, ‖free t a‖ = ‖a‖
+  /-- The time-zero map is the identity. -/
+  free_zero : ∀ a, free 0 a = a
+  /-- Time-addition law. -/
+  free_add : ∀ s t a, free s (free t a) = free (s + t) a
+  /-- Joint strong continuity. -/
+  free_joint : Continuous (fun z : ℝ × E => free z.1 z.2)
+
+/-- Independent copies of an isometric group indexed by a finite type, with the
+supremum norm. -/
+@[expose] def IsometricGroup.pi {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (g : IsometricGroup E) (ι : Type*) [Fintype ι] : IsometricGroup (ι → E) where
+  free t := ContinuousLinearMap.pi fun i => g.free t ∘L ContinuousLinearMap.proj i
+  free_norm t x := by
+    apply le_antisymm
+    · exact (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i => by
+        simpa [g.free_norm] using norm_le_pi_norm x i
+    · apply (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2
+      intro i
+      simpa [g.free_norm] using
+        norm_le_pi_norm (fun j => g.free t (x j)) i
+  free_zero x := funext fun i => g.free_zero (x i)
+  free_add s t x := funext fun i => g.free_add s t (x i)
+  free_joint := continuous_pi fun i => g.free_joint.comp
+    (continuous_fst.prodMk ((continuous_apply i).comp continuous_snd))
 
 /-- An isometric free group with a nonlinearity that is Lipschitz on every closed ball. -/
 structure SemilinearEvolution (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -290,6 +325,15 @@ lemma IsMildOn.eqOn {p : SemilinearEvolution E} {a : E} {T : ℝ} {u w : ℝ →
   have he := (picard_of_mild uIcc_subset_Icc_zero hu).eqOn hT
     (picard_of_mild uIcc_subset_Icc_zero hw) ht
   simpa [p.free_add, p.free_zero] using congrArg (p.free t) he
+
+/-- **Interaction picture.** Along a mild solution, `v(t) = U(-t) u(t)` is differentiable with
+derivative `U(-t) N(u(t))`. -/
+lemma IsMildOn.hasDerivWithinAt_interaction {p : SemilinearEvolution E} {a : E} {T : ℝ}
+    {u : ℝ → E} (hu : p.IsMildOn a (Icc 0 T) u) {t : ℝ} (ht : t ∈ Icc 0 T) :
+    HasDerivWithinAt (fun s => p.free (-s) (u s)) (p.free (-t) (p.nonlinearity (u t)))
+      (Icc 0 T) t := by
+  have h := picard_deriv ⟨le_rfl, ht.1.trans ht.2⟩ (picard_of_mild uIcc_subset_Icc_zero hu) t ht
+  simpa only [rotating, p.free_add, add_neg_cancel, p.free_zero] using h
 
 private lemma extend_picard (p : SemilinearEvolution E) {a : E} {τ : ℝ} {v : ℝ → E}
     {R : ℝ≥0} (hτ : 0 ≤ τ) (hv : PicardOn p a (Icc 0 τ) v) (hR : ‖v τ‖ ≤ R) :
