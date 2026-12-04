@@ -271,7 +271,8 @@ lemma exists_rotEnergy_lt [Nonempty {φ : X // 0 < L φ}]
   simp only [rotEnergy]; linarith
 
 /-- **Lowering above `Ω_c`.** For `Ω > Ω_c` the ground energy drops strictly. -/
-lemma groundEnergy_lt_of_critical_lt [Nonempty {φ : X // 0 < L φ}] {Ω : ℝ} (hc : criticalFrequency E₀ L < Ω)
+lemma groundEnergy_lt_of_critical_lt [Nonempty {φ : X // 0 < L φ}] {Ω : ℝ}
+    (hc : criticalFrequency E₀ L < Ω)
     (hbΩ : BddBelow (Set.range (rotEnergy E₀ L Ω))) :
     groundEnergy E₀ L Ω < groundEnergy E₀ L 0 := by
   obtain ⟨φ, -, hφ⟩ := exists_rotEnergy_lt hc
