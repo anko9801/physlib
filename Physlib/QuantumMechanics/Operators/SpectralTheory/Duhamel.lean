@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import Physlib.Mathematics.ForMathlib.StrongConvergence
 public import Physlib.QuantumMechanics.Operators.SpectralTheory.Stone
 
 /-!
@@ -26,15 +27,12 @@ and extends to all vectors by density.
 
 - `LinearPMap.IsSelfAdjoint.vadd` : a bounded self-adjoint perturbation of a self-adjoint operator
   is self-adjoint.
-- `hasDerivAt_apply_of_norm_le` : the product rule for a strongly continuous family of
-  contractions applied to a differentiable curve.
 - `LinearPMap.IsSelfAdjoint.unitaryGroup_vadd` : **the Duhamel formula**.
 
 ## iii. Table of contents
 
 - A. Bounded perturbations of self-adjoint operators
-- B. Strongly continuous families of contractions
-- C. The Duhamel formula
+- B. The Duhamel formula
 
 ## iv. References
 
@@ -102,44 +100,7 @@ end IsSelfAdjoint
 end LinearPMap
 
 /-!
-## B. Strongly continuous families of contractions
--/
-
-/-- Contractions converging strongly, applied to converging vectors, converge. -/
-lemma tendsto_apply_of_norm_le {ι : Type*} {l : Filter ι} {U : ι → H →L[ℂ] H}
-    {U₀ : H →L[ℂ] H} {z : ι → H} {z₀ : H} (hU : ∀ i, ‖U i‖ ≤ 1)
-    (hUz : Tendsto (fun i => U i z₀) l (𝓝 (U₀ z₀))) (hz : Tendsto z l (𝓝 z₀)) :
-    Tendsto (fun i => U i (z i)) l (𝓝 (U₀ z₀)) := by
-  have h : Tendsto (fun i => U i (z i - z₀)) l (𝓝 0) :=
-    squeeze_zero_norm (fun i => ((U i).le_of_opNorm_le (hU i) _).trans (one_mul _).le)
-      (tendsto_iff_norm_sub_tendsto_zero.mp hz)
-  simpa using h.add hUz
-
-/-- A strongly continuous family of contractions applied to a continuous curve is continuous. -/
-lemma continuous_apply_of_norm_le {U : ℝ → H →L[ℂ] H} {z : ℝ → H} (hU : ∀ r, ‖U r‖ ≤ 1)
-    (hUc : ∀ v, Continuous fun r => U r v) (hz : Continuous z) :
-    Continuous fun r => U r (z r) :=
-  continuous_iff_continuousAt.mpr fun r =>
-    tendsto_apply_of_norm_le hU ((hUc (z r)).tendsto r) (hz.tendsto r)
-
-/-- **Product rule.** For a strongly continuous family of contractions `U` and a curve `y`
-differentiable at `s`, if `r ↦ U r (y s)` has derivative `d` at `s`, then `r ↦ U r (y r)` has
-derivative `U s y' + d` at `s`. -/
-lemma hasDerivAt_apply_of_norm_le {U : ℝ → H →L[ℂ] H} {y : ℝ → H} {y' d : H} {s : ℝ}
-    (hU : ∀ r, ‖U r‖ ≤ 1) (hUc : ∀ v, Continuous fun r => U r v) (hy : HasDerivAt y y' s)
-    (hd : HasDerivAt (fun r => U r (y s)) d s) :
-    HasDerivAt (fun r => U r (y r)) (U s y' + d) s := by
-  rw [hasDerivAt_iff_tendsto_slope_zero] at hy hd ⊢
-  have hs : Tendsto (fun t : ℝ => s + t) (𝓝[≠] 0) (𝓝 s) := by
-    have h : Tendsto (fun t : ℝ => s + t) (𝓝 0) (𝓝 (s + 0)) := tendsto_const_nhds.add tendsto_id
-    simpa using h.mono_left nhdsWithin_le_nhds
-  have h1 := tendsto_apply_of_norm_le (fun t => hU (s + t)) ((hUc y').tendsto s |>.comp hs) hy
-  refine (h1.add hd).congr fun t => ?_
-  simp only [map_sub, smul_sub, ContinuousLinearMap.map_smul_of_tower]
-  abel
-
-/-!
-## C. The Duhamel formula
+## B. The Duhamel formula
 -/
 
 namespace LinearPMap
@@ -165,7 +126,7 @@ lemma hasDerivAt_interaction (x : ((V : H →ₗ[ℂ] H) +ᵥ A).domain) (s : �
     (unitaryGroup_add hB) (hasDerivAt_unitaryGroup_zero hB) s x
   have hdA := hasDerivAt_unitaryGroup hA ⟨_, hy⟩ (-s)
   have hd := hdA.scomp s (hasDerivAt_neg s)
-  refine (hasDerivAt_apply_of_norm_le (U := fun r => unitaryGroup hA (-r))
+  refine (ContinuousLinearMap.hasDerivAt_apply_of_norm_le (U := fun r => unitaryGroup hA (-r))
     (fun r => norm_unitaryGroup_le hA (-r))
     (fun v => (continuous_unitaryGroup_apply hA v).comp continuous_neg)
     (hasDerivAt_unitaryGroup hB x s) hd).congr_deriv ?_
@@ -176,7 +137,7 @@ lemma hasDerivAt_interaction (x : ((V : H →ₗ[ℂ] H) +ᵥ A).domain) (s : �
 
 lemma continuous_interaction (x : H) (t : ℝ) :
     Continuous fun s => unitaryGroup hA (t - s) (V (unitaryGroup (vadd hA hV) s x)) :=
-  continuous_apply_of_norm_le (fun r => norm_unitaryGroup_le hA (t - r))
+  ContinuousLinearMap.continuous_apply_of_norm_le (fun r => norm_unitaryGroup_le hA (t - r))
     (fun v => (continuous_unitaryGroup_apply hA v).comp (continuous_const.sub continuous_id))
     (V.continuous.comp (continuous_unitaryGroup_apply (vadd hA hV) x))
 
