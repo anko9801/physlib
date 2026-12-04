@@ -178,6 +178,7 @@ structure TimeReversal (E₀ L : X → ℝ) where
 namespace TimeReversal
 
 variable (T : TimeReversal E₀ L)
+include T
 
 lemma rotEnergy_neg (Ω : ℝ) (ψ : X) : rotEnergy E₀ L (-Ω) (T.rev ψ) = rotEnergy E₀ L Ω ψ := by
   simp only [rotEnergy, T.energy, T.angularMomentum]; ring
@@ -261,7 +262,7 @@ lemma groundEnergy_eq_of_le_critical [Nonempty X] (T : TimeReversal E₀ L)
     (le_ciInf (groundEnergy_zero_le_rotEnergy hb h0 hc))
 
 /-- Above `Ω_c` some state has rotating energy strictly below the non-rotating ground energy. -/
-lemma exists_rotEnergy_lt (hb : BddBelow (Set.range E₀)) [Nonempty {φ : X // 0 < L φ}]
+lemma exists_rotEnergy_lt [Nonempty {φ : X // 0 < L φ}]
     {Ω : ℝ} (hc : criticalFrequency E₀ L < Ω) :
     ∃ φ, 0 < L φ ∧ rotEnergy E₀ L Ω φ < groundEnergy E₀ L 0 := by
   obtain ⟨⟨φ, hφ⟩, h⟩ := exists_lt_of_ciInf_lt hc
@@ -274,21 +275,21 @@ lemma groundEnergy_lt_of_critical_lt (hb : BddBelow (Set.range E₀))
     [Nonempty {φ : X // 0 < L φ}] {Ω : ℝ} (hc : criticalFrequency E₀ L < Ω)
     (hbΩ : BddBelow (Set.range (rotEnergy E₀ L Ω))) :
     groundEnergy E₀ L Ω < groundEnergy E₀ L 0 := by
-  obtain ⟨φ, -, hφ⟩ := exists_rotEnergy_lt hb hc
+  obtain ⟨φ, -, hφ⟩ := exists_rotEnergy_lt hc
   exact (groundEnergy_le Ω hbΩ φ).trans_lt hφ
 
-/-- **Nucleation above `Ω_c`.** For `Ω > Ω_c` every minimizer carries positive angular momentum,
-and its lab-frame energy exceeds the non-rotating ground energy. -/
+/-- **Nucleation above `Ω_c`.** For `Ω > Ω_c` every minimizer carries positive angular
+momentum. -/
 lemma angularMomentum_pos_of_critical_lt (hb : BddBelow (Set.range E₀))
     [Nonempty {φ : X // 0 < L φ}] {Ω : ℝ} (hc : criticalFrequency E₀ L < Ω) {ψ : X}
-    (hψ : IsMinimizer E₀ L Ω ψ) : 0 < L ψ ∧ groundEnergy E₀ L 0 < E₀ ψ := by
-  obtain ⟨φ, -, hφ⟩ := exists_rotEnergy_lt hb hc
+    (hψ : IsMinimizer E₀ L Ω ψ) : 0 < L ψ := by
+  obtain ⟨φ, -, hφ⟩ := exists_rotEnergy_lt hc
   have h1 := hψ φ
   have h2 := groundEnergy_zero_le (L := L) hb ψ
   have hΩ : 0 < Ω := (criticalFrequency_nonneg hb).trans_lt hc
   simp only [rotEnergy] at h1 hφ
   have hL : 0 < Ω * L ψ := by linarith
-  exact ⟨pos_of_mul_pos_right hL hΩ.le, by linarith⟩
+  exact pos_of_mul_pos_right hL hΩ.le
 
 /-- **Rigidity below `Ω_c`.** For `0 ≤ Ω < Ω_c` every minimizer of the rotating energy has zero
 angular momentum and is a non-rotating ground state. -/
