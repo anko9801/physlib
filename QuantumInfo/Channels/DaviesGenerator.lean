@@ -59,14 +59,6 @@ variable {Ω ι : Type*} [Fintype Ω] [Fintype ι]
 
 /-! ## A. The Davies generator -/
 
-/-- The map `ρ ↦ X ρ Y`. -/
-noncomputable def sandwich (X Y : Matrix d d ℂ) : MatrixMap d d ℂ :=
-  LinearMap.mulLeft ℂ X ∘ₗ LinearMap.mulRight ℂ Y
-
-@[simp]
-lemma sandwich_apply (X Y ρ : Matrix d d ℂ) : sandwich X Y ρ = X * ρ * Y := by
-  simp [sandwich, Matrix.mul_assoc]
-
 /-- The Lamb-shift Hamiltonian `Σ_ω Σ_{αβ} σ_{αβ}(ω) A_α(ω)ᴴ A_β(ω)`. -/
 noncomputable def lambShift (A : Ω → ι → Matrix d d ℂ) (σ : Ω → Matrix ι ι ℂ) : Matrix d d ℂ :=
   ∑ ω, ∑ α, ∑ β, σ ω α β • ((A ω α)ᴴ * A ω β)
