@@ -150,26 +150,24 @@ variable (U : ℝ → H →L[ℂ] H) (hu : ∀ t x, ‖U t x‖ = ‖x‖)
     (hc : ∀ x, Continuous (fun t => U t x))
 
 /-- The unitary conjugation group acting on self-adjoint trace class. -/
-@[expose] def conjugationGroup : IsometricGroup (SelfAdjointTraceClass H) where
-  free t := restrict (kraus (U t)) fun _ hT => isSelfAdjoint_kraus _ hT
-  free_norm t x := by
-    change ‖kraus (U t) x.1‖ = ‖x.1‖
-    rw [← conjugationEvolution_free U hu h₀ hm hc 0]
-    exact (conjugationEvolution U hu h₀ hm hc 0).free_norm t x.1
-  free_zero x := Subtype.ext (by
-    change kraus (U 0) x.1 = x.1
-    rw [← conjugationEvolution_free U hu h₀ hm hc 0]
-    exact (conjugationEvolution U hu h₀ hm hc 0).free_zero x.1)
-  free_add s t x := Subtype.ext (by
-    change kraus (U s) (kraus (U t) x.1) = kraus (U (s + t)) x.1
-    simp only [← conjugationEvolution_free U hu h₀ hm hc 0]
-    exact (conjugationEvolution U hu h₀ hm hc 0).free_add s t x.1)
-  free_joint := by
-    refine continuous_induced_rng.2 ?_
-    change Continuous fun z : ℝ × SelfAdjointTraceClass H => kraus (U z.1) z.2.1
-    have h := (conjugationEvolution U hu h₀ hm hc 0).free_joint
-    simp only [conjugationEvolution_free] at h
-    exact h.comp (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
+@[expose] def conjugationGroup : IsometricGroup (SelfAdjointTraceClass H) :=
+  .ofContinuous (fun t => restrict (kraus (U t)) fun _ hT => isSelfAdjoint_kraus _ hT)
+    (fun t x => by
+      change ‖kraus (U t) x.1‖ = ‖x.1‖
+      rw [← conjugationEvolution_free U hu h₀ hm hc 0]
+      exact (conjugationEvolution U hu h₀ hm hc 0).free_norm t x.1)
+    (fun x => Subtype.ext (by
+      change kraus (U 0) x.1 = x.1
+      rw [← conjugationEvolution_free U hu h₀ hm hc 0]
+      exact (conjugationEvolution U hu h₀ hm hc 0).free_zero x.1))
+    (fun s t x => Subtype.ext (by
+      change kraus (U s) (kraus (U t) x.1) = kraus (U (s + t)) x.1
+      simp only [← conjugationEvolution_free U hu h₀ hm hc 0]
+      exact (conjugationEvolution U hu h₀ hm hc 0).free_add s t x.1))
+    (fun x => continuous_induced_rng.2 (by
+      change Continuous fun t => kraus (U t) x.1
+      simpa only [conjugationEvolution_free] using
+        (conjugationEvolution U hu h₀ hm hc 0).continuous_free_apply x.1))
 
 /-- The conjugation group perturbed by a bounded generator that preserves self-adjointness. -/
 @[expose] def evolution (D : TraceClass H →L[ℂ] TraceClass H)

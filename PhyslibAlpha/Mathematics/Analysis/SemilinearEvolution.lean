@@ -37,6 +37,7 @@ orthogonal to its argument conserves the norm (the particle number), which is su
 ## ii. Key results
 
 - `IsometricGroup` : a jointly continuous group of linear isometries, the free evolution.
+- `IsometricGroup.ofContinuous` : joint continuity from strong continuity.
 - `SemilinearEvolution.IsMildOn.eqOn` : mild solutions with the same initial value agree.
 - `SemilinearEvolution.exists_unique_local` : local existence and uniqueness.
 - `SemilinearEvolution.IsMildOn.dist_le` : Lipschitz dependence on the initial value.
@@ -85,6 +86,27 @@ structure IsometricGroup (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] 
   free_add : ∀ s t a, free s (free t a) = free (s + t) a
   /-- Joint strong continuity. -/
   free_joint : Continuous (fun z : ℝ × E => free z.1 z.2)
+
+namespace IsometricGroup
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- An isometric group from isometric maps with the group law and only strong continuity
+`t ↦ free t a`. Joint continuity follows because the maps are uniformly Lipschitz. -/
+@[expose] def ofContinuous (free : ℝ → E →L[ℝ] E) (free_norm : ∀ t a, ‖free t a‖ = ‖a‖)
+    (free_zero : ∀ a, free 0 a = a) (free_add : ∀ s t a, free s (free t a) = free (s + t) a)
+    (hc : ∀ a, Continuous fun t => free t a) : IsometricGroup E where
+  free := free
+  free_norm := free_norm
+  free_zero := free_zero
+  free_add := free_add
+  free_joint := continuous_prod_of_continuous_lipschitzWith' _ 1
+    (fun t => (AddMonoidHomClass.isometry_of_norm (free t) (free_norm t)).lipschitzWith) hc
+
+lemma continuous_free_apply (g : IsometricGroup E) (a : E) : Continuous fun t => g.free t a :=
+  g.free_joint.comp (continuous_id.prodMk continuous_const)
+
+end IsometricGroup
 
 /-- Independent copies of an isometric group indexed by a finite type, with the
 supremum norm. -/

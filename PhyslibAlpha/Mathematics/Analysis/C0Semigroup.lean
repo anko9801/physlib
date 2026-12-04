@@ -38,6 +38,8 @@ On the domain the orbit is differentiable from the right with derivative `T t (A
 
 ## ii. Key results
 
+- `integrableOn_exp_smul_of_norm_le`, `norm_integral_exp_smul_le` : existence and bound of the
+  Laplace transform of a function of exponential growth, shared by the evolution families.
 - `C0Semigroup.resolvent_apply` : the resolvent is the Laplace transform of the semigroup.
 - `C0Semigroup.norm_resolvent_le` : `‖R μ‖ ≤ M / μ`.
 - `C0Semigroup.generator_resolvent` : `A (R μ x) = μ R μ x - x`.
@@ -202,6 +204,50 @@ lemma hasDerivWithinAt_apply {t : ℝ} (ht : 0 ≤ t) (x : T.domain) :
 
 /-! ## C. The Laplace transform -/
 
+end C0Semigroup
+
+lemma exp_mul_mul_exp_mul_eq (r ω t : ℝ) :
+    Real.exp (-r * t) * Real.exp (ω * t) = Real.exp (-(r - ω) * t) := by
+  rw [← Real.exp_add]; ring_nf
+
+section Generic
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- A function continuous on `[0, ∞)` of exponential growth rate `ω` has a Laplace transform at
+every rate `r > ω`. -/
+lemma integrableOn_exp_smul_of_norm_le {f : ℝ → E} (hf : ContinuousOn f (Ici 0)) {C ω r : ℝ}
+    (hb : ∀ t, 0 ≤ t → ‖f t‖ ≤ C * Real.exp (ω * t)) (hr : ω < r) :
+    IntegrableOn (fun t => Real.exp (-r * t) • f t) (Ioi 0) := by
+  refine Integrable.mono' ((exp_neg_integrableOn_Ioi 0 (sub_pos.2 hr)).const_mul C) ?_ ?_
+  · exact ((Real.continuous_exp.comp (continuous_const.mul continuous_id)).continuousOn.smul
+      (hf.mono Ioi_subset_Ici_self)).aestronglyMeasurable measurableSet_Ioi
+  · refine ae_restrict_of_forall_mem measurableSet_Ioi fun t ht => ?_
+    rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+    calc Real.exp (-r * t) * ‖f t‖ ≤ Real.exp (-r * t) * (C * Real.exp (ω * t)) := by
+          gcongr; exact hb t (le_of_lt ht)
+      _ = C * Real.exp (-(r - ω) * t) := by rw [mul_left_comm, exp_mul_mul_exp_mul_eq]
+
+/-- A function bounded by `M` on `(0, ∞)` has Laplace transform of norm at most `M / r`. -/
+lemma norm_integral_exp_smul_le {r : ℝ} (hr : 0 < r) {f : ℝ → E} {M : ℝ}
+    (hf : ∀ t, 0 < t → ‖f t‖ ≤ M) :
+    ‖∫ t in Ioi 0, Real.exp (-r * t) • f t‖ ≤ r⁻¹ * M := by
+  have hexp : ∫ t in Ioi (0 : ℝ), Real.exp (-r * t) = r⁻¹ := by
+    rw [integral_exp_mul_Ioi (neg_neg_of_pos hr)]; simp
+  calc ‖∫ t in Ioi 0, Real.exp (-r * t) • f t‖ ≤ ∫ t in Ioi 0, Real.exp (-r * t) * M :=
+        norm_integral_le_of_norm_le ((exp_neg_integrableOn_Ioi 0 hr).mul_const M)
+          (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht => by
+            rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
+            exact mul_le_mul_of_nonneg_left (hf t ht) (Real.exp_pos _).le)
+    _ = r⁻¹ * M := by rw [integral_mul_const, hexp]
+
+end Generic
+
+namespace C0Semigroup
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (T : C0Semigroup E)
+
+
 /-- The integrand `e^{-μ t} T t x` of the Laplace transform. -/
 def laplaceIntegrand (μ : ℝ) (x : E) (t : ℝ) : E := Real.exp (-μ * t) • T t x
 
@@ -218,11 +264,8 @@ lemma norm_laplaceIntegrand_le (μ : ℝ) (x : E) {t : ℝ} (ht : 0 ≤ t) :
 
 lemma integrableOn_laplaceIntegrand {μ : ℝ} (hμ : 0 < μ) (x : E) :
     IntegrableOn (T.laplaceIntegrand μ x) (Ioi 0) :=
-  Integrable.mono' ((exp_neg_integrableOn_Ioi 0 hμ).mul_const (T.bound * ‖x‖))
-    ((T.continuousOn_laplaceIntegrand μ x).mono Ioi_subset_Ici_self |>.aestronglyMeasurable
-      measurableSet_Ioi)
-    (ae_restrict_of_forall_mem measurableSet_Ioi fun _ ht =>
-      T.norm_laplaceIntegrand_le μ x (le_of_lt ht))
+  integrableOn_exp_smul_of_norm_le (ω := 0) (T.continuousOn_apply x)
+    (fun t ht => by simpa using T.norm_apply_le ht x) hμ
 
 lemma integral_exp_neg_mul_Ioi {μ : ℝ} (hμ : 0 < μ) :
     ∫ t in Ioi (0 : ℝ), Real.exp (-μ * t) = μ⁻¹ := by
@@ -230,12 +273,8 @@ lemma integral_exp_neg_mul_Ioi {μ : ℝ} (hμ : 0 < μ) :
   simp
 
 lemma norm_integral_laplaceIntegrand_le {μ : ℝ} (hμ : 0 < μ) (x : E) :
-    ‖∫ t in Ioi 0, T.laplaceIntegrand μ x t‖ ≤ T.bound / μ * ‖x‖ := by
-  refine (norm_integral_le_of_norm_le ((exp_neg_integrableOn_Ioi 0 hμ).mul_const
-    (T.bound * ‖x‖)) (ae_restrict_of_forall_mem measurableSet_Ioi fun _ ht =>
-      T.norm_laplaceIntegrand_le μ x (le_of_lt ht))).trans_eq ?_
-  rw [integral_mul_const, integral_exp_neg_mul_Ioi hμ]
-  ring
+    ‖∫ t in Ioi 0, T.laplaceIntegrand μ x t‖ ≤ T.bound / μ * ‖x‖ :=
+  (norm_integral_exp_smul_le hμ fun t ht => T.norm_apply_le ht.le x).trans_eq (by ring)
 
 /-- The Laplace transform `∫₀^∞ e^{-μ t} T t dt` at a rate `μ > 0`. -/
 def resolventOfPos {μ : ℝ} (hμ : 0 < μ) : E →L[ℝ] E :=
@@ -256,6 +295,9 @@ def resolventOfPos {μ : ℝ} (hμ : 0 < μ) : E →L[ℝ] E :=
 /-- The resolvent `R μ = (μ - A)⁻¹`, the Laplace transform of the semigroup for `μ > 0`
 (and `0` otherwise). -/
 def resolvent (μ : ℝ) : E →L[ℝ] E := if hμ : 0 < μ then T.resolventOfPos hμ else 0
+
+lemma resolvent_of_pos {μ : ℝ} (hμ : 0 < μ) : T.resolvent μ = T.resolventOfPos hμ := by
+  simp only [resolvent, hμ, ↓reduceDIte]
 
 lemma resolvent_apply {μ : ℝ} (hμ : 0 < μ) (x : E) :
     T.resolvent μ x = ∫ t in Ioi 0, Real.exp (-μ * t) • T t x := by

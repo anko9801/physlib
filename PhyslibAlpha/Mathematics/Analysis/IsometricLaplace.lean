@@ -5,6 +5,7 @@ Authors: Claude
 -/
 module
 
+public import PhyslibAlpha.Mathematics.Analysis.C0Semigroup
 public import PhyslibAlpha.Mathematics.Analysis.IsometricEvolution
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
@@ -30,7 +31,8 @@ perturbation `D`, it gives the resolvent equation `û = A a + A D û` for the La
 
 ## ii. Key results
 
-- `IsometricGroup.laplace` : the Laplace transform of the free group.
+- `IsometricGroup.toC0Semigroup` : the free group as a bounded `C0Semigroup`.
+- `IsometricGroup.laplace` : the Laplace transform of the free group, its resolvent.
 - `IsometricGroup.integral_exp_smul_convolution` : the Laplace transform of a convolution.
 - `IsometricEvolution.laplaceOrbit_eq` : the resolvent equation for the mild solution.
 - `IsometricEvolution.resolvent` : the Laplace transform of the perturbed evolution.
@@ -38,11 +40,10 @@ perturbation `D`, it gives the resolvent equation `û = A a + A D û` for the La
 
 ## iii. Table of contents
 
-- A. Exponentially weighted integrals
-- B. The Laplace transform of the free group
-- C. Convolutions
-- D. The resolvent equation of a bounded perturbation
-- E. The resolvent of a bounded perturbation
+- A. The Laplace transform of the free group
+- B. Convolutions
+- C. The resolvent equation of a bounded perturbation
+- D. The resolvent of a bounded perturbation
 
 ## iv. References
 
@@ -57,80 +58,47 @@ open scoped Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-! ## A. Exponentially weighted integrals -/
-
-lemma exp_mul_mul_exp_mul_eq (r ω t : ℝ) :
-    Real.exp (-r * t) * Real.exp (ω * t) = Real.exp (-(r - ω) * t) := by
-  rw [← Real.exp_add]; ring_nf
-
-/-- A continuous function of exponential growth rate `ω` has a Laplace transform at every rate
-`r > ω`. -/
-lemma integrableOn_exp_smul_of_norm_le {f : ℝ → E} (hf : ContinuousOn f (Ici 0)) {C ω r : ℝ}
-    (hb : ∀ t, 0 ≤ t → ‖f t‖ ≤ C * Real.exp (ω * t)) (hr : ω < r) :
-    IntegrableOn (fun t => Real.exp (-r * t) • f t) (Ioi 0) := by
-  refine Integrable.mono' ((exp_neg_integrableOn_Ioi 0 (sub_pos.2 hr)).const_mul C) ?_ ?_
-  · exact ((Real.continuous_exp.comp (continuous_const.mul continuous_id)).continuousOn.smul
-      (hf.mono Ioi_subset_Ici_self)).aestronglyMeasurable measurableSet_Ioi
-  · refine ae_restrict_of_forall_mem measurableSet_Ioi fun t ht => ?_
-    rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-    calc Real.exp (-r * t) * ‖f t‖ ≤ Real.exp (-r * t) * (C * Real.exp (ω * t)) := by
-          gcongr; exact hb t (le_of_lt ht)
-      _ = C * Real.exp (-(r - ω) * t) := by rw [mul_left_comm, exp_mul_mul_exp_mul_eq]
-
-/-! ## B. The Laplace transform of the free group -/
+/-! ## A. The Laplace transform of the free group -/
 
 namespace IsometricGroup
 
 variable (g : IsometricGroup E)
 
-lemma continuous_free_apply (y : E) : Continuous fun t => g.free t y :=
-  g.free_joint.comp (continuous_id.prodMk continuous_const)
+/-- The free group restricted to `t ≥ 0`, a `C0Semigroup` with bound `1`. -/
+@[expose] def toC0Semigroup : C0Semigroup E where
+  toFun := g.free
+  map_zero' := ContinuousLinearMap.ext g.free_zero
+  map_add' s t _ _ := ContinuousLinearMap.ext fun a => (g.free_add s t a).symm
+  continuousOn' a := (g.continuous_free_apply a).continuousOn
+  bound := 1
+  norm_le' t _ := ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun a => by
+    rw [g.free_norm, one_mul]
 
 lemma integrableOn_laplace {r : ℝ} (hr : 0 < r) (y : E) :
     IntegrableOn (fun t => Real.exp (-r * t) • g.free t y) (Ioi 0) :=
   integrableOn_exp_smul_of_norm_le (C := ‖y‖) (ω := 0) (g.continuous_free_apply y).continuousOn
     (fun t _ => by rw [g.free_norm, zero_mul, Real.exp_zero, mul_one]) hr
 
-end IsometricGroup
-
-lemma norm_integral_exp_smul_le {r : ℝ} (hr : 0 < r) {f : ℝ → E} {M : ℝ}
-    (hf : ∀ t, 0 < t → ‖f t‖ ≤ M) :
-    ‖∫ t in Ioi 0, Real.exp (-r * t) • f t‖ ≤ r⁻¹ * M := by
-  have hexp : ∫ t in Ioi (0 : ℝ), Real.exp (-r * t) = r⁻¹ := by
-    rw [integral_exp_mul_Ioi (neg_neg_of_pos hr)]; simp
-  calc ‖∫ t in Ioi 0, Real.exp (-r * t) • f t‖ ≤ ∫ t in Ioi 0, Real.exp (-r * t) * M :=
-        norm_integral_le_of_norm_le ((exp_neg_integrableOn_Ioi 0 hr).mul_const M)
-          (ae_restrict_of_forall_mem measurableSet_Ioi fun t ht => by
-            rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-            exact mul_le_mul_of_nonneg_left (hf t ht) (Real.exp_pos _).le)
-    _ = r⁻¹ * M := by rw [integral_mul_const, hexp]
-
-namespace IsometricGroup
-
-variable (g : IsometricGroup E)
-
 variable [CompleteSpace E]
 
 /-- The Laplace transform `y ↦ ∫₀^∞ e^{-r t} F_t y dt` of the free group, the resolvent of its
 generator at the rate `r`. -/
-@[expose] def laplace {r : ℝ} (hr : 0 < r) : E →L[ℝ] E :=
-  LinearMap.mkContinuous
-    { toFun := fun y => ∫ t in Ioi 0, Real.exp (-r * t) • g.free t y
-      map_add' := fun y z => by
-        simp only [map_add, smul_add]
-        exact integral_add (g.integrableOn_laplace hr y) (g.integrableOn_laplace hr z)
-      map_smul' := fun c y => by
-        simp only [map_smul, smul_comm _ c, RingHom.id_apply]
-        exact integral_smul c _ }
-    r⁻¹ fun y => norm_integral_exp_smul_le hr fun t _ => (g.free_norm t y).le
+@[expose] def laplace {r : ℝ} (hr : 0 < r) : E →L[ℝ] E := g.toC0Semigroup.resolventOfPos hr
+
+omit [CompleteSpace E] in
+lemma laplace_eq_resolvent {r : ℝ} (hr : 0 < r) : g.laplace hr = g.toC0Semigroup.resolvent r :=
+  (g.toC0Semigroup.resolvent_of_pos hr).symm
 
 omit [CompleteSpace E] in
 lemma laplace_apply {r : ℝ} (hr : 0 < r) (y : E) :
-    g.laplace hr y = ∫ t in Ioi 0, Real.exp (-r * t) • g.free t y := rfl
+    g.laplace hr y = ∫ t in Ioi 0, Real.exp (-r * t) • g.free t y := by
+  rw [laplace_eq_resolvent, C0Semigroup.resolvent_apply _ hr]
+  rfl
 
 omit [CompleteSpace E] in
-lemma norm_laplace_le {r : ℝ} (hr : 0 < r) (y : E) : ‖g.laplace hr y‖ ≤ r⁻¹ * ‖y‖ :=
-  norm_integral_exp_smul_le hr fun t _ => (g.free_norm t y).le
+lemma norm_laplace_le {r : ℝ} (hr : 0 < r) (y : E) : ‖g.laplace hr y‖ ≤ r⁻¹ * ‖y‖ := by
+  rw [laplace_apply]
+  exact norm_integral_exp_smul_le hr fun t _ => (g.free_norm t y).le
 
 /-- A functional invariant under the free group sees the Laplace transform as division by the
 rate. -/
@@ -141,7 +109,7 @@ lemma map_laplace (φ : E →L[ℝ] ℝ) (hφ : ∀ t y, φ (g.free t y) = φ y)
   rw [integral_mul_const, integral_exp_mul_Ioi (neg_neg_of_pos hr)]
   simp
 
-/-! ## C. Convolutions -/
+/-! ## B. Convolutions -/
 
 /-- The integrand of the Laplace transform of a convolution, on the triangle `s < t`. -/
 def convolutionKernel (r : ℝ) (f : ℝ → E) (t s : ℝ) : E :=
@@ -238,7 +206,7 @@ lemma integral_exp_smul_convolution {r : ℝ} (hr : 0 < r) {f : ℝ → E}
 
 end IsometricGroup
 
-/-! ## D. The resolvent equation of a bounded perturbation -/
+/-! ## C. The resolvent equation of a bounded perturbation -/
 
 namespace IsometricEvolution
 
@@ -281,13 +249,12 @@ lemma laplaceOrbit_eq {r : ℝ} (hr : ‖p.generator‖ < r) (a : E) :
         ∫ s in 0..t, p.free (t - s) (p.generator (p.orbit a s)) := by
     unfold laplaceOrbit
     rw [setIntegral_congr_fun measurableSet_Ioi hsplit,
-      integral_add (p.integrableOn_laplace hr0 a) hint]
-    rfl
+      integral_add (p.integrableOn_laplace hr0 a) hint, IsometricGroup.laplace_apply]
   conv_lhs => rw [hI]
   rw [hconv, laplaceOrbit, ← p.generator.integral_comp_comm (p.integrableOn_laplaceOrbit hr a)]
   simp only [map_smul]
 
-/-! ## E. The resolvent of a bounded perturbation -/
+/-! ## D. The resolvent of a bounded perturbation -/
 
 omit [CompleteSpace E] in
 /-- Below the growth bound the resolvent equation has no nonzero homogeneous solution. -/
