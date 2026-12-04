@@ -85,6 +85,21 @@ noncomputable def phase (ν t : ℝ) : ℂ := Complex.exp (((ν * t : ℝ) : ℂ
 lemma norm_phase (ν t : ℝ) : ‖phase ν t‖ = 1 := by
   rw [phase, Complex.norm_exp_ofReal_mul_I]
 
+lemma continuous_phase (ν : ℝ) : Continuous (phase ν) := by
+  unfold phase
+  fun_prop
+
+/-- Phases multiply by adding the products of frequency and time. -/
+lemma phase_mul_phase_eq {a b c x y z : ℝ} (h : a * x + b * y = c * z) :
+    phase a x * phase b y = phase c z := by
+  simp only [phase, ← Complex.exp_add, ← add_mul, ← Complex.ofReal_add, h]
+
+lemma phase_mul_phase {a b c e x y z w : ℝ} (h : a * x + b * y = c * z + e * w) :
+    phase a x * phase b y = phase c z * phase e w := by
+  simp only [phase, ← Complex.exp_add]
+  congr 1
+  rw [← add_mul, ← add_mul, ← Complex.ofReal_add, ← Complex.ofReal_add, h]
+
 /-- The memory term of the rescaled equation at time `τ`: with `t = τ / ε`,
 `Σ_j e^{i ν_j t} ∫_0^t G_j(u) y(τ - ε u) du`. -/
 noncomputable def memoryTerm (ν : ι → ℝ) (G : ι → ℝ → E →L[ℂ] E) (ε : ℝ) (y : ℝ → E) (τ : ℝ) :

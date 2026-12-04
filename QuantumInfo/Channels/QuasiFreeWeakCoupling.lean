@@ -518,7 +518,7 @@ lemma bornKernel_apply (hP : P * P = P) (hPZ : Commute P Z₀) (hPAP : P * A * P
     map_smul, Fintype.sum_prod_type, pairKernel, pairFreq, hmul, Finset.smul_sum, smul_smul]
   refine Finset.sum_comm.trans (Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl
     fun b _ => ?_)
-  rw [mul_comm, phase_mul_phase]
+  rw [mul_comm, phase_mul_phase (c := ω b - ω a) (z := t) (e := -ω b) (w := t - q) (by ring)]
 
 /-- The relevant part `y(t) = P Y(t) x₀` of the solution of the Born equation. -/
 noncomputable def bornState (Z₀ A P : E →L[ℂ] E) (x₀ : E) (κ t : ℝ) : E :=

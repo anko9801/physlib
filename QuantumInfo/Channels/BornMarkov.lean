@@ -134,13 +134,7 @@ lemma exp_toPi_apply (L : MatrixMap d d ℂ) (x₀ : d → d → ℂ) {t : ℝ} 
 
 /-! ## B. Bohr frequencies and the interaction picture -/
 
-open WeakCoupling (phase)
-
-lemma phase_mul_phase {a b c e x y z w : ℝ} (h : a * x + b * y = c * z + e * w) :
-    phase a x * phase b y = phase c z * phase e w := by
-  simp only [phase, ← Complex.exp_add]
-  congr 1
-  rw [← add_mul, ← add_mul, ← Complex.ofReal_add, ← Complex.ofReal_add, h]
+open WeakCoupling (phase phase_mul_phase phase_mul_phase_eq continuous_phase)
 
 /-- The Bohr frequencies `E_j - E_i` of a Hamiltonian with energies `E`. -/
 noncomputable def bohrFreqs (E : d → ℝ) : Finset ℝ :=
@@ -313,10 +307,6 @@ lemma davies_eq_sum (A : Ω → ι → Matrix d d ℂ) (Γ : Ω → Matrix ι ι
   simp only [Matrix.mul_one, Matrix.one_mul]
 
 end Davies
-
-lemma continuous_phase (ν : ℝ) : Continuous (phase ν) := by
-  unfold phase
-  fun_prop
 
 lemma star_phase (ν t : ℝ) : star (phase ν t) = phase (-ν) t := by
   change (starRingEnd ℂ) _ = _
@@ -612,11 +602,8 @@ lemma integrable_rateDensity {h : ι → ι → ℝ → ℂ} (hh : ∀ α β, In
   exact Integrable.mono hs (hs.aestronglyMeasurable.mul (continuous_phase ω).aestronglyMeasurable)
     (ae_of_all _ fun u => by simp [rateDensity, WeakCoupling.norm_phase])
 
-lemma phase_mul_phase_neg (ω s t : ℝ) : phase ω s * phase (-ω) t = phase ω (s - t) := by
-  simp only [phase, ← Complex.exp_add]
-  congr 1
-  push_cast
-  ring
+lemma phase_mul_phase_neg (ω s t : ℝ) : phase ω s * phase (-ω) t = phase ω (s - t) :=
+  phase_mul_phase_eq (by ring)
 
 lemma star_phase_neg (ω s : ℝ) : star (phase (-ω) s) = phase ω s := by
   rw [star_phase, neg_neg]
