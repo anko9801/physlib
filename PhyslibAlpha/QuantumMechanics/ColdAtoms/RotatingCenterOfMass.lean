@@ -106,9 +106,7 @@ lemma hasDerivAt_jacobi (t : ℝ) : HasDerivAt (jacobi ωx ωy Ω X Y U V) 0 t :
   have := ((((hU.pow 2).add (hV.pow 2)).div_const 2).add
     ((((hX.pow 2).const_mul (ωx ^ 2 - Ω ^ 2)).add
       ((hY.pow 2).const_mul (ωy ^ 2 - Ω ^ 2))).div_const 2))
-  convert this using 1
-  simp only [Nat.cast_ofNat]
-  ring
+  exact this.congr_deriv (by ring)
 
 /-- **Jacobi integral.** The energy in the rotating frame is conserved. -/
 lemma jacobi_const (t s : ℝ) : jacobi ωx ωy Ω X Y U V t = jacobi ωx ωy Ω X Y U V s :=
@@ -124,9 +122,7 @@ lemma hasDerivAt_labAngularMomentum (t : ℝ) :
   have hU := h.hasDerivAt_U t
   have hV := h.hasDerivAt_V t
   have := ((hX.mul hV).sub (hY.mul hU)).add (((hX.pow 2).add (hY.pow 2)).const_mul Ω)
-  convert this using 1
-  simp only [Nat.cast_ofNat]
-  ring
+  exact this.congr_deriv (by ring)
 
 /-- **Angular momentum in an axisymmetric trap.** If `ω_x = ω_y` the lab-frame angular momentum
 of the centre of mass is conserved. -/
@@ -225,7 +221,7 @@ lemma exists_pos_root_iff {ωx ωy Ω : ℝ} (hω : 0 < ωx ^ 2 + ωy ^ 2) :
     linear_combination (1 / 4) * hr
 
 /-- **Runaway.** A growing mode with `Ω ≠ 0` gives a trajectory that leaves every bounded set. -/
-lemma not_bounded_of_root {ωx ωy Ω μ : ℝ} (hΩ : Ω ≠ 0) (hμ : 0 < μ)
+lemma not_bounded_of_root {Ω μ : ℝ} (hΩ : Ω ≠ 0) (hμ : 0 < μ)
     (M : ℝ) : ∃ t, M < |2 * Ω * μ * exp (μ * t)| := by
   set k := 2 * |Ω| * μ
   have hk : 0 < k := by simp only [k]; have := abs_pos.2 hΩ; positivity
