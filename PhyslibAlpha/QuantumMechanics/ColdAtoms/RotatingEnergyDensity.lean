@@ -78,7 +78,7 @@ characterization, rigidity below `Ω_c`) apply to this functional.
 
 namespace ColdAtoms.RotatingEnergyDensity
 
-open Complex MeasureTheory
+open Complex MeasureTheory ComplexConjugate
 
 /-! ## A. Pointwise densities -/
 
@@ -116,8 +116,8 @@ lemma rotDensity_eq (ω g Ω x y : ℝ) (z zx zy : ℂ) :
     conj_im, I_re, I_im, neg_re, neg_im, ofReal_re, ofReal_im]
   ring
 
-lemma magneticDensity_nonneg (Ω x y : ℝ) (z zx zy : ℂ) : 0 ≤ magneticDensity Ω x y z zx zy := by
-  unfold magneticDensity; positivity
+lemma magneticDensity_nonneg (Ω x y : ℝ) (z zx zy : ℂ) : 0 ≤ magneticDensity Ω x y z zx zy :=
+  div_nonneg (add_nonneg (normSq_nonneg _) (normSq_nonneg _)) zero_le_two
 
 /-- **Stable rotation.** For `Ω² ≤ ω²` and `g ≥ 0` the rotating energy density is
 nonnegative. -/
@@ -140,7 +140,7 @@ lemma rotDensity_at_trap (ω g x y : ℝ) (z zx zy : ℂ) :
   rw [rotDensity_eq]; ring
 
 /-- **Pointwise angular-momentum bound.** `ω |ℓ| ≤ e_kin + e_trap`. -/
-lemma abs_angularDensity_le {ω : ℝ} (hω : 0 ≤ ω) (x y : ℝ) (z zx zy : ℂ) :
+lemma abs_angularDensity_le (ω x y : ℝ) (z zx zy : ℂ) :
     ω * |angularDensity x y z zx zy| ≤ kineticDensity zx zy + trapDensity ω x y z := by
   have h₁ := rotDensity_nonneg (ω := ω) (g := 0) (Ω := ω) le_rfl le_rfl x y z zx zy
   have h₂ := rotDensity_nonneg (ω := ω) (g := 0) (Ω := -ω) (by ring_nf; rfl) le_rfl x y z zx zy
@@ -153,7 +153,7 @@ lemma abs_angularDensity_le {ω : ℝ} (hω : 0 ≤ ω) (x y : ℝ) (z zx zy : �
 lemma rotDensity_ge {ω g Ω : ℝ} (hω : 0 < ω) (x y : ℝ) (z zx zy : ℂ) :
     (1 - |Ω| / ω) * (kineticDensity zx zy + trapDensity ω x y z) + interactionDensity g z ≤
       energyDensity ω g x y z zx zy - Ω * angularDensity x y z zx zy := by
-  have h := abs_angularDensity_le hω.le x y z zx zy
+  have h := abs_angularDensity_le ω x y z zx zy
   have h' : Ω * angularDensity x y z zx zy ≤
       |Ω| / ω * (kineticDensity zx zy + trapDensity ω x y z) := by
     calc Ω * angularDensity x y z zx zy ≤ |Ω| * |angularDensity x y z zx zy| := by
@@ -208,8 +208,7 @@ lemma integrable_trapDensity : Integrable fun p => trapDensity ω p.1 p.2 (S.ψ 
 
 lemma integrable_interactionDensity : Integrable fun p => interactionDensity g (S.ψ p) := by
   have := (S.integrable_normSq_sq.const_mul g).div_const 2
-  refine this.congr (Filter.Eventually.of_forall fun p => ?_)
-  simp only [interactionDensity]; ring
+  exact this.congr (Filter.Eventually.of_forall fun p => rfl)
 
 lemma integrable_energyDensity :
     Integrable fun p => energyDensity ω g p.1 p.2 (S.ψ p) (S.ψx p) (S.ψy p) :=
@@ -217,9 +216,9 @@ lemma integrable_energyDensity :
 
 lemma energy_eq : S.energy ω g = S.kinetic + S.trap ω + S.interaction g := by
   unfold energy kinetic trap interaction energyDensity
-  rw [integral_add (S.integrable_kinetic.add (S.integrable_trapDensity ω))
-    (S.integrable_interactionDensity g), integral_add S.integrable_kinetic
-    (S.integrable_trapDensity ω)]
+  rw [← integral_add S.integrable_kinetic (S.integrable_trapDensity ω), ← integral_add]
+  · exact S.integrable_kinetic.add (S.integrable_trapDensity ω)
+  · exact S.integrable_interactionDensity g
 
 /-- The rotating energy is the integral of the rotating density. -/
 lemma rotEnergy_eq (Ω : ℝ) :
@@ -240,16 +239,17 @@ lemma rotEnergy_nonneg {Ω : ℝ} (hΩ : Ω ^ 2 ≤ ω ^ 2) (hg : 0 ≤ g) :
 lemma abs_angularMomentum_le {ω : ℝ} (hω : 0 ≤ ω) :
     ω * |S.angularMomentum| ≤ S.kinetic + S.trap ω := by
   unfold angularMomentum kinetic trap
-  rw [← integral_add S.integrable_kinetic (S.integrable_trapDensity ω), ← smul_eq_mul,
-    ← integral_smul]
-  calc ω • |∫ p, angularDensity p.1 p.2 (S.ψ p) (S.ψx p) (S.ψy p)|
-      ≤ ω • ∫ p, |angularDensity p.1 p.2 (S.ψ p) (S.ψx p) (S.ψy p)| :=
-        smul_le_smul_of_nonneg_left (abs_integral_le_integral_abs) hω
-    _ = ∫ p, ω • |angularDensity p.1 p.2 (S.ψ p) (S.ψx p) (S.ψy p)| := by
-        rw [integral_smul]
-    _ ≤ _ := integral_mono (S.integrable_angular.abs.const_mul ω)
-        (S.integrable_kinetic.add (S.integrable_trapDensity ω))
-        fun p => abs_angularDensity_le hω _ _ _ _ _
+  have h1 := mul_le_mul_of_nonneg_left
+    (abs_integral_le_integral_abs (f := fun p => angularDensity p.1 p.2 (S.ψ p) (S.ψx p) (S.ψy p))
+      (μ := volume)) hω
+  have h2 := (integral_const_mul (μ := volume) ω
+    fun p => |angularDensity p.1 p.2 (S.ψ p) (S.ψx p) (S.ψy p)|).symm
+  have h3 := integral_mono (S.integrable_angular.abs.const_mul ω)
+    (S.integrable_kinetic.add (S.integrable_trapDensity ω))
+    fun p => abs_angularDensity_le ω p.1 p.2 (S.ψ p) (S.ψx p) (S.ψy p)
+  have h4 := integral_add S.integrable_kinetic (S.integrable_trapDensity ω)
+  simp only [Pi.add_apply] at h3 h4
+  linarith
 
 /-- **Coercivity.** For `ω > 0`,
 `E₀ - Ω L ≥ (1 - |Ω| / ω)(E_kin + E_trap) + E_int`. -/
@@ -267,8 +267,8 @@ lemma rotEnergy_ge {ω : ℝ} (hω : 0 < ω) (Ω : ℝ) :
 
 /-! ## D. Time reversal -/
 
-/-- The complex conjugate state `ψ̄`. -/
-def conj : State where
+/-- The complex conjugate state `ψ̄`, the time reversal of `ψ`. -/
+def reverse : State where
   ψ p := starRingEnd ℂ (S.ψ p)
   ψx p := starRingEnd ℂ (S.ψx p)
   ψy p := starRingEnd ℂ (S.ψy p)
@@ -280,19 +280,19 @@ def conj : State where
   integrable_trap := by simpa only [normSq_conj] using S.integrable_trap
   integrable_angular := by
     refine S.integrable_angular.neg.congr (Filter.Eventually.of_forall fun p => ?_)
-    simp only [angularDensity, mul_re, mul_im, sub_re, sub_im, conj_re, conj_im, I_re, I_im,
-      neg_re, neg_im, ofReal_re, ofReal_im, conj_conj]
+    simp only [Pi.neg_apply, angularDensity, mul_re, mul_im, sub_re, sub_im, conj_re, conj_im,
+      I_re, I_im, neg_re, neg_im, ofReal_re, ofReal_im, conj_conj]
     ring
 
-lemma energy_conj : S.conj.energy ω g = S.energy ω g := by
-  simp only [energy, conj, energyDensity, kineticDensity, trapDensity, interactionDensity,
+lemma energy_reverse : S.reverse.energy ω g = S.energy ω g := by
+  simp only [energy, reverse, energyDensity, kineticDensity, trapDensity, interactionDensity,
     normSq_conj]
 
-lemma angularMomentum_conj : S.conj.angularMomentum = -S.angularMomentum := by
+lemma angularMomentum_reverse : S.reverse.angularMomentum = -S.angularMomentum := by
   rw [angularMomentum, angularMomentum, ← integral_neg]
   congr 1
   ext p
-  simp only [conj, angularDensity, mul_re, mul_im, sub_re, sub_im, conj_re, conj_im, I_re, I_im,
+  simp only [reverse, angularDensity, mul_re, mul_im, sub_re, sub_im, conj_re, conj_im, I_re, I_im,
     neg_re, neg_im, ofReal_re, ofReal_im, conj_conj]
   ring
 
@@ -306,9 +306,9 @@ states. -/
 def timeReversal (ω g : ℝ) :
     RotatingVariational.TimeReversal (fun S : State => S.energy ω g)
       (fun S => S.angularMomentum) where
-  rev := State.conj
-  energy S := S.energy_conj ω g
-  angularMomentum S := S.angularMomentum_conj
+  rev := State.reverse
+  energy S := S.energy_reverse ω g
+  angularMomentum S := S.angularMomentum_reverse
 
 /-- The lab-frame energy is bounded below by `0` for `g ≥ 0`. -/
 lemma bddBelow_energy {ω g : ℝ} (hg : 0 ≤ g) : BddBelow (Set.range fun S : State => S.energy ω g) :=
