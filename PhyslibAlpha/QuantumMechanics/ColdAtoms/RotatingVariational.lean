@@ -108,8 +108,7 @@ lemma angularMomentum_mono {Ω₁ Ω₂ : ℝ} {ψ₁ ψ₂ : X} (h₁ : IsMinim
     (h₂ : IsMinimizer E₀ L Ω₂ ψ₂) (hΩ : Ω₁ < Ω₂) : L ψ₁ ≤ L ψ₂ := by
   obtain ⟨a, b⟩ := h₁.sandwich h₂
   have : 0 ≤ (Ω₂ - Ω₁) * (L ψ₂ - L ψ₁) := by linarith
-  have := nonneg_of_mul_nonneg_right (by linarith) (sub_pos.2 hΩ)
-  nlinarith [(mul_nonneg_iff_of_pos_left (sub_pos.2 hΩ)).1 this]
+  exact sub_nonneg.1 ((mul_nonneg_iff_of_pos_left (sub_pos.2 hΩ)).1 this)
 
 /-- **Monotonicity of the lab-frame energy.** For `0 ≤ Ω₁ < Ω₂` the lab-frame energy of a
 minimizer at `Ω₂` is at least that of a minimizer at `Ω₁`. -/
@@ -138,6 +137,7 @@ lemma le_groundEnergy [Nonempty X] {Ω c : ℝ} (h : ∀ ψ, c ≤ rotEnergy E�
 
 lemma IsMinimizer.groundEnergy_eq {Ω : ℝ} {ψ : X} (h : IsMinimizer E₀ L Ω ψ) :
     groundEnergy E₀ L Ω = rotEnergy E₀ L Ω ψ :=
+  haveI : Nonempty X := ⟨ψ⟩
   le_antisymm (ciInf_le ⟨_, Set.forall_mem_range.2 h⟩ ψ) (le_ciInf h)
 
 /-- **Supergradient.** If `ψ` minimizes at `Ω`, then `e(Ω') ≤ e(Ω) - (Ω' - Ω) L ψ`. -/
@@ -171,15 +171,15 @@ lemma groundEnergy_concave [Nonempty X] {S : Set ℝ} (hS : Convex ℝ S)
 energy and reverses the angular momentum. -/
 structure TimeReversal (E₀ L : X → ℝ) where
   /-- The reversal map. -/
-  τ : X → X
-  energy : ∀ ψ, E₀ (τ ψ) = E₀ ψ
-  angularMomentum : ∀ ψ, L (τ ψ) = -L ψ
+  rev : X → X
+  energy : ∀ ψ, E₀ (rev ψ) = E₀ ψ
+  angularMomentum : ∀ ψ, L (rev ψ) = -L ψ
 
 namespace TimeReversal
 
 variable (T : TimeReversal E₀ L)
 
-lemma rotEnergy_neg (Ω : ℝ) (ψ : X) : rotEnergy E₀ L (-Ω) (T.τ ψ) = rotEnergy E₀ L Ω ψ := by
+lemma rotEnergy_neg (Ω : ℝ) (ψ : X) : rotEnergy E₀ L (-Ω) (T.rev ψ) = rotEnergy E₀ L Ω ψ := by
   simp only [rotEnergy, T.energy, T.angularMomentum]; ring
 
 /-- Below every state at `Ω ≥ 0` lies a state of nonnegative angular momentum with no larger
@@ -188,7 +188,7 @@ lemma exists_nonneg (Ω : ℝ) (hΩ : 0 ≤ Ω) (ψ : X) :
     ∃ φ, 0 ≤ L φ ∧ rotEnergy E₀ L Ω φ ≤ E₀ ψ ∧ E₀ φ = E₀ ψ := by
   rcases le_total 0 (L ψ) with h | h
   · exact ⟨ψ, h, by simp only [rotEnergy]; nlinarith, rfl⟩
-  · refine ⟨T.τ ψ, by rw [T.angularMomentum]; linarith, ?_, T.energy ψ⟩
+  · refine ⟨T.rev ψ, by rw [T.angularMomentum]; linarith, ?_, T.energy ψ⟩
     simp only [rotEnergy, T.energy, T.angularMomentum]; nlinarith
 
 /-- With a time reversal, stirring at `Ω ≥ 0` never raises the ground energy. -/
@@ -301,7 +301,7 @@ lemma isMinimizer_zero_of_lt_critical [Nonempty X] (T : TimeReversal E₀ L)
   have hL : L ψ = 0 := by
     rcases lt_trichotomy (L ψ) 0 with hL | hL | hL
     · -- the reversed state has positive angular momentum and the same lab energy
-      have hτ : 0 < L (T.τ ψ) := by rw [T.angularMomentum]; linarith
+      have hτ : 0 < L (T.rev ψ) := by rw [T.angularMomentum]; linarith
       have := le_criticalFrequency hb hτ
       rw [T.energy, T.angularMomentum] at this
       simp only [rotEnergy] at he
