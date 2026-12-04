@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import PhyslibAlpha.Mathematics.Variational.H1Compactness
+public import PhyslibAlpha.Mathematics.Variational.HeatKernelFourier
 
 /-!
 # Lions' vanishing lemma
@@ -26,13 +27,11 @@ a cutoff `χ_y` equal to one on the unit ball around `y`, this bounds `u²` on t
 and integrating in `y` with Tonelli's theorem gives `∫ u⁴ ≤ C' ε ‖u‖²_{H¹}`.
 
 Mathlib's inverse `L²` Fourier transform is defined by extension from Schwartz functions, so
-section A identifies it with the inverse Fourier integral on `L¹ ∩ L²`, as `Rellich` does for
-the forward transform.
+section A uses its identification with the inverse Fourier integral on `L¹ ∩ L²`
+(`Rearrangement.coeFn_fourierInv_toLp`), as `Rellich` does for the forward transform.
 
 ## ii. Key results
 
-- `coeFn_fourierInv_toLp` : the inverse `L²` Fourier transform of an `L¹ ∩ L²` function is its
-  inverse Fourier integral.
 - `HasWeakGrad.ae_sq_le_local` : the local `L^∞` bound by the `H¹` norm on a larger ball.
 - `exists_integral_pow_four_le` : `∫ u⁴ ≤ C ε ‖u‖²_{H¹}` when every unit ball carries mass at
   most `ε`.
@@ -66,38 +65,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-! ## A. Fourier inversion on `L¹ ∩ L²` -/
 
-/-- For an integrable square-integrable `f`, the inverse `L²` Fourier transform of `f` is
-represented by the pointwise inverse Fourier integral of `f`. -/
-lemma coeFn_fourierInv_toLp {f : E → ℂ} (h1 : Integrable f) (h2 : MemLp f 2) :
-    ((𝓕⁻ (h2.toLp f) : Lp ℂ 2 (volume : Measure E)) : E → ℂ) =ᵐ[volume] 𝓕⁻ f := by
-  have hc : Continuous (𝓕⁻ f) := VectorFourier.fourierIntegral_continuous
-    Real.continuous_fourierChar (innerSL ℝ (E := E)).continuous₂.neg h1
-  refine ae_eq_of_integral_contDiff_smul_eq
-    ((Lp.memLp (𝓕⁻ (h2.toLp f) : Lp ℂ 2 (volume : Measure E))).locallyIntegrable
-      (by norm_num)) hc.locallyIntegrable fun g hg hgc => ?_
-  set G : 𝓢(E, ℂ) := (hgc.comp_left (g := ((↑) : ℝ → ℂ)) Complex.ofReal_zero).toSchwartzMap
-    (Complex.ofRealCLM.contDiff.comp hg)
-  have hG : ∀ x, G x = (g x : ℂ) := fun _ => rfl
-  have lhs : ∫ x, g x • ((𝓕⁻ (h2.toLp f) : Lp ℂ 2 (volume : Measure E)) : E → ℂ) x =
-      Lp.toTemperedDistribution (𝓕⁻ (h2.toLp f)) G := by
-    rw [Lp.toTemperedDistribution_apply]; rfl
-  rw [lhs, ← Lp.fourierInv_toTemperedDistribution_eq, TemperedDistribution.fourierInv_apply,
-    Lp.toTemperedDistribution_apply]
-  have e1 : ∫ x, (𝓕⁻ G) x • (h2.toLp f : E → ℂ) x = ∫ x, (𝓕⁻ G) x • f x :=
-    integral_congr_ae (h2.coeFn_toLp.mono fun x hx => by simp only [hx])
-  rw [e1, SchwartzMap.fourierInv_coe]
-  have := VectorFourier.integral_fourierIntegral_smul_eq_flip (e := Real.fourierChar)
-    (μ := volume) (ν := volume) (L := -innerₗ E) Real.continuous_fourierChar
-    (innerSL ℝ (E := E)).continuous₂.neg h1 G.integrable
-  have hflip : (-innerₗ E).flip = -innerₗ E := by
-    ext x y; simp [real_inner_comm]
-  rw [hflip] at this
-  calc ∫ x, (𝓕⁻ (G : E → ℂ)) x • f x = ∫ x, f x • (𝓕⁻ (G : E → ℂ)) x := by
-        congr 1; funext x; rw [smul_eq_mul, smul_eq_mul, mul_comm]
-    _ = ∫ ξ, (𝓕⁻ f) ξ • G ξ := this.symm
-    _ = ∫ ξ, g ξ • 𝓕⁻ f ξ := by
-        congr 1; funext ξ; rw [hG, Complex.real_smul, smul_eq_mul, mul_comm]
-
 /-- An integrable square-integrable function with integrable Fourier transform is bounded
 almost everywhere by the `L¹` norm of its Fourier transform. -/
 lemma ae_norm_le_integral_norm_fourier {f : E → ℂ} (h1 : Integrable f) (h2 : MemLp f 2)
@@ -107,7 +74,7 @@ lemma ae_norm_le_integral_norm_fourier {f : E → ℂ} (h1 : Integrable f) (h2 :
       (coeFn_fourier_toLp h1 h2)
   have hL : hF2.toLp (𝓕 f) = 𝓕 (h2.toLp f) :=
     Lp.ext (hF2.coeFn_toLp.trans (coeFn_fourier_toLp h1 h2).symm)
-  have hinv := coeFn_fourierInv_toLp hF hF2
+  have hinv := Rearrangement.coeFn_fourierInv_toLp hF hF2
   rw [hL, fourierInv_fourier_eq] at hinv
   filter_upwards [hinv, h2.coeFn_toLp] with x hx hx'
   rw [← hx', hx, Real.fourierInv_eq_fourier_neg]

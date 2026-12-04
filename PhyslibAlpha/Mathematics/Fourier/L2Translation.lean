@@ -65,7 +65,9 @@ lemma measurable_translationPhase (q : V) : Measurable (translationPhase q) := b
   fun_prop
 
 omit [CompleteSpace E] in
-private lemma schwartz_translate_toLp (q : V) (f : 𝓢(V, E)) :
+/-- Translating the `L²` class of a Schwartz function is the class of the translated Schwartz
+function. -/
+lemma schwartz_translate_toLp (q : V) (f : 𝓢(V, E)) :
     translate q (f.toLp 2) = (f.compSubConstCLM ℂ (-q)).toLp 2 := by
   apply Lp.ext
   filter_upwards [translate_apply_ae q (f.toLp 2),

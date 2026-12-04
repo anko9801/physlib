@@ -7,6 +7,7 @@ module
 
 public import PhyslibAlpha.Mathematics.Variational.HeatKernelFourier
 public import PhyslibAlpha.Mathematics.Variational.RieszEuclidean
+public import PhyslibAlpha.Mathematics.MeasureTheory.L2Norm
 
 /-!
 # The Pólya–Szegő inequality
@@ -267,21 +268,12 @@ def dirichletEnergy (f : Lp ℂ 2 (volume : Measure V)) : ℝ≥0∞ :=
   ∫⁻ ξ, ENNReal.ofReal ((2 * Real.pi * ‖ξ‖) ^ 2) *
     ‖(𝓕 f : Lp ℂ 2 (volume : Measure V)) ξ‖ₑ ^ 2
 
-lemma Lp.norm_sq_eq_integral_norm_sq (f : Lp ℂ 2 (volume : Measure V)) :
-    ‖f‖ ^ 2 = ∫ x, ‖(f : V → ℂ) x‖ ^ 2 := by
-  rw [@norm_sq_eq_re_inner ℂ, MeasureTheory.L2.inner_def]
-  have : ∀ x, inner ℂ ((f : V → ℂ) x) ((f : V → ℂ) x) = ((‖(f : V → ℂ) x‖ ^ 2 : ℝ) : ℂ) :=
-    fun x => by simp [inner_self_eq_norm_sq_to_K]
-  simp_rw [this]
-  rw [integral_complex_ofReal]
-  rfl
-
 lemma integrable_norm_sq_Lp (f : Lp ℂ 2 (volume : Measure V)) :
     Integrable fun x => ‖(f : V → ℂ) x‖ ^ 2 :=
   (memLp_two_iff_integrable_sq_norm (Lp.aestronglyMeasurable f)).1 (Lp.memLp f)
 
 lemma norm_sq_complexL2 {f : V → ℝ} (hf : MemLp f 2) : ‖complexL2 hf‖ ^ 2 = ∫ x, f x ^ 2 := by
-  rw [Lp.norm_sq_eq_integral_norm_sq]
+  rw [L2.norm_sq_eq_integral]
   refine integral_congr_ae ((coeFn_complexL2 hf).mono fun x hx => ?_)
   simp [hx]
 
@@ -337,7 +329,7 @@ lemma lintegral_heatDefect {s : ℝ} (hs : 0 < s) (f : Lp ℂ 2 (volume : Measur
               rwa [heq] at this)).symm
     _ = _ := by
           simp_rw [heq]
-          rw [integral_const_mul, integral_sub hi1 hi2, ← Lp.norm_sq_eq_integral_norm_sq,
+          rw [integral_const_mul, integral_sub hi1 hi2, ← L2.norm_sq_eq_integral,
             Lp.norm_fourier_eq, heatForm]
           ring_nf
           rfl

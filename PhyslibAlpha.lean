@@ -358,6 +358,7 @@ public import PhyslibAlpha.Mathematics.MeasureTheory.EuclideanProd
 public import PhyslibAlpha.Mathematics.MeasureTheory.FiberAction
 public import PhyslibAlpha.Mathematics.MeasureTheory.HardyLittlewoodSobolev
 public import PhyslibAlpha.Mathematics.MeasureTheory.IntegrationFunctional
+public import PhyslibAlpha.Mathematics.MeasureTheory.L2Norm
 public import PhyslibAlpha.Mathematics.MeasureTheory.LiftingAndConditioning
 public import PhyslibAlpha.Mathematics.MeasureTheory.MultiplierIntegral
 public import PhyslibAlpha.Mathematics.MeasureTheory.PhaseEvolution

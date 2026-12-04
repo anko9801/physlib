@@ -77,6 +77,14 @@ namespace PhyslibAlpha.ProbabilisticTheory.TraceClass
 open Set Filter ContinuousLinearMap
 open scoped ComplexOrder InnerProductSpace Topology
 
+/-- A semigroup evaluated at a natural multiple `N s` is the `N`-th power of its value at `s`. -/
+lemma semigroup_natCast_mul {M : Type*} [Monoid M] {T : ℝ → M} (h0 : T 0 = 1)
+    (hadd : ∀ s t, 0 ≤ s → 0 ≤ t → T (s + t) = T s * T t) (s : ℝ) (hs : 0 ≤ s) (N : ℕ) :
+    T (N * s) = T s ^ N := by
+  induction N with
+  | zero => simp [h0]
+  | succ N ih => rw [Nat.cast_succ, add_mul, one_mul, hadd _ _ (by positivity) hs, ih, pow_succ]
+
 /-! ## A. Exponentials in a Banach algebra -/
 
 section Exp
@@ -113,13 +121,6 @@ section Semigroup
 
 variable {T : ℝ → 𝔸} (h0 : T 0 = 1) (hadd : ∀ s t, 0 ≤ s → 0 ≤ t → T (s + t) = T s * T t)
 include hadd
-
-omit [NormedAlgebra ℝ 𝔸] [CompleteSpace 𝔸] in
-include h0 in
-lemma semigroup_natCast_mul (s : ℝ) (hs : 0 ≤ s) (N : ℕ) : T (N * s) = T s ^ N := by
-  induction N with
-  | zero => simp [h0]
-  | succ N ih => rw [Nat.cast_succ, add_mul, one_mul, hadd _ _ (by positivity) hs, ih, pow_succ]
 
 omit [NormedAlgebra ℝ 𝔸] [CompleteSpace 𝔸] in
 lemma semigroup_commute {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) : Commute (T s) (T t) := by

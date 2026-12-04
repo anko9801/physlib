@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 public import PhyslibAlpha.Mathematics.Variational.WeakGradient
+public import PhyslibAlpha.Mathematics.MeasureTheory.L2Norm
 
 /-!
 # Local Rellich compactness
@@ -98,26 +99,16 @@ lemma coeFn_fourier_toLp {f : E → ℂ} (h1 : Integrable f) (h2 : MemLp f 2) :
     _ = ∫ ξ, g ξ • 𝓕 f ξ := by
         congr 1; funext ξ; rw [hG, Complex.real_smul, smul_eq_mul, mul_comm]
 
-/-- The squared `L²` norm is the integral of the squared pointwise norm. -/
-lemma Lp.norm_sq_eq_integral (f : Lp ℂ 2 (volume : Measure E)) :
-    ‖f‖ ^ 2 = ∫ x, ‖(f : E → ℂ) x‖ ^ 2 := by
-  rw [@norm_sq_eq_re_inner ℂ, MeasureTheory.L2.inner_def]
-  have : ∀ x, inner ℂ ((f : E → ℂ) x) ((f : E → ℂ) x) = ((‖(f : E → ℂ) x‖ ^ 2 : ℝ) : ℂ) :=
-    fun x => by simp [inner_self_eq_norm_sq_to_K]
-  simp_rw [this]
-  rw [integral_complex_ofReal]
-  rfl
-
 lemma integral_norm_sq_eq_norm_toLp {f : E → ℂ} (h2 : MemLp f 2) :
     ∫ x, ‖f x‖ ^ 2 = ‖h2.toLp f‖ ^ 2 := by
-  rw [Lp.norm_sq_eq_integral]
+  rw [L2.norm_sq_eq_integral]
   exact integral_congr_ae (h2.coeFn_toLp.mono fun x hx => by simp only [hx])
 
 /-- Plancherel's theorem for integrable square-integrable functions, with the pointwise
 Fourier integral. -/
 theorem integral_norm_sq_fourier {f : E → ℂ} (h1 : Integrable f) (h2 : MemLp f 2) :
     ∫ ξ, ‖𝓕 f ξ‖ ^ 2 = ∫ x, ‖f x‖ ^ 2 := by
-  rw [integral_norm_sq_eq_norm_toLp h2, ← Lp.norm_fourier_eq, Lp.norm_sq_eq_integral]
+  rw [integral_norm_sq_eq_norm_toLp h2, ← Lp.norm_fourier_eq, L2.norm_sq_eq_integral]
   exact integral_congr_ae ((coeFn_fourier_toLp h1 h2).mono fun x hx => by simp only [hx])
 
 /-! ## B. Fourier transform of weak gradients -/

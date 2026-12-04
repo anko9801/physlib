@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.Holder
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 public import PhyslibAlpha.Mathematics.Analysis.IsometricEvolution
+public import PhyslibAlpha.Mathematics.MeasureTheory.L2Norm
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
@@ -107,12 +108,6 @@ lemma phaseMul_add (hω : Measurable ω) (s t : ℝ) :
   congr 2
   push_cast
   ring
-
-lemma norm_sq_eq_integral (v : Lp E 2 μ) : ‖v‖ ^ 2 = ∫ x, ‖v x‖ ^ 2 ∂μ := by
-  rw [InnerProductSpace.norm_sq_eq_re_inner (𝕜 := ℂ), inner_def]
-  rw [← integral_re (integrable_inner (𝕜 := ℂ) v v)]
-  exact integral_congr_ae (ae_of_all _ fun x =>
-    (InnerProductSpace.norm_sq_eq_re_inner (𝕜 := ℂ) (v x)).symm)
 
 lemma continuous_phaseMul (hω : Measurable ω) (v : Lp E 2 μ) :
     Continuous (fun t => phaseMul μ hω t v) := by

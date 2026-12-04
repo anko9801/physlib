@@ -419,11 +419,6 @@ lemma enorm_densityAmplitude_le_lower (gap : τ.s + 2 ≤ σ.s) (F : Profile d)
   (enorm_densityAmplitude_le σ F η).trans (lintegral_mono fun ζ =>
     mul_le_mul' (enorm_amplitude_le_lower gap F ζ) (enorm_amplitude_le_lower gap F (ζ - η)))
 
-private lemma enorm_kernel_le (η : EuclideanSpace ℝ (Fin d)) :
-    ‖(m.toFun η : ℂ)‖ₑ ≤ (m.bound : ℝ≥0∞) := by
-  rw [← ofReal_norm, Complex.norm_real, ← ENNReal.ofReal_coe_nnreal]
-  exact ENNReal.ofReal_le_ofReal (by simpa [Real.norm_eq_abs] using m.abs_le η)
-
 private lemma enorm_conj (z : ℂ) : ‖(starRingEnd ℂ) z‖ₑ = ‖z‖ₑ := by
   rw [← ofReal_norm, Complex.norm_conj, ofReal_norm]
 
