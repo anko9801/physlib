@@ -895,6 +895,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumOpticalKernel
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumPolarizationCooling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumRecoilChannel
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumStatistics
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingBreathing
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingCenterOfMass
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingEnergyDensity
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingFieldSpin
