@@ -898,6 +898,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumStatistics
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingCenterOfMass
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingEnergyDensity
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingFieldSpin
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingThomasFermi
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingTrapHydrodynamics
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingVariational
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingVirial
