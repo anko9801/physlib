@@ -9,6 +9,8 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingEnergyDensity
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Inv
+public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # The virial theorem for rotating Gross–Pitaevskii minimizers
@@ -63,6 +65,10 @@ namespace ColdAtoms.RotatingEnergyDensity
 open Complex MeasureTheory ComplexConjugate
 
 /-! ## A. Change of variables on the plane -/
+
+/-- Lebesgue measure on the plane is an additive Haar measure. -/
+instance : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure :=
+  Measure.prod.instIsAddHaarMeasure _ _
 
 /-- Dilating the argument of a function on the plane divides its integral by `s²`. -/
 lemma integral_comp_smul_plane (f : ℝ × ℝ → ℝ) {s : ℝ} (hs : 0 < s) :
