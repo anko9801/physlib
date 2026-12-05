@@ -7,6 +7,11 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.Calculus.MeanValue
+public import Mathlib.Analysis.Calculus.Deriv.Pow
+public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import Mathlib.Analysis.SpecialFunctions.Sqrt
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # The breathing mode of a two-dimensional condensate in an axisymmetric trap
@@ -118,7 +123,7 @@ lemma isBreathing_explicit (hω : ω ≠ 0) (a b : ℝ) :
     refine this.congr_deriv ?_
     simp only [explicitDeriv]
     field_simp
-    ring
+    try ring
   · have := ((hl t).sin.const_mul (-(2 * ω * (a - H / ω ^ 2)))).add
       ((hl t).cos.const_mul b)
     refine this.congr_deriv ?_
@@ -165,7 +170,7 @@ theorem periodic (hω : ω ≠ 0) (t : ℝ) : I (t + π / ω) = I t := by
   rw [h.eq_explicit hω, h.eq_explicit hω t]
   simp only [explicit]
   have : 2 * ω * (t + π / ω) = 2 * ω * t + 2 * π := by field_simp
-  rw [this, cos_add_two_pi, sin_add_two_pi]
+  rw [this, Real.cos_add_two_pi, Real.sin_add_two_pi]
 
 /-- **Amplitude bound.** `|I - H/ω²| ≤ √Q / (2|ω|)`, with `Q` the breathing invariant. -/
 lemma abs_sub_le (hω : ω ≠ 0) (t : ℝ) :
@@ -177,7 +182,7 @@ lemma abs_sub_le (hω : ω ≠ 0) (t : ℝ) :
   have key : (2 * |ω| * |I t - H / ω ^ 2|) ^ 2 ≤ invariant ω H I J t := by
     rw [mul_pow, mul_pow, sq_abs, sq_abs, invariant]
     have : 2 ^ 2 * ω ^ 2 * (I t - H / ω ^ 2) ^ 2 = 4 * (ω ^ 2 * I t - H) ^ 2 / ω ^ 2 := by
-      field_simp
+      field_simp; ring
     nlinarith [sq_nonneg (J t)]
   calc |I t - H / ω ^ 2| * (2 * |ω|) = 2 * |ω| * |I t - H / ω ^ 2| := by ring
     _ = √((2 * |ω| * |I t - H / ω ^ 2|) ^ 2) := (sqrt_sq (by positivity)).symm
