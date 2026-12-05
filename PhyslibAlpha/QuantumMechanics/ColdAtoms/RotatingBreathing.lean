@@ -123,7 +123,6 @@ lemma isBreathing_explicit (hω : ω ≠ 0) (a b : ℝ) :
     refine this.congr_deriv ?_
     simp only [explicitDeriv]
     field_simp
-    try ring
   · have := ((hl t).sin.const_mul (-(2 * ω * (a - H / ω ^ 2)))).add
       ((hl t).cos.const_mul b)
     refine this.congr_deriv ?_
@@ -191,8 +190,9 @@ lemma abs_sub_le (hω : ω ≠ 0) (t : ℝ) :
 /-- **Virial on average.** Over one breathing period the mean of `ω² I` is the energy `H`. -/
 theorem integral_period (hω : 0 < ω) :
     ∫ t in (0 : ℝ)..π / ω, I t = π / ω * (H / ω ^ 2) := by
-  have e : ∀ t, I t = explicit ω H (I 0) (J 0) t := h.eq_explicit hω.ne'
-  simp_rw [e]
+  have e : I = explicit ω H (I 0) (J 0) := funext (h.eq_explicit hω.ne')
+  rw [show (∫ t in (0 : ℝ)..π / ω, I t) = ∫ t in (0 : ℝ)..π / ω, explicit ω H (I 0) (J 0) t by
+    rw [← e]]
   have hl : ∀ t, HasDerivAt (fun t => 2 * ω * t) (2 * ω) t := fun t => by
     simpa using (hasDerivAt_id t).const_mul (2 * ω)
   set F : ℝ → ℝ := fun t => H / ω ^ 2 * t + (I 0 - H / ω ^ 2) / (2 * ω) * sin (2 * ω * t) -
