@@ -305,15 +305,19 @@ lemma jacobiForm_pos_iff (ωx ωy Ω : ℝ) :
     have hb : 0 < ωy ^ 2 - Ω ^ 2 := by linarith
     unfold jacobiForm
     by_contra hle
-    push_neg at hle
-    have hX : X = 0 := by nlinarith [sq_nonneg U, sq_nonneg V, sq_nonneg X, sq_nonneg Y,
-      mul_nonneg ha.le (sq_nonneg X), mul_nonneg hb.le (sq_nonneg Y), mul_pos ha (lt_of_le_of_ne
-      (sq_nonneg X) (fun h => by simp_all))]
-    have hY : Y = 0 := by nlinarith [sq_nonneg U, sq_nonneg V, sq_nonneg Y,
-      mul_nonneg hb.le (sq_nonneg Y), mul_pos hb (lt_of_le_of_ne
-      (sq_nonneg Y) (fun h => by simp_all))]
-    have hU : U = 0 := by subst hX hY; nlinarith [sq_nonneg U, sq_nonneg V]
-    have hV : V = 0 := by subst hX hY hU; nlinarith [sq_nonneg V]
+    rw [not_lt] at hle
+    have hX2 := mul_nonneg ha.le (sq_nonneg X)
+    have hY2 := mul_nonneg hb.le (sq_nonneg Y)
+    have hU : U = 0 := pow_eq_zero_iff (n := 2) (by norm_num) |>.1 (by
+      nlinarith [sq_nonneg U, sq_nonneg V])
+    have hV : V = 0 := pow_eq_zero_iff (n := 2) (by norm_num) |>.1 (by
+      nlinarith [sq_nonneg U, sq_nonneg V])
+    have hX : X = 0 := pow_eq_zero_iff (n := 2) (by norm_num) |>.1
+      ((mul_eq_zero.1 (by nlinarith [sq_nonneg U, sq_nonneg V] :
+        (ωx ^ 2 - Ω ^ 2) * X ^ 2 = 0)).resolve_left ha.ne')
+    have hY : Y = 0 := pow_eq_zero_iff (n := 2) (by norm_num) |>.1
+      ((mul_eq_zero.1 (by nlinarith [sq_nonneg U, sq_nonneg V] :
+        (ωy ^ 2 - Ω ^ 2) * Y ^ 2 = 0)).resolve_left hb.ne')
     exact hne (by simp [hX, hY, hU, hV])
 
 /-- **Anomalous mode above the window.** For `Ω² > max(ω_x², ω_y²)` every exponent of the
