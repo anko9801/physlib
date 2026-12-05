@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Inv
 public import Mathlib.Analysis.Calculus.Deriv.Mul
+public import Mathlib.Analysis.Calculus.Deriv.Pow
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
@@ -94,14 +95,14 @@ def scale (S : State) (s : ℝ) (hs : 0 < s) : State where
     have hu : HasDerivAt (fun x : ℝ => s * x) s p.1 := by
       simpa using (hasDerivAt_id p.1).const_mul s
     convert (h.scomp p.1 hu).const_mul (s : ℂ) using 1
-    rw [Complex.real_smul]; ring
+    all_goals first | rfl | (rw [Complex.real_smul]; ring)
   hasDerivAt_y p := by
     have h : HasDerivAt (fun y => S.ψ (s * p.1, y)) (S.ψy (s • p)) (s * p.2) :=
       S.hasDerivAt_y (s • p)
     have hu : HasDerivAt (fun y : ℝ => s * y) s p.2 := by
       simpa using (hasDerivAt_id p.2).const_mul s
     convert (h.scomp p.2 hu).const_mul (s : ℂ) using 1
-    rw [Complex.real_smul]; ring
+    all_goals first | rfl | (rw [Complex.real_smul]; ring)
   normalized := by
     have := integral_comp_smul_plane (fun p => normSq (S.ψ p)) hs
     beta_reduce at this
