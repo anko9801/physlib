@@ -211,7 +211,8 @@ theorem integral_period (hω : 0 < ω) :
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hF (hc.intervalIntegrable _ _)]
   simp only [F]
   have : 2 * ω * (π / ω) = 2 * π := by field_simp
-  rw [this, sin_two_pi, cos_two_pi, mul_zero, sin_zero, cos_zero]
+  rw [this, sin_two_pi, cos_two_pi]
+  simp only [mul_zero, sin_zero, cos_zero]
   ring
 
 end IsBreathing
