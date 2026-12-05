@@ -900,6 +900,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingEnergyDensity
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingFieldSpin
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingTrapHydrodynamics
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingVariational
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingVirial
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.Scattering
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SidebandCooling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SigmaPolarizationCooling

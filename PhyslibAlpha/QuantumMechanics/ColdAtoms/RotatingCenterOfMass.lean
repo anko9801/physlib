@@ -283,4 +283,64 @@ lemma re_eq_zero_of_root {ωx ωy Ω : ℝ} (hω : 0 < ωx ^ 2 + ωy ^ 2)
   · exact re_eq_zero_of_sq_eq (by linarith) (sub_eq_zero.1 h1)
   · exact re_eq_zero_of_sq_eq (by linarith) (sub_eq_zero.1 h1)
 
+/-! ## E. Energetic versus dynamical stability -/
+
+/-- The Jacobi energy as a quadratic form of a phase-space point. -/
+def jacobiForm (ωx ωy Ω X Y U V : ℝ) : ℝ :=
+  (U ^ 2 + V ^ 2) / 2 + ((ωx ^ 2 - Ω ^ 2) * X ^ 2 + (ωy ^ 2 - Ω ^ 2) * Y ^ 2) / 2
+
+/-- **Energetic stability.** The Jacobi energy is positive definite exactly below the window,
+`Ω² < min(ω_x², ω_y²)`. -/
+lemma jacobiForm_pos_iff (ωx ωy Ω : ℝ) :
+    (∀ X Y U V : ℝ, (X, Y, U, V) ≠ 0 → 0 < jacobiForm ωx ωy Ω X Y U V) ↔
+      Ω ^ 2 < ωx ^ 2 ∧ Ω ^ 2 < ωy ^ 2 := by
+  constructor
+  · intro h
+    have hx := h 1 0 0 0 (by simp)
+    have hy := h 0 1 0 0 (by simp)
+    simp only [jacobiForm] at hx hy
+    constructor <;> nlinarith
+  · rintro ⟨hx, hy⟩ X Y U V hne
+    have ha : 0 < ωx ^ 2 - Ω ^ 2 := by linarith
+    have hb : 0 < ωy ^ 2 - Ω ^ 2 := by linarith
+    unfold jacobiForm
+    by_contra hle
+    push_neg at hle
+    have hX : X = 0 := by nlinarith [sq_nonneg U, sq_nonneg V, sq_nonneg X, sq_nonneg Y,
+      mul_nonneg ha.le (sq_nonneg X), mul_nonneg hb.le (sq_nonneg Y), mul_pos ha (lt_of_le_of_ne
+      (sq_nonneg X) (fun h => by simp_all))]
+    have hY : Y = 0 := by nlinarith [sq_nonneg U, sq_nonneg V, sq_nonneg Y,
+      mul_nonneg hb.le (sq_nonneg Y), mul_pos hb (lt_of_le_of_ne
+      (sq_nonneg Y) (fun h => by simp_all))]
+    have hU : U = 0 := by subst hX hY; nlinarith [sq_nonneg U, sq_nonneg V]
+    have hV : V = 0 := by subst hX hY hU; nlinarith [sq_nonneg V]
+    exact hne (by simp [hX, hY, hU, hV])
+
+/-- **Anomalous mode above the window.** For `Ω² > max(ω_x², ω_y²)` every exponent of the
+centre-of-mass motion is purely imaginary (spectral stability), yet a displacement along `x`
+has negative Jacobi energy: the motion is dynamically stable but energetically unstable, the
+mechanism by which dissipation drives a stirred cloud away. -/
+lemma stable_but_not_energetic {ωx ωy Ω : ℝ} (hω : 0 < ωx ^ 2 + ωy ^ 2)
+    (hx : ωx ^ 2 < Ω ^ 2) (hy : ωy ^ 2 < Ω ^ 2) :
+    (∀ μ : ℂ, charPolyC ωx ωy Ω μ = 0 → μ.re = 0) ∧ jacobiForm ωx ωy Ω 1 0 0 0 < 0 := by
+  refine ⟨fun μ h => re_eq_zero_of_root hω ?_ h, ?_⟩
+  · nlinarith
+  · simp only [jacobiForm]; nlinarith
+
+/-- **Rotating-frame Kohn frequencies.** In an isotropic trap the centre of mass oscillates in
+the rotating frame at `ω + Ω` and `ω - Ω`; the lower one vanishes at `Ω = ω`. -/
+lemma charPolyC_isotropic (ω Ω : ℝ) :
+    charPolyC ω ω Ω (Complex.I * ((ω + Ω : ℝ) : ℂ)) = 0 ∧
+      charPolyC ω ω Ω (Complex.I * ((ω - Ω : ℝ) : ℂ)) = 0 := by
+  have hI : Complex.I ^ 2 = -1 := Complex.I_sq
+  unfold charPolyC
+  push_cast
+  constructor
+  · set ν : ℂ := (ω : ℂ) + Ω
+    linear_combination (ν ^ 2 * ((Complex.I ^ 2 - 1) * ν ^ 2 + 2 * ((ω : ℂ) ^ 2 - Ω ^ 2)) +
+      4 * (Ω : ℂ) ^ 2 * ν ^ 2) * hI
+  · set ν : ℂ := (ω : ℂ) - Ω
+    linear_combination (ν ^ 2 * ((Complex.I ^ 2 - 1) * ν ^ 2 + 2 * ((ω : ℂ) ^ 2 - Ω ^ 2)) +
+      4 * (Ω : ℂ) ^ 2 * ν ^ 2) * hI
+
 end ColdAtoms.RotatingCenterOfMass
