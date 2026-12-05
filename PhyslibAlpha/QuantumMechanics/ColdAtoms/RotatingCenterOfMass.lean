@@ -50,6 +50,10 @@ centre-of-mass instability observed when stirring at `Ω ≈ ω⊥`.
   window `min(ω_x, ω_y) < |Ω| < max(ω_x, ω_y)`.
 - `not_bounded_of_root` : the growing mode is unbounded.
 - `re_eq_zero_of_root` : outside the window all characteristic roots are purely imaginary.
+- `jacobiForm_pos_iff` : energetic stability exactly below the window.
+- `stable_but_not_energetic` : above the window the motion is spectrally stable but has an
+  anomalous (negative-energy) direction.
+- `charPolyC_isotropic` : the rotating-frame Kohn frequencies `ω ± Ω`.
 
 ## iii. Table of contents
 
@@ -57,6 +61,7 @@ centre-of-mass instability observed when stirring at `Ω ≈ ω⊥`.
 - B. The characteristic polynomial
 - C. The instability window
 - D. Spectral stability outside the window
+- E. Energetic versus dynamical stability
 
 ## iv. References
 

@@ -234,7 +234,7 @@ lemma interaction_nonneg {g : ℝ} (hg : 0 ≤ g) : 0 ≤ S.interaction g :=
   integral_nonneg fun p => by unfold interactionDensity; positivity
 
 lemma kinetic_nonneg : 0 ≤ S.kinetic :=
-  integral_nonneg fun p => div_nonneg (add_nonneg (normSq_nonneg _) (normSq_nonneg _)) zero_le_two
+  integral_nonneg fun _ => div_nonneg (add_nonneg (normSq_nonneg _) (normSq_nonneg _)) zero_le_two
 
 /-- For a repulsive gas a minimizer has kinetic and interaction energy each at most its trap
 energy, and `ω |L| ≤ 2 E_trap`. -/
