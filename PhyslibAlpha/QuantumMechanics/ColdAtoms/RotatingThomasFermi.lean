@@ -135,11 +135,11 @@ private lemma integral_poly (a b R : ℝ) :
   have h : ∀ x ∈ Set.uIcc (0 : ℝ) R,
       HasDerivAt (fun r : ℝ => a * r ^ 2 / 2 + b * r ^ 4 / 4) (a * x + b * x ^ 3) x := by
     intro x _
-    have := (((hasDerivAt_pow 2 x).const_mul a).div_const 2).add
-      (((hasDerivAt_pow 4 x).const_mul b).div_const 4)
+    have := ((HasDerivAt.const_mul a (hasDerivAt_pow 2 x)).div_const 2).add
+      ((HasDerivAt.const_mul b (hasDerivAt_pow 4 x)).div_const 4)
     convert this using 1; push_cast; ring
-  rw [integral_eq_sub_of_hasDerivAt h (by fun_prop : Continuous fun r : ℝ => a * r + b * r ^ 3)
-    |>.intervalIntegrable _ _]
+  have hc : Continuous fun r : ℝ => a * r + b * r ^ 3 := by fun_prop
+  rw [integral_eq_sub_of_hasDerivAt h (hc.intervalIntegrable _ _)]
   ring
 
 private lemma integral_poly' (a b R : ℝ) :
@@ -147,11 +147,11 @@ private lemma integral_poly' (a b R : ℝ) :
   have h : ∀ x ∈ Set.uIcc (0 : ℝ) R,
       HasDerivAt (fun r : ℝ => a * r ^ 4 / 4 + b * r ^ 6 / 6) (a * x ^ 3 + b * x ^ 5) x := by
     intro x _
-    have := (((hasDerivAt_pow 4 x).const_mul a).div_const 4).add
-      (((hasDerivAt_pow 6 x).const_mul b).div_const 6)
+    have := ((HasDerivAt.const_mul a (hasDerivAt_pow 4 x)).div_const 4).add
+      ((HasDerivAt.const_mul b (hasDerivAt_pow 6 x)).div_const 6)
     convert this using 1; push_cast; ring
-  rw [integral_eq_sub_of_hasDerivAt h
-    (by fun_prop : Continuous fun r : ℝ => a * r ^ 3 + b * r ^ 5) |>.intervalIntegrable _ _]
+  have hc : Continuous fun r : ℝ => a * r ^ 3 + b * r ^ 5 := by fun_prop
+  rw [integral_eq_sub_of_hasDerivAt h (hc.intervalIntegrable _ _)]
   ring
 
 /-- The atom number `N = ∫₀^R 2π r n(r) dr`. -/
@@ -182,7 +182,7 @@ lemma chemicalPotential_eq : C.μ = √(C.g * C.curvature * C.atomNumber / π) :
   have hc := C.curvature_pos.ne'
   have hg := C.g_pos.ne'
   rw [show C.g * C.curvature * (π * C.μ * (2 * C.μ / C.curvature) / (2 * C.g)) / π = C.μ ^ 2 by
-    field_simp; ring, sqrt_sq hμ.le]
+    field_simp, sqrt_sq hμ.le]
 
 /-- **Second moment.** `∫ 2π r³ n = π μ R⁴ / (6g)`. -/
 lemma secondMoment_eq : C.secondMoment = π * C.μ * C.radiusSq ^ 2 / (6 * C.g) := by
