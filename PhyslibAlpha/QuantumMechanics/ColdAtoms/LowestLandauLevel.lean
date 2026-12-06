@@ -88,7 +88,8 @@ open Real MeasureTheory Set
 lemma integral_radial (k : ℕ) :
     ∫ x in Ioi (0 : ℝ), x ^ (2 * (k : ℝ) + 1) * exp (-2 * x ^ (2 : ℝ)) =
       k.factorial / 2 ^ (k + 2) := by
-  rw [integral_rpow_mul_exp_neg_mul_rpow (by norm_num) (by positivity) (by norm_num)]
+  have hk : (0 : ℝ) ≤ k := k.cast_nonneg
+  rw [integral_rpow_mul_exp_neg_mul_rpow (by norm_num) (by linarith) (by norm_num)]
   have h1 : (2 * (k : ℝ) + 1 + 1) / 2 = ((k + 1 : ℕ) : ℝ) := by push_cast; ring
   have h2 : -(2 * (k : ℝ) + 1 + 1) / 2 = -((k + 1 : ℕ) : ℝ) := by push_cast; ring
   rw [h1, h2, rpow_neg (by norm_num), rpow_natCast, Nat.cast_succ, Gamma_nat_eq_factorial]
@@ -178,7 +179,7 @@ private lemma le_up {Ω : ℝ} (hg : 0 < g) {m : ℕ} (hm : Ω ≤ transition ω
   | j + 1 => by
     have h := le_up hg hm j
     have hs := rotEnergy_succ_sub (ω := ω) (g := g) Ω (m + j)
-    have := (transition_strictMono hg).monotone (Nat.le_add_right m j)
+    have := (transition_strictMono (ω := ω) hg).monotone (Nat.le_add_right m j)
     rw [← add_assoc]
     linarith
 
@@ -192,7 +193,7 @@ private lemma le_down {Ω : ℝ} (hg : 0 < g) {m : ℕ} (hm : transition ω g m 
     rw [hk']
     rw [hk] at h
     have hs := rotEnergy_succ_sub (ω := ω) (g := g) Ω k
-    have := (transition_strictMono hg).monotone (show k ≤ m by omega)
+    have := (transition_strictMono (ω := ω) hg).monotone (show k ≤ m by omega)
     linarith
 
 /-- **Bottom step.** `φ₀` minimizes the single-mode rotating energy iff `Ω ≤ Ω₀`. -/
@@ -244,7 +245,7 @@ theorem criticalFrequency_eq (hg : 0 < g) (h0 : 0 ≤ transition ω g 0) :
   have he0 : RotatingVariational.groundEnergy (energy ω g) angularMomentum 0 = energy ω g 0 := by
     rw [hmin0.groundEnergy_eq]; simp [RotatingVariational.rotEnergy]
   have hL1 : (0 : ℝ) < angularMomentum 1 := by simp [angularMomentum]
-  haveI : Nonempty {φ : ℕ // 0 < angularMomentum φ} := ⟨⟨1, hL1⟩⟩
+  have : Nonempty {φ : ℕ // 0 < angularMomentum φ} := ⟨⟨1, hL1⟩⟩
   apply le_antisymm
   · refine (RotatingVariational.criticalFrequency_le hb hL1).trans (le_of_eq ?_)
     rw [he0]
@@ -277,7 +278,7 @@ lemma single_quantum_jump (hg : 0 < g) {Ω : ℝ}
   · obtain ⟨a, b⟩ := (isMinimizer_succ_iff hg Ω m).1 hn
     rcases m with _ | m
     · simp [angularMomentum]
-    · have := (transition_strictMono hg) (show 1 < m + 1 + 0 + 1 by omega)
+    · have := (transition_strictMono (ω := ω) hg) (show 1 < m + 1 + 0 + 1 by omega)
       simp only [add_zero] at this
       linarith
 

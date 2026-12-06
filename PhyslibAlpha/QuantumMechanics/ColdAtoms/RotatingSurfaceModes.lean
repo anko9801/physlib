@@ -78,10 +78,11 @@ exactly above its threshold `ω / √l`. -/
 lemma rotatingFrequency_neg_iff {ω : ℝ} (Ω : ℝ) {l : ℕ} (hl : 1 ≤ l) :
     rotatingFrequency ω Ω l < 0 ↔ landauThreshold ω l < Ω := by
   have hs : 0 < √(l : ℝ) := sqrt_pos.2 (by exact_mod_cast hl)
-  have hsq : (l : ℝ) = √(l : ℝ) * √(l : ℝ) := (mul_self_sqrt (Nat.cast_nonneg l)).symm
+  have hsq : √(l : ℝ) * √(l : ℝ) = l := mul_self_sqrt (Nat.cast_nonneg l)
+  have hlΩ : (l : ℝ) * Ω = √(l : ℝ) * (Ω * √(l : ℝ)) := by linear_combination (-Ω) * hsq
   unfold rotatingFrequency surfaceFrequency landauThreshold
-  rw [div_lt_iff₀ hs, hsq]
-  constructor <;> intro h <;> nlinarith [mul_pos hs hs]
+  rw [div_lt_iff₀ hs, sub_neg, hlΩ]
+  exact ⟨fun h => lt_of_mul_lt_mul_left h hs.le, fun h => mul_lt_mul_of_pos_left h hs⟩
 
 /-- **Thresholds decrease.** For `ω > 0` the Landau thresholds are strictly decreasing in `l`. -/
 lemma landauThreshold_strictAnti {ω : ℝ} (hω : 0 < ω) {l m : ℕ} (hl : 1 ≤ l) (hlm : l < m) :
@@ -122,7 +123,9 @@ lemma quadrupole_resonance_iff {ω Ω : ℝ} :
   have hsq : √2 * √2 = 2 := mul_self_sqrt (by norm_num)
   simp only [surfaceFrequency, landauThreshold, Nat.cast_ofNat]
   rw [eq_div_iff h2.ne']
-  constructor <;> intro h <;> nlinarith
+  constructor
+  · intro h; linear_combination (√2 / 2) * h + (ω / 2) * hsq
+  · intro h; linear_combination √2 * h - Ω * hsq
 
 open RotatingTrapHydrodynamics in
 /-- **Bifurcation of the quadrupolar flow.** In an isotropic trap (`ε = 0`, units `ω = 1`) a
