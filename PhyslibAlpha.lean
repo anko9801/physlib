@@ -881,6 +881,7 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.GrossPitaevskiiVirial
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeProduct
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeUniqueness
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.HartreeWellPosedness
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.LowestLandauLevel
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MagneticStirring
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.ManyBodyOperators
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.MeanFieldEstimate
@@ -895,8 +896,15 @@ public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumOpticalKernel
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumPolarizationCooling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumRecoilChannel
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.QuantumStatistics
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingBreathing
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingCenterOfMass
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingEnergyDensity
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingFieldSpin
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingSurfaceModes
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingThomasFermi
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingTrapHydrodynamics
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingVariational
+public import PhyslibAlpha.QuantumMechanics.ColdAtoms.RotatingVirial
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.Scattering
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SidebandCooling
 public import PhyslibAlpha.QuantumMechanics.ColdAtoms.SigmaPolarizationCooling
