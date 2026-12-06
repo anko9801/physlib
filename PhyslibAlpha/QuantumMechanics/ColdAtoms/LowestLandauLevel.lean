@@ -267,10 +267,10 @@ lemma criticalFrequency_lt (hg : 0 < g) (h0 : 0 ≤ transition ω g 0) :
   have : 0 < g / (8 * π) := by positivity
   linarith
 
-/-- **The first vortex carries one quantum.** Between `Ω_c = Ω₀` and `Ω₁ > Ω₀` the minimizer of
+/-- **The first vortex carries one quantum.** For `Ω_c = Ω₀ < Ω < Ω₁` every minimizer of
 the single-mode LLL energy is `φ₁`, with angular momentum exactly `1`. -/
 lemma single_quantum_jump (hg : 0 < g) {Ω : ℝ}
-    (h₀ : transition ω g 0 < Ω) (h₁ : Ω ≤ transition ω g 1) {n : ℕ}
+    (h₀ : transition ω g 0 < Ω) (h₁ : Ω < transition ω g 1) {n : ℕ}
     (hn : RotatingVariational.IsMinimizer (energy ω g) angularMomentum Ω n) :
     angularMomentum n = 1 := by
   rcases n with _ | m
@@ -278,8 +278,7 @@ lemma single_quantum_jump (hg : 0 < g) {Ω : ℝ}
   · obtain ⟨a, b⟩ := (isMinimizer_succ_iff hg Ω m).1 hn
     rcases m with _ | m
     · simp [angularMomentum]
-    · have := (transition_strictMono (ω := ω) hg) (show 1 < m + 1 + 0 + 1 by omega)
-      simp only [add_zero] at this
+    · have := (transition_strictMono (ω := ω) hg).monotone (show 1 ≤ m + 1 by omega)
       linarith
 
 /-! ## E. Splitting of the doubly quantized vortex -/
